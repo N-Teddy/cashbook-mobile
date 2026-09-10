@@ -7,6 +7,7 @@ const STORAGE_KEYS = {
   REFRESH_TOKEN: 'cashbook_refresh_token',
   ACTIVE_PROFILE_ID: 'cashbook_active_profile_id',
   USER_DATA: 'cashbook_user_data',
+  ONBOARDING_COMPLETED: 'cashbook_onboarding_completed',
 } as const;
 
 // In-memory fallback for test environments or when storage is unavailable
@@ -103,12 +104,25 @@ export const AuthStorage = {
     return setItem(STORAGE_KEYS.USER_DATA, userDataJson);
   },
 
+  async hasCompletedOnboarding(): Promise<boolean> {
+    const val = await getItem(STORAGE_KEYS.ONBOARDING_COMPLETED);
+    return val === 'true';
+  },
+
+  async setOnboardingCompleted(completed = true): Promise<void> {
+    if (!completed) {
+      return deleteItem(STORAGE_KEYS.ONBOARDING_COMPLETED);
+    }
+    return setItem(STORAGE_KEYS.ONBOARDING_COMPLETED, 'true');
+  },
+
   async clearAll(): Promise<void> {
     await Promise.all([
       deleteItem(STORAGE_KEYS.ACCESS_TOKEN),
       deleteItem(STORAGE_KEYS.REFRESH_TOKEN),
       deleteItem(STORAGE_KEYS.ACTIVE_PROFILE_ID),
       deleteItem(STORAGE_KEYS.USER_DATA),
+      deleteItem(STORAGE_KEYS.ONBOARDING_COMPLETED),
     ]);
     memoryStorage.clear();
   },

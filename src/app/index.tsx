@@ -1,98 +1,127 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { router } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { useEffect } from 'react';
+import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
+import { AuthStorage } from '@/auth/auth-storage';
+import { Palette, Spacing } from '@/constants/theme';
+import { useAuth } from '@/providers/auth-provider';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+export default function SplashScreenRouter() {
+  const { isAuthenticated, activeProfileId, isLoading } = useAuth();
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+  useEffect(() => {
+    let isMounted = true;
+
+    async function checkNavigation() {
+      if (isLoading) return;
+
+      try {
+        await SplashScreen.hideAsync();
+      } catch {
+        // Ignore if splash screen already hidden
+      }
+
+      // 1. If user is authenticated
+      if (isAuthenticated) {
+        if (activeProfileId) {
+          router.replace('/(tabs)');
+        } else {
+          router.replace('/(auth)/profile-setup');
+        }
+        return;
+      }
+
+      // 2. If user is not authenticated, check if onboarding was seen
+      const hasOnboarded = await AuthStorage.hasCompletedOnboarding();
+      if (!isMounted) return;
+
+      if (hasOnboarded) {
+        router.replace('/(auth)/welcome');
+      } else {
+        router.replace('/(auth)/onboarding');
+      }
+    }
+
+    checkNavigation();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [isAuthenticated, activeProfileId, isLoading]);
+
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
-
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
+    <View style={styles.container}>
+      <View style={styles.brandingContainer}>
+        <View style={styles.logoWrapper}>
+          <Image
+            source={require('@/assets/images/cashbook_logo.jpg')}
+            style={styles.logo}
+            resizeMode="contain"
           />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
+        </View>
 
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+        <Text style={styles.title}>Cashbook</Text>
+        <Text style={styles.tagline}>Every coin has a story.</Text>
+      </View>
+
+      <View style={styles.loaderContainer}>
+        <ActivityIndicator size="small" color={Palette.amberDark} />
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
+    backgroundColor: Palette.warmCream,
     alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
+    justifyContent: 'space-between',
+    paddingVertical: Spacing.six,
   },
-  heroSection: {
+  brandingContainer: {
+    flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+  },
+  logoWrapper: {
+    width: 120,
+    height: 120,
+    borderRadius: 30,
+    backgroundColor: Palette.white,
+    borderWidth: 1.5,
+    borderColor: Palette.cardBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: Spacing.three,
+    shadowColor: Palette.forestGreen,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    elevation: 3,
+    overflow: 'hidden',
+  },
+  logo: {
+    width: 100,
+    height: 100,
+    borderRadius: 22,
   },
   title: {
-    textAlign: 'center',
+    fontSize: 32,
+    fontWeight: '800',
+    color: Palette.forestGreen,
+    letterSpacing: -0.5,
+    marginBottom: Spacing.one,
   },
-  code: {
-    textTransform: 'uppercase',
+  tagline: {
+    fontSize: 15,
+    color: Palette.textSecondary,
+    fontWeight: '500',
+    letterSpacing: 0.2,
   },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+  loaderContainer: {
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
