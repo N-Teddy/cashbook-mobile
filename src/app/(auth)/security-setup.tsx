@@ -65,6 +65,7 @@ export default function SecuritySetupScreen() {
 
       if (authResult.success) {
         await AuthStorage.setBiometricsEnabled(true, profileId);
+        await AuthStorage.setProfileSetupStep(profileId, 'pocket');
         router.push({
           pathname: '/(auth)/first-account',
           params: { profileId },
@@ -106,6 +107,7 @@ export default function SecuritySetupScreen() {
       if (profileId) {
         await profilesApi.changePin(profileId, { newPin: pin });
       }
+      await AuthStorage.setProfileSetupStep(profileId, 'pocket');
       router.push({
         pathname: '/(auth)/first-account',
         params: { profileId },
@@ -118,7 +120,8 @@ export default function SecuritySetupScreen() {
     }
   };
 
-  const handleSkip = () => {
+  const handleSkip = async () => {
+    await AuthStorage.setProfileSetupStep(profileId, 'pocket');
     router.push({
       pathname: '/(auth)/first-account',
       params: { profileId },
@@ -154,15 +157,13 @@ export default function SecuritySetupScreen() {
     return () => {
       if (router.canGoBack()) {
         router.back();
-      } else {
-        handleSkip();
       }
     };
   };
 
   return (
     <ScreenWrapper
-      showBackButton={true}
+      showBackButton={step !== 'choose' || router.canGoBack()}
       onBackPress={getBackHandler()}
       headerRight={headerRight}
       contentContainerStyle={styles.content}

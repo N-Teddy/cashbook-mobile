@@ -9,7 +9,10 @@ const STORAGE_KEYS = {
   USER_DATA: 'cashbook_user_data',
   ONBOARDING_COMPLETED: 'cashbook_onboarding_completed',
   BIOMETRICS_ENABLED: 'cashbook_biometrics_enabled',
+  PROFILE_SETUP_STEP: 'cashbook_profile_setup_step',
 } as const;
+
+export type ProfileSetupStep = 'security' | 'pocket' | 'completed';
 
 // In-memory fallback for test environments or when storage is unavailable
 const memoryStorage = new Map<string, string>();
@@ -133,6 +136,22 @@ export const AuthStorage = {
       return deleteItem(key);
     }
     return setItem(key, 'true');
+  },
+
+  async getProfileSetupStep(profileId: string): Promise<ProfileSetupStep | null> {
+    if (!profileId) return null;
+    const key = `${STORAGE_KEYS.PROFILE_SETUP_STEP}_${profileId}`;
+    const val = await getItem(key);
+    if (val === 'security' || val === 'pocket' || val === 'completed') {
+      return val;
+    }
+    return null;
+  },
+
+  async setProfileSetupStep(profileId: string, step: ProfileSetupStep): Promise<void> {
+    if (!profileId) return;
+    const key = `${STORAGE_KEYS.PROFILE_SETUP_STEP}_${profileId}`;
+    return setItem(key, step);
   },
 
   async clearAll(): Promise<void> {

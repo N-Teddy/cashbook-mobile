@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { AuthStorage } from '@/auth/auth-storage';
 import { AppButton } from '@/components/ui/app-button';
 import { AppInput } from '@/components/ui/app-input';
 import { ScreenWrapper } from '@/components/ui/screen-wrapper';
@@ -134,7 +135,10 @@ export default function FirstAccountScreen() {
         color: selectedPreset.color,
       },
       {
-        onSuccess: (newAccount) => {
+        onSuccess: async (newAccount) => {
+          if (profileId) {
+            await AuthStorage.setProfileSetupStep(profileId, 'completed');
+          }
           router.replace({
             pathname: '/(auth)/success',
             params: {
@@ -149,8 +153,24 @@ export default function FirstAccountScreen() {
     );
   };
 
+  const handleBackPress = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else if (profileId) {
+      router.replace({
+        pathname: '/(auth)/security-setup',
+        params: { profileId },
+      });
+    }
+  };
+
   return (
-    <ScreenWrapper showBackButton={true} title="" contentContainerStyle={styles.content}>
+    <ScreenWrapper
+      showBackButton={true}
+      onBackPress={handleBackPress}
+      title=""
+      contentContainerStyle={styles.content}
+    >
       {/* Top Hero Section with 3D Illustration */}
       <View style={styles.headerArea}>
         <View style={styles.heroWrapper}>

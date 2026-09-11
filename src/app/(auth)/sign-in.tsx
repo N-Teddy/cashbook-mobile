@@ -8,6 +8,7 @@ import { AppInput } from '@/components/ui/app-input';
 import { ScreenWrapper } from '@/components/ui/screen-wrapper';
 import { Palette, Spacing } from '@/constants/theme';
 import { useLogin } from '@/features/auth/hooks/use-auth-mutations';
+import { navigateToPostAuthRoute } from '@/features/auth/utils/auth-routing';
 import { loginSchema } from '@/features/auth/validation/auth.schemas';
 import { appAlert } from '@/providers/alert-provider';
 
@@ -64,7 +65,7 @@ export default function SignInScreen() {
     loginMutation.mutate(
       { email: email.trim(), password },
       {
-        onSuccess: (data) => {
+        onSuccess: async (data) => {
           if (data.requiresOtp) {
             router.push({
               pathname: '/(auth)/verify-email',
@@ -78,7 +79,7 @@ export default function SignInScreen() {
             return;
           }
 
-          router.replace('/(tabs)');
+          await navigateToPostAuthRoute(data.defaultProfileId);
         },
         onError: (error) => {
           appAlert({

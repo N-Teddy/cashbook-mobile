@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { AuthStorage } from '@/auth/auth-storage';
 import { AppButton } from '@/components/ui/app-button';
 import { AppInput } from '@/components/ui/app-input';
 import { ScreenWrapper } from '@/components/ui/screen-wrapper';
@@ -76,6 +77,7 @@ export default function ProfileSetupScreen() {
       {
         onSuccess: async (createdProfile) => {
           await switchProfile(createdProfile.id);
+          await AuthStorage.setProfileSetupStep(createdProfile.id, 'security');
           router.push({
             pathname: '/(auth)/security-setup',
             params: { profileId: createdProfile.id },

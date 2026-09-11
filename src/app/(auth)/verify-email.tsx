@@ -8,6 +8,7 @@ import { ScreenWrapper } from '@/components/ui/screen-wrapper';
 import { Palette, Spacing } from '@/constants/theme';
 import { authApi } from '@/features/auth/api/auth.api';
 import { useVerifyEmail } from '@/features/auth/hooks/use-auth-mutations';
+import { navigateToPostAuthRoute } from '@/features/auth/utils/auth-routing';
 import { verifyEmailSchema } from '@/features/auth/validation/auth.schemas';
 
 export default function VerifyEmailScreen() {
@@ -37,11 +38,11 @@ export default function VerifyEmailScreen() {
     verifyEmailMutation.mutate(
       { email, code },
       {
-        onSuccess: (data) => {
+        onSuccess: async (data) => {
           if (!data.hasProfiles) {
             router.replace('/(auth)/profile-setup');
           } else {
-            router.replace('/(tabs)');
+            await navigateToPostAuthRoute(data.defaultProfileId);
           }
         },
         onError: () => {

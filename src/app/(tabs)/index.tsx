@@ -1,5 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
+import { useEffect } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { AuthStorage } from '@/auth/auth-storage';
 import { ScreenWrapper } from '@/components/ui/screen-wrapper';
 import { Palette, Spacing } from '@/constants/theme';
 import { useAccounts } from '@/features/accounts/hooks/use-accounts';
@@ -8,10 +11,35 @@ import { useProfile } from '@/features/profiles/hooks/use-profiles';
 import { useAuth } from '@/providers/auth-provider';
 
 export default function DashboardScreen() {
-  const { user, activeProfileId } = useAuth();
+  const { user, activeProfileId, isLoading: isAuthLoading } = useAuth();
   const logoutMutation = useLogout();
   const { data: profile } = useProfile(activeProfileId || '');
-  const { data: accounts } = useAccounts();
+  const { data: accounts, isLoading: isAccountsLoading } = useAccounts();
+
+  useEffect(() => {
+    if (isAuthLoading) return;
+
+    if (!activeProfileId) {
+      router.replace('/(auth)/profile-setup');
+      return;
+    }
+
+    if (!isAccountsLoading && accounts && accounts.length === 0) {
+      AuthStorage.getProfileSetupStep(activeProfileId).then((step) => {
+        if (step === 'security') {
+          router.replace({
+            pathname: '/(auth)/security-setup',
+            params: { profileId: activeProfileId },
+          });
+        } else {
+          router.replace({
+            pathname: '/(auth)/first-account',
+            params: { profileId: activeProfileId },
+          });
+        }
+      });
+    }
+  }, [isAuthLoading, isAccountsLoading, activeProfileId, accounts]);
 
   const profileName = profile?.name || 'Personal';
   const currency = profile?.currency || 'XAF';
