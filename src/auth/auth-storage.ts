@@ -155,14 +155,17 @@ export const AuthStorage = {
   },
 
   async clearAll(): Promise<void> {
-    await Promise.all([
-      deleteItem(STORAGE_KEYS.ACCESS_TOKEN),
-      deleteItem(STORAGE_KEYS.REFRESH_TOKEN),
-      deleteItem(STORAGE_KEYS.ACTIVE_PROFILE_ID),
-      deleteItem(STORAGE_KEYS.USER_DATA),
-      deleteItem(STORAGE_KEYS.ONBOARDING_COMPLETED),
-      deleteItem(STORAGE_KEYS.BIOMETRICS_ENABLED),
-    ]);
+    const keys = [
+      STORAGE_KEYS.ACCESS_TOKEN,
+      STORAGE_KEYS.REFRESH_TOKEN,
+      STORAGE_KEYS.ACTIVE_PROFILE_ID,
+      STORAGE_KEYS.USER_DATA,
+      STORAGE_KEYS.BIOMETRICS_ENABLED,
+    ];
+
+    for (const key of keys) {
+      await deleteItem(key);
+    }
     memoryStorage.clear();
   },
 };

@@ -1,5 +1,4 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { router } from 'expo-router';
 import type { AppError } from '@/api/types/error.types';
 import { authApi } from '@/features/auth/api/auth.api';
 import type {
@@ -85,7 +84,6 @@ export function useLogout() {
     onSettled: async () => {
       await signOut();
       queryClient.clear();
-      router.replace('/(auth)/welcome');
     },
   });
 }
