@@ -1,6 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Dimensions, Image, StyleSheet, Text, View } from 'react-native';
-import { AppButton } from '@/components/ui/app-button';
+import { Dimensions, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { ScreenWrapper } from '@/components/ui/screen-wrapper';
 import { Palette, Spacing } from '@/constants/theme';
 
@@ -16,6 +15,10 @@ export default function SetupSuccessScreen() {
   const currency = params.currency || 'XAF';
   const profileName = params.profileName || 'Personal';
   const initialBalance = params.initialBalance;
+  const formattedBalance =
+    initialBalance && Number(initialBalance) > 0
+      ? Number(initialBalance).toLocaleString()
+      : '50,000';
 
   const handleEnterCashbook = () => {
     router.replace('/(tabs)');
@@ -23,200 +26,234 @@ export default function SetupSuccessScreen() {
 
   return (
     <ScreenWrapper scrollable={true} contentContainerStyle={styles.content}>
+      {/* Hero 3D Illustration & Headlines */}
       <View style={styles.heroSection}>
-        <View style={styles.imageWrapper}>
-          <Image
-            source={require('@/assets/images/setup_celebration.jpg')}
-            style={styles.celebrationImage}
-            resizeMode="contain"
-          />
-        </View>
+        <Image
+          source={require('@/assets/images/success_character.jpg')}
+          style={styles.heroImage}
+          resizeMode="contain"
+        />
 
         <Text style={styles.title}>You're All Set!</Text>
         <Text style={styles.subtitle}>Your cashbook is ready for your first daily entry.</Text>
       </View>
 
-      <View style={styles.summaryCard}>
-        <Text style={styles.cardHeader}>Setup Summary</Text>
-
-        <View style={styles.summaryRow}>
-          <Text style={styles.summaryLabel}>Active Profile</Text>
-          <Text style={styles.summaryValue}>{profileName}</Text>
+      {/* Main Details Card */}
+      <View style={styles.card}>
+        {/* Active Profile Row */}
+        <View style={styles.profileRow}>
+          <Image
+            source={require('@/assets/images/success_profile_book.jpg')}
+            style={styles.profileIcon}
+            resizeMode="cover"
+          />
+          <Text style={styles.profileText}>
+            Active Profile: <Text style={styles.profileName}>{profileName}</Text>
+          </Text>
         </View>
 
-        <View style={styles.summaryDivider} />
-
-        <View style={styles.summaryRow}>
-          <Text style={styles.summaryLabel}>Base Currency</Text>
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>{currency}</Text>
+        {/* Pocket Details Container */}
+        <View style={styles.pocketContainer}>
+          <Image
+            source={require('@/assets/images/success_wallet.jpg')}
+            style={styles.walletIcon}
+            resizeMode="cover"
+          />
+          <View style={styles.pocketDetails}>
+            <Text style={styles.pocketName}>{accountName}</Text>
+            <Text style={styles.balanceLabel}>Starting Balance</Text>
+            <View style={styles.balanceRow}>
+              <Text style={styles.balanceAmount}>{formattedBalance}</Text>
+              <View style={styles.currencyBadge}>
+                <Text style={styles.currencyBadgeText}>{currency}</Text>
+              </View>
+            </View>
           </View>
         </View>
-
-        <View style={styles.summaryDivider} />
-
-        <View style={styles.summaryRow}>
-          <Text style={styles.summaryLabel}>Primary Pocket</Text>
-          <Text style={styles.summaryValue}>{accountName}</Text>
-        </View>
-
-        {Boolean(initialBalance && Number(initialBalance) > 0) && (
-          <>
-            <View style={styles.summaryDivider} />
-            <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Starting Balance</Text>
-              <Text
-                style={[styles.summaryValue, { color: Palette.forestGreen, fontWeight: '700' }]}
-              >
-                {Number(initialBalance).toLocaleString()} {currency}
-              </Text>
-            </View>
-          </>
-        )}
       </View>
 
-      <View style={styles.tipChip}>
+      {/* Tip Banner */}
+      <View style={styles.tipBanner}>
         <Text style={styles.tipIcon}>💡</Text>
         <Text style={styles.tipText}>
           Tap '+' on your dashboard anytime to record an expense or cash income in seconds.
         </Text>
       </View>
 
-      <View style={styles.footer}>
-        <AppButton
-          title="Enter Cashbook"
-          onPress={handleEnterCashbook}
-          variant="primary"
-          size="lg"
-        />
-      </View>
+      {/* Primary Action Button */}
+      <TouchableOpacity
+        style={styles.enterButton}
+        onPress={handleEnterCashbook}
+        activeOpacity={0.88}
+      >
+        <Text style={styles.enterButtonText}>Enter Cashbook</Text>
+      </TouchableOpacity>
     </ScreenWrapper>
   );
 }
 
 const { width } = Dimensions.get('window');
-const imageSize = Math.min(width - 64, 260);
+const heroImageSize = Math.min(width * 0.62, 240);
 
 const styles = StyleSheet.create({
   content: {
-    justifyContent: 'space-between',
-    paddingVertical: Spacing.four,
+    paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.two,
+    paddingBottom: Spacing.five,
     alignItems: 'center',
   },
   heroSection: {
     alignItems: 'center',
-    marginBottom: Spacing.three,
+    marginBottom: Spacing.four,
   },
-  imageWrapper: {
-    width: imageSize,
-    height: imageSize,
-    borderRadius: 24,
-    backgroundColor: Palette.white,
-    borderWidth: 1.5,
-    borderColor: Palette.cardBorder,
-    padding: Spacing.two,
-    marginBottom: Spacing.three,
-    shadowColor: Palette.forestGreen,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-    elevation: 2,
-    overflow: 'hidden',
-  },
-  celebrationImage: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 18,
+  heroImage: {
+    width: heroImageSize,
+    height: heroImageSize,
+    borderRadius: 28,
+    marginBottom: Spacing.two,
   },
   title: {
-    fontSize: 28,
+    fontSize: 26,
     fontWeight: '800',
     color: Palette.forestGreen,
-    letterSpacing: -0.5,
-    marginBottom: Spacing.one,
-  },
-  subtitle: {
-    fontSize: 15,
-    color: Palette.textSecondary,
+    letterSpacing: -0.4,
+    marginBottom: 4,
     textAlign: 'center',
   },
-  summaryCard: {
+  subtitle: {
+    fontSize: 14,
+    color: '#4A5E5B',
+    textAlign: 'center',
+    lineHeight: 20,
+    maxWidth: 280,
+  },
+  card: {
     width: '100%',
     backgroundColor: Palette.white,
-    borderRadius: 18,
-    borderWidth: 1.5,
-    borderColor: Palette.cardBorder,
+    borderRadius: 22,
     padding: Spacing.four,
     marginBottom: Spacing.three,
     shadowColor: Palette.forestGreen,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    elevation: 1,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 2,
+    borderWidth: 1,
+    borderColor: '#F0E7DE',
   },
-  cardHeader: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: Palette.forestGreen,
+  profileRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     marginBottom: Spacing.three,
+    paddingHorizontal: 2,
   },
-  summaryRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: Spacing.one,
+  profileIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 9,
+    marginRight: Spacing.two,
   },
-  summaryDivider: {
-    height: 1,
-    backgroundColor: Palette.cardBorder,
-    marginVertical: Spacing.one,
-  },
-  summaryLabel: {
+  profileText: {
     fontSize: 14,
-    color: Palette.textSecondary,
+    color: '#4A5E5B',
+    fontWeight: '500',
   },
-  summaryValue: {
-    fontSize: 14,
+  profileName: {
     fontWeight: '700',
     color: Palette.forestGreen,
   },
-  badge: {
-    backgroundColor: Palette.amberLight,
-    paddingHorizontal: Spacing.two,
-    paddingVertical: Spacing.half,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: Palette.amber,
-  },
-  badgeText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: Palette.forestGreenDark,
-  },
-  tipChip: {
+  pocketContainer: {
+    backgroundColor: '#FAF5EF',
+    borderRadius: 16,
+    padding: Spacing.three,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Palette.amberLight,
     borderWidth: 1,
-    borderColor: Palette.amber,
+    borderColor: '#EFE6DC',
+  },
+  walletIcon: {
+    width: 54,
+    height: 54,
     borderRadius: 14,
-    padding: Spacing.three,
-    marginBottom: Spacing.four,
+    marginRight: Spacing.three,
+  },
+  pocketDetails: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  pocketName: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: Palette.forestGreen,
+    marginBottom: 2,
+  },
+  balanceLabel: {
+    fontSize: 11,
+    color: '#7C8F8B',
+    fontWeight: '500',
+    marginBottom: 2,
+  },
+  balanceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
+  balanceAmount: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: Palette.forestGreen,
+    letterSpacing: -0.3,
+  },
+  currencyBadge: {
+    backgroundColor: '#F5ECE0',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 7,
+    borderWidth: 1,
+    borderColor: '#E6DACB',
+  },
+  currencyBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#655444',
+  },
+  tipBanner: {
     width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F5EDE1',
+    borderRadius: 12,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: 10,
+    marginBottom: Spacing.four,
   },
   tipIcon: {
-    fontSize: 20,
-    marginRight: Spacing.two,
+    fontSize: 14,
+    marginRight: Spacing.one,
   },
   tipText: {
     flex: 1,
-    fontSize: 13,
-    color: Palette.forestGreenDark,
-    lineHeight: 18,
-    fontWeight: '500',
+    fontSize: 12,
+    fontStyle: 'italic',
+    color: '#3E4E4B',
+    lineHeight: 17,
   },
-  footer: {
+  enterButton: {
     width: '100%',
-    marginBottom: Spacing.two,
+    backgroundColor: '#0C3832',
+    height: 52,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: Palette.forestGreenDark,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  enterButtonText: {
+    color: Palette.white,
+    fontSize: 16,
+    fontWeight: '700',
   },
 });
