@@ -1,53 +1,17 @@
-import { router } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
-import { AuthStorage } from '@/auth/auth-storage';
 import { Palette, Spacing } from '@/constants/theme';
-import { navigateToPostAuthRoute } from '@/features/auth/utils/auth-routing';
 import { useAuth } from '@/providers/auth-provider';
 
 export default function SplashScreenRouter() {
-  const { isAuthenticated, activeProfileId, isLoading } = useAuth();
-  const hasNavigatedRef = useRef(false);
+  const { isLoading } = useAuth();
 
   useEffect(() => {
-    let isMounted = true;
-
-    async function checkNavigation() {
-      if (isLoading || hasNavigatedRef.current) return;
-
-      try {
-        await SplashScreen.hideAsync();
-      } catch {
-        // Ignore if splash screen already hidden
-      }
-
-      // 1. If user is authenticated
-      if (isAuthenticated) {
-        hasNavigatedRef.current = true;
-        await navigateToPostAuthRoute(activeProfileId);
-        return;
-      }
-
-      // 2. If user is not authenticated, check if onboarding was seen
-      const hasOnboarded = await AuthStorage.hasCompletedOnboarding();
-      if (!isMounted || hasNavigatedRef.current) return;
-      hasNavigatedRef.current = true;
-
-      if (hasOnboarded) {
-        router.replace('/(auth)/welcome');
-      } else {
-        router.replace('/(auth)/onboarding');
-      }
+    if (!isLoading) {
+      SplashScreen.hideAsync().catch(() => {});
     }
-
-    checkNavigation();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [isAuthenticated, activeProfileId, isLoading]);
+  }, [isLoading]);
 
   return (
     <View style={styles.container}>

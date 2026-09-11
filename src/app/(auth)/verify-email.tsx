@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { AppButton } from '@/components/ui/app-button';
@@ -8,7 +8,6 @@ import { ScreenWrapper } from '@/components/ui/screen-wrapper';
 import { Palette, Spacing } from '@/constants/theme';
 import { authApi } from '@/features/auth/api/auth.api';
 import { useVerifyEmail } from '@/features/auth/hooks/use-auth-mutations';
-import { navigateToPostAuthRoute } from '@/features/auth/utils/auth-routing';
 import { verifyEmailSchema } from '@/features/auth/validation/auth.schemas';
 
 export default function VerifyEmailScreen() {
@@ -38,13 +37,6 @@ export default function VerifyEmailScreen() {
     verifyEmailMutation.mutate(
       { email, code },
       {
-        onSuccess: async (data) => {
-          if (!data.hasProfiles) {
-            router.replace('/(auth)/profile-setup');
-          } else {
-            await navigateToPostAuthRoute(data.defaultProfileId);
-          }
-        },
         onError: () => {
           setAttemptsRemaining((prev) => Math.max(0, prev - 1));
         },
