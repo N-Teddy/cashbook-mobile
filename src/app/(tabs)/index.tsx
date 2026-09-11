@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { ScreenWrapper } from '@/components/ui/screen-wrapper';
 import { Palette, Spacing } from '@/constants/theme';
@@ -58,23 +59,43 @@ export default function DashboardScreen() {
 
       <View style={styles.quickActionsRow}>
         <TouchableOpacity style={styles.actionPill} activeOpacity={0.8}>
-          <Text style={styles.actionIcon}>➕</Text>
+          <Ionicons
+            name="arrow-up-circle-outline"
+            size={20}
+            color={Palette.forestGreen}
+            style={styles.actionIcon}
+          />
           <Text style={styles.actionText}>Expense</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.actionPill} activeOpacity={0.8}>
-          <Text style={styles.actionIcon}>💰</Text>
+          <Ionicons
+            name="arrow-down-circle-outline"
+            size={20}
+            color={Palette.forestGreen}
+            style={styles.actionIcon}
+          />
           <Text style={styles.actionText}>Income</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.actionPill} activeOpacity={0.8}>
-          <Text style={styles.actionIcon}>🔄</Text>
+          <Ionicons
+            name="swap-horizontal-outline"
+            size={20}
+            color={Palette.forestGreen}
+            style={styles.actionIcon}
+          />
           <Text style={styles.actionText}>Transfer</Text>
         </TouchableOpacity>
       </View>
 
       <View style={styles.emptyStateCard}>
-        <Text style={styles.emptyStateIcon}>📖</Text>
+        <Ionicons
+          name="wallet-outline"
+          size={42}
+          color={Palette.amberDark}
+          style={styles.emptyStateIcon}
+        />
         <Text style={styles.emptyStateTitle}>Your Cashbook is Ready</Text>
         <Text style={styles.emptyStateText}>
           Every coin has a story. Tap '+' above to log your first coffee, taxi fare, or grocery

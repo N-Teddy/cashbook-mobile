@@ -3,7 +3,12 @@ import { OtpType } from '@/types/enums';
 
 export const registerSchema = z.object({
   email: z.string().email('Please enter a valid email address').toLowerCase().trim(),
-  password: z.string().min(8, 'Password must be at least 8 characters long'),
+  password: z
+    .string()
+    .min(8, 'Password must be at least 8 characters long')
+    .regex(/[A-Z]/, 'Password must contain at least 1 uppercase letter')
+    .regex(/[a-z]/, 'Password must contain at least 1 lowercase letter')
+    .regex(/((?=.*\d)|(?=.*\W+))/, 'Password must contain at least 1 number or special character'),
 });
 
 export const loginSchema = z.object({
@@ -43,7 +48,15 @@ export const verifyResetCodeSchema = z.object({
 export const resetPasswordSchema = z
   .object({
     resetToken: z.string().min(1, 'Reset token is required'),
-    newPassword: z.string().min(8, 'New password must be at least 8 characters long'),
+    newPassword: z
+      .string()
+      .min(8, 'New password must be at least 8 characters long')
+      .regex(/[A-Z]/, 'Password must contain at least 1 uppercase letter')
+      .regex(/[a-z]/, 'Password must contain at least 1 lowercase letter')
+      .regex(
+        /((?=.*\d)|(?=.*\W+))/,
+        'Password must contain at least 1 number or special character',
+      ),
     confirmPassword: z.string().min(8, 'Please confirm your password'),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {

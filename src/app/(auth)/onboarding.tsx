@@ -1,6 +1,15 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Dimensions, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Animated,
+  Dimensions,
+  Image as RNImage,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { AuthStorage } from '@/auth/auth-storage';
 import { AppButton } from '@/components/ui/app-button';
 import { ScreenWrapper } from '@/components/ui/screen-wrapper';
@@ -27,8 +36,73 @@ const SLIDES = [
   },
 ];
 
+function AnimatedStepDot({
+  isActive,
+  onPress,
+  index,
+}: {
+  isActive: boolean;
+  onPress: () => void;
+  index: number;
+}) {
+  const widthAnim = useRef(new Animated.Value(isActive ? 26 : 8)).current;
+  const colorAnim = useRef(new Animated.Value(isActive ? 1 : 0)).current;
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.spring(widthAnim, {
+        toValue: isActive ? 26 : 8,
+        useNativeDriver: false,
+        speed: 18,
+        bounciness: 4,
+      }),
+      Animated.timing(colorAnim, {
+        toValue: isActive ? 1 : 0,
+        duration: 220,
+        useNativeDriver: false,
+      }),
+    ]).start();
+  }, [isActive, widthAnim, colorAnim]);
+
+  const backgroundColor = colorAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [Palette.cardBorder, Palette.amberDark],
+  });
+
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      activeOpacity={0.7}
+      accessibilityLabel={`Go to slide ${index + 1}`}
+      style={styles.indicatorTouchArea}
+    >
+      <Animated.View
+        style={[
+          styles.indicatorDotBase,
+          {
+            width: widthAnim,
+            backgroundColor,
+          },
+        ]}
+      />
+    </TouchableOpacity>
+  );
+}
+
 export default function OnboardingScreen() {
   const [activeIndex, setActiveIndex] = useState(0);
+
+  // Preload all slides into cache immediately on mount
+  useEffect(() => {
+    for (const slide of SLIDES) {
+      if (typeof slide.image === 'number') {
+        const resolved = RNImage.resolveAssetSource(slide.image);
+        if (resolved?.uri) {
+          Image.prefetch(resolved.uri);
+        }
+      }
+    }
+  }, []);
 
   const handleFinishOnboarding = async () => {
     await AuthStorage.setOnboardingCompleted(true);
@@ -65,8 +139,34 @@ export default function OnboardingScreen() {
       contentContainerStyle={styles.content}
     >
       <View style={styles.carouselContainer}>
+        {/* All slide images are pre-mounted so switching is instant without any render delay */}
         <View style={styles.imageWrapper}>
-          <Image source={currentSlide.image} style={styles.slideImage} resizeMode="contain" />
+          {SLIDES.map((slide, index) => {
+            const isCurrent = index === activeIndex;
+            return (
+              <View
+                key={slide.id}
+                style={[
+                  StyleSheet.absoluteFill,
+                  styles.slideImageContainer,
+                  {
+                    opacity: isCurrent ? 1 : 0,
+                    zIndex: isCurrent ? 2 : 1,
+                  },
+                ]}
+                pointerEvents={isCurrent ? 'auto' : 'none'}
+              >
+                <Image
+                  source={slide.image}
+                  style={styles.slideImage}
+                  contentFit="contain"
+                  priority="high"
+                  cachePolicy="memory-disk"
+                  transition={120}
+                />
+              </View>
+            );
+          })}
         </View>
 
         <View style={styles.copyArea}>
@@ -77,17 +177,14 @@ export default function OnboardingScreen() {
 
       <View style={styles.controlsArea}>
         <View style={styles.indicatorsRow}>
-          {SLIDES.map((slide, index) => {
-            const isActive = index === activeIndex;
-            return (
-              <TouchableOpacity
-                key={slide.id}
-                onPress={() => setActiveIndex(index)}
-                style={[styles.indicatorDot, isActive && styles.indicatorDotActive]}
-                accessibilityLabel={`Go to slide ${index + 1}`}
-              />
-            );
-          })}
+          {SLIDES.map((slide, index) => (
+            <AnimatedStepDot
+              key={slide.id}
+              index={index}
+              isActive={index === activeIndex}
+              onPress={() => setActiveIndex(index)}
+            />
+          ))}
         </View>
 
         <AppButton
@@ -136,7 +233,6 @@ const styles = StyleSheet.create({
     borderRadius: 24,
     borderWidth: 1.5,
     borderColor: Palette.cardBorder,
-    padding: Spacing.two,
     marginBottom: Spacing.four,
     shadowColor: Palette.forestGreen,
     shadowOffset: { width: 0, height: 2 },
@@ -144,6 +240,12 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 2,
     overflow: 'hidden',
+    position: 'relative',
+  },
+  slideImageContainer: {
+    padding: Spacing.two,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   slideImage: {
     width: '100%',
@@ -182,15 +284,12 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     marginBottom: Spacing.one,
   },
-  indicatorDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: Palette.cardBorder,
+  indicatorTouchArea: {
+    paddingVertical: Spacing.one,
+    paddingHorizontal: 2,
   },
-  indicatorDotActive: {
-    width: 24,
-    backgroundColor: Palette.amberDark,
+  indicatorDotBase: {
+    height: 8,
     borderRadius: 4,
   },
 });

@@ -1,6 +1,8 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { z } from 'zod';
 import { AppButton } from '@/components/ui/app-button';
 import { AppInput } from '@/components/ui/app-input';
 import { ScreenWrapper } from '@/components/ui/screen-wrapper';
@@ -8,12 +10,36 @@ import { Palette, Spacing } from '@/constants/theme';
 import { useLogin } from '@/features/auth/hooks/use-auth-mutations';
 import { loginSchema } from '@/features/auth/validation/auth.schemas';
 
+const emailSchema = z.string().email('Please enter a valid email address').toLowerCase().trim();
+
 export default function SignInScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [formErrors, setFormErrors] = useState<{ email?: string; password?: string }>({});
 
   const loginMutation = useLogin();
+
+  const handleEmailChange = (text: string) => {
+    setEmail(text);
+    if (!text.trim()) {
+      setFormErrors((prev) => ({ ...prev, email: undefined }));
+      return;
+    }
+    const res = emailSchema.safeParse(text.trim());
+    setFormErrors((prev) => ({
+      ...prev,
+      email: res.success ? undefined : 'Please enter a valid email address',
+    }));
+  };
+
+  const handlePasswordChange = (text: string) => {
+    setPassword(text);
+    if (!text) {
+      setFormErrors((prev) => ({ ...prev, password: undefined }));
+      return;
+    }
+    setFormErrors((prev) => ({ ...prev, password: undefined }));
+  };
 
   const handleSignIn = async () => {
     setFormErrors({});
@@ -72,11 +98,11 @@ export default function SignInScreen() {
           label="Email Address"
           placeholder="name@example.com"
           value={email}
-          onChangeText={setEmail}
+          onChangeText={handleEmailChange}
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
-          prefixIcon={<Text style={styles.inputIcon}>✉️</Text>}
+          prefixIcon={<Ionicons name="mail-outline" size={18} color={Palette.forestGreen} />}
           error={formErrors.email}
         />
 
@@ -84,9 +110,9 @@ export default function SignInScreen() {
           label="Password"
           placeholder="Enter your password"
           value={password}
-          onChangeText={setPassword}
+          onChangeText={handlePasswordChange}
           secureTextEntry={true}
-          prefixIcon={<Text style={styles.inputIcon}>🔒</Text>}
+          prefixIcon={<Ionicons name="lock-closed-outline" size={18} color={Palette.forestGreen} />}
           error={formErrors.password}
         />
 
@@ -104,6 +130,7 @@ export default function SignInScreen() {
           onPress={handleSignIn}
           variant="primary"
           size="lg"
+          disabled={!email.trim() || !password || Boolean(formErrors.email)}
           loading={loginMutation.isPending}
           style={styles.signInButton}
         />
@@ -143,9 +170,6 @@ const styles = StyleSheet.create({
   },
   formArea: {
     flex: 1,
-  },
-  inputIcon: {
-    fontSize: 16,
   },
   forgotPasswordButton: {
     alignSelf: 'flex-end',

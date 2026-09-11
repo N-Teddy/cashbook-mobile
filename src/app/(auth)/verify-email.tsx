@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -67,7 +68,7 @@ export default function VerifyEmailScreen() {
     <ScreenWrapper showBackButton={true} title="" contentContainerStyle={styles.content}>
       <View style={styles.headerArea}>
         <View style={styles.iconCircle}>
-          <Text style={styles.iconEmoji}>✉️</Text>
+          <Ionicons name="mail-outline" size={32} color={Palette.forestGreen} />
         </View>
 
         <Text style={styles.title}>Verify Your Email</Text>
@@ -133,42 +134,41 @@ export default function VerifyEmailScreen() {
 
 const styles = StyleSheet.create({
   content: {
-    justifyContent: 'space-between',
-    paddingVertical: Spacing.four,
+    justifyContent: 'flex-start',
+    paddingTop: Spacing.one,
+    paddingBottom: Spacing.four,
     alignItems: 'center',
   },
   headerArea: {
     alignItems: 'center',
-    marginBottom: Spacing.three,
+    marginBottom: Spacing.two,
   },
   iconCircle: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
     backgroundColor: Palette.amberLight,
     borderWidth: 1.5,
     borderColor: Palette.amber,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: Spacing.three,
-  },
-  iconEmoji: {
-    fontSize: 32,
+    marginBottom: Spacing.two,
   },
   title: {
-    fontSize: 26,
+    fontSize: 22,
     fontWeight: '800',
     color: Palette.forestGreen,
     letterSpacing: -0.4,
-    marginBottom: Spacing.one,
+    marginBottom: 4,
   },
   subtitle: {
-    fontSize: 15,
+    fontSize: 14,
     color: Palette.textSecondary,
     textAlign: 'center',
+    lineHeight: 19,
   },
   emailHighlight: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '700',
     color: Palette.forestGreen,
     marginTop: 2,
@@ -176,11 +176,13 @@ const styles = StyleSheet.create({
   otpArea: {
     width: '100%',
     alignItems: 'center',
+    marginTop: Spacing.one,
   },
   attemptsText: {
-    fontSize: 13,
+    fontSize: 12,
     color: Palette.textMuted,
-    marginBottom: Spacing.three,
+    marginTop: Spacing.one,
+    marginBottom: Spacing.two,
   },
   verifyButton: {
     width: '100%',
@@ -190,7 +192,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Palette.danger,
     borderRadius: 12,
-    padding: Spacing.three,
+    padding: Spacing.two,
     marginBottom: Spacing.two,
     width: '100%',
   },
@@ -216,7 +218,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   resendArea: {
-    paddingVertical: Spacing.three,
+    paddingVertical: Spacing.two,
     alignItems: 'center',
   },
   countdownText: {

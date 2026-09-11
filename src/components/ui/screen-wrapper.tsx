@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import {
@@ -59,7 +60,7 @@ export function ScreenWrapper({
                 accessibilityLabel="Go back"
                 accessibilityRole="button"
               >
-                <Text style={styles.backButtonText}>‹</Text>
+                <Ionicons name="chevron-back" size={22} color={Palette.forestGreen} />
               </TouchableOpacity>
             )}
           </View>

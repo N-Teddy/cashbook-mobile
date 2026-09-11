@@ -25,11 +25,20 @@ export function normalizeApiError(error: unknown): AppError {
     // Backend formatted error response envelope
     if (isBackendErrorResponse(responseData)) {
       const backendErr = responseData.error;
+      let resolvedMessage = backendErr.message || 'An error occurred.';
+      if (
+        Array.isArray(backendErr.details) &&
+        backendErr.details.length > 0 &&
+        typeof backendErr.details[0] === 'string'
+      ) {
+        resolvedMessage = backendErr.details[0];
+      }
+
       return {
         status,
         code: backendErr.code,
         messageKey: backendErr.messageKey || `error.http_${status}`,
-        message: backendErr.message || 'An error occurred.',
+        message: resolvedMessage,
         severity: backendErr.severity || 'ERROR',
         notificationStyle: backendErr.notificationStyle || 'error',
         details: backendErr.details,

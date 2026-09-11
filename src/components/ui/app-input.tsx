@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { type ReactNode, useState } from 'react';
 import {
   StyleSheet,
@@ -64,7 +65,11 @@ export function AppInput({
             accessibilityLabel={isPasswordVisible ? 'Hide password' : 'Show password'}
             accessibilityRole="button"
           >
-            <Text style={styles.eyeIconText}>{isPasswordVisible ? '👁️' : '👁️‍🗨️'}</Text>
+            <Ionicons
+              name={isPasswordVisible ? 'eye-off-outline' : 'eye-outline'}
+              size={20}
+              color={Palette.textSecondary}
+            />
           </TouchableOpacity>
         ) : rightAction ? (
           <View style={styles.rightActionContainer}>{rightAction}</View>

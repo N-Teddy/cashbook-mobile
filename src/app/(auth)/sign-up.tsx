@@ -1,6 +1,8 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { z } from 'zod';
 import { AppButton } from '@/components/ui/app-button';
 import { AppInput } from '@/components/ui/app-input';
 import { PasswordCriteriaBadges } from '@/components/ui/password-criteria-badges';
@@ -8,6 +10,8 @@ import { ScreenWrapper } from '@/components/ui/screen-wrapper';
 import { Palette, Spacing } from '@/constants/theme';
 import { useRegister } from '@/features/auth/hooks/use-auth-mutations';
 import { registerSchema } from '@/features/auth/validation/auth.schemas';
+
+const emailSchema = z.string().email('Please enter a valid email address').toLowerCase().trim();
 
 export default function SignUpScreen() {
   const [email, setEmail] = useState('');
@@ -18,18 +22,67 @@ export default function SignUpScreen() {
     email?: string;
     password?: string;
     confirmPassword?: string;
-    terms?: string;
   }>({});
 
   const registerMutation = useRegister();
 
-  const handleSignUp = async () => {
-    setFormErrors({});
+  const handleEmailChange = (text: string) => {
+    setEmail(text);
+    if (!text.trim()) {
+      setFormErrors((prev) => ({ ...prev, email: undefined }));
+      return;
+    }
+    const res = emailSchema.safeParse(text.trim());
+    setFormErrors((prev) => ({
+      ...prev,
+      email: res.success ? undefined : 'Please enter a valid email address',
+    }));
+  };
 
+  const handlePasswordChange = (text: string) => {
+    setPassword(text);
+    if (!text) {
+      setFormErrors((prev) => ({ ...prev, password: undefined }));
+    } else {
+      const res = registerSchema.shape.password.safeParse(text);
+      setFormErrors((prev) => ({
+        ...prev,
+        password: res.success ? undefined : res.error.issues[0]?.message,
+      }));
+    }
+
+    if (confirmPassword) {
+      setFormErrors((prev) => ({
+        ...prev,
+        confirmPassword: text === confirmPassword ? undefined : 'Passwords do not match',
+      }));
+    }
+  };
+
+  const handleConfirmPasswordChange = (text: string) => {
+    setConfirmPassword(text);
+    if (!text) {
+      setFormErrors((prev) => ({ ...prev, confirmPassword: undefined }));
+      return;
+    }
+    setFormErrors((prev) => ({
+      ...prev,
+      confirmPassword: text === password ? undefined : 'Passwords do not match',
+    }));
+  };
+
+  const isFormValid = useMemo(() => {
+    if (!agreedToTerms) return false;
+    if (!email.trim() || !password || !confirmPassword) return false;
+    if (password !== confirmPassword) return false;
+    const regResult = registerSchema.safeParse({ email: email.trim(), password });
+    return regResult.success;
+  }, [agreedToTerms, email, password, confirmPassword]);
+
+  const handleSignUp = async () => {
     const result = registerSchema.safeParse({
       email: email.trim(),
       password,
-      confirmPassword,
     });
 
     if (!result.success) {
@@ -37,19 +90,17 @@ export default function SignUpScreen() {
       for (const issue of result.error.issues) {
         if (issue.path[0] === 'email') fieldErrors.email = issue.message;
         if (issue.path[0] === 'password') fieldErrors.password = issue.message;
-        if (issue.path[0] === 'confirmPassword') fieldErrors.confirmPassword = issue.message;
       }
       setFormErrors(fieldErrors);
       return;
     }
 
-    if (!agreedToTerms) {
-      setFormErrors((prev) => ({
-        ...prev,
-        terms: 'Please accept the Terms of Service & Privacy Policy to continue.',
-      }));
+    if (password !== confirmPassword) {
+      setFormErrors((prev) => ({ ...prev, confirmPassword: 'Passwords do not match' }));
       return;
     }
+
+    if (!agreedToTerms) return;
 
     registerMutation.mutate(
       { email: email.trim(), password },
@@ -84,11 +135,11 @@ export default function SignUpScreen() {
           label="Email Address"
           placeholder="name@example.com"
           value={email}
-          onChangeText={setEmail}
+          onChangeText={handleEmailChange}
           keyboardType="email-address"
           autoCapitalize="none"
           autoCorrect={false}
-          prefixIcon={<Text style={styles.inputIcon}>✉️</Text>}
+          prefixIcon={<Ionicons name="mail-outline" size={18} color={Palette.forestGreen} />}
           error={formErrors.email}
         />
 
@@ -96,9 +147,9 @@ export default function SignUpScreen() {
           label="Password"
           placeholder="Create a strong password"
           value={password}
-          onChangeText={setPassword}
+          onChangeText={handlePasswordChange}
           secureTextEntry={true}
-          prefixIcon={<Text style={styles.inputIcon}>🔒</Text>}
+          prefixIcon={<Ionicons name="lock-closed-outline" size={18} color={Palette.forestGreen} />}
           error={formErrors.password}
         />
 
@@ -108,9 +159,9 @@ export default function SignUpScreen() {
           label="Confirm Password"
           placeholder="Repeat your password"
           value={confirmPassword}
-          onChangeText={setConfirmPassword}
+          onChangeText={handleConfirmPasswordChange}
           secureTextEntry={true}
-          prefixIcon={<Text style={styles.inputIcon}>🔒</Text>}
+          prefixIcon={<Ionicons name="lock-closed-outline" size={18} color={Palette.forestGreen} />}
           error={formErrors.confirmPassword}
         />
 
@@ -120,7 +171,7 @@ export default function SignUpScreen() {
           activeOpacity={0.8}
         >
           <View style={[styles.checkbox, agreedToTerms && styles.checkboxChecked]}>
-            {agreedToTerms ? <Text style={styles.checkboxCheckmark}>✓</Text> : null}
+            {agreedToTerms ? <Ionicons name="checkmark" size={14} color={Palette.white} /> : null}
           </View>
           <Text style={styles.consentText}>
             I agree to the <Text style={styles.consentLink}>Terms of Service</Text> and{' '}
@@ -128,13 +179,12 @@ export default function SignUpScreen() {
           </Text>
         </TouchableOpacity>
 
-        {formErrors.terms ? <Text style={styles.termsErrorText}>{formErrors.terms}</Text> : null}
-
         <AppButton
           title="Create Account"
           onPress={handleSignUp}
           variant="primary"
           size="lg"
+          disabled={!isFormValid || registerMutation.isPending}
           loading={registerMutation.isPending}
           style={styles.signUpButton}
         />
@@ -175,52 +225,39 @@ const styles = StyleSheet.create({
   formArea: {
     flex: 1,
   },
-  inputIcon: {
-    fontSize: 16,
-  },
   consentRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     marginVertical: Spacing.two,
     paddingHorizontal: 2,
-    gap: Spacing.two,
+    gap: 10,
   },
   checkbox: {
     width: 20,
     height: 20,
-    borderRadius: 6,
+    borderRadius: 5,
     borderWidth: 1.5,
     borderColor: Palette.cardBorder,
     backgroundColor: Palette.white,
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: 2,
   },
   checkboxChecked: {
     backgroundColor: Palette.forestGreen,
     borderColor: Palette.forestGreen,
-  },
-  checkboxCheckmark: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: Palette.white,
   },
   consentText: {
     flex: 1,
     fontSize: 13,
     color: Palette.textSecondary,
     lineHeight: 18,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   consentLink: {
     fontWeight: '600',
     color: Palette.forestGreen,
     textDecorationLine: 'underline',
-  },
-  termsErrorText: {
-    fontSize: 12,
-    color: Palette.danger,
-    marginTop: 2,
-    marginBottom: Spacing.two,
   },
   signUpButton: {
     marginTop: Spacing.three,

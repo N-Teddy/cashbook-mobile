@@ -1,6 +1,8 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { z } from 'zod';
 import { AppButton } from '@/components/ui/app-button';
 import { AppInput } from '@/components/ui/app-input';
 import { ScreenWrapper } from '@/components/ui/screen-wrapper';
@@ -8,12 +10,24 @@ import { Palette, Spacing } from '@/constants/theme';
 import { useForgotPassword } from '@/features/auth/hooks/use-auth-mutations';
 import { forgotPasswordSchema } from '@/features/auth/validation/auth.schemas';
 
+const emailSchema = z.string().email('Please enter a valid email address').toLowerCase().trim();
+
 export default function ForgotPasswordScreen() {
   const params = useLocalSearchParams<{ email?: string }>();
   const [email, setEmail] = useState(params.email || '');
   const [emailError, setEmailError] = useState<string | null>(null);
 
   const forgotPasswordMutation = useForgotPassword();
+
+  const handleEmailChange = (text: string) => {
+    setEmail(text);
+    if (!text.trim()) {
+      setEmailError(null);
+      return;
+    }
+    const res = emailSchema.safeParse(text.trim());
+    setEmailError(res.success ? null : 'Please enter a valid email address');
+  };
 
   const handleSendCode = () => {
     setEmailError(null);
@@ -40,7 +54,7 @@ export default function ForgotPasswordScreen() {
     <ScreenWrapper showBackButton={true} title="" contentContainerStyle={styles.content}>
       <View style={styles.headerArea}>
         <View style={styles.iconCircle}>
-          <Text style={styles.iconEmoji}>🔑</Text>
+          <Ionicons name="key-outline" size={32} color={Palette.forestGreen} />
         </View>
 
         <Text style={styles.title}>Forgot Password</Text>
@@ -63,10 +77,10 @@ export default function ForgotPasswordScreen() {
           label="Registered Email"
           placeholder="name@example.com"
           value={email}
-          onChangeText={setEmail}
+          onChangeText={handleEmailChange}
           keyboardType="email-address"
           autoCapitalize="none"
-          prefixIcon={<Text style={styles.inputIcon}>✉️</Text>}
+          prefixIcon={<Ionicons name="mail-outline" size={18} color={Palette.forestGreen} />}
           error={emailError}
         />
 
@@ -75,6 +89,7 @@ export default function ForgotPasswordScreen() {
           onPress={handleSendCode}
           variant="primary"
           size="lg"
+          disabled={!email.trim() || Boolean(emailError)}
           loading={forgotPasswordMutation.isPending}
           style={styles.actionButton}
         />
@@ -102,9 +117,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: Spacing.three,
   },
-  iconEmoji: {
-    fontSize: 32,
-  },
   title: {
     fontSize: 26,
     fontWeight: '800',
@@ -121,9 +133,6 @@ const styles = StyleSheet.create({
   },
   formArea: {
     width: '100%',
-  },
-  inputIcon: {
-    fontSize: 16,
   },
   actionButton: {
     marginTop: Spacing.two,

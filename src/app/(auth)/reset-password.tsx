@@ -1,5 +1,6 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { AppButton } from '@/components/ui/app-button';
 import { AppInput } from '@/components/ui/app-input';
@@ -22,6 +23,45 @@ export default function ResetPasswordScreen() {
   }>({});
 
   const resetPasswordMutation = useResetPassword();
+
+  const handlePasswordChange = (text: string) => {
+    setNewPassword(text);
+    if (!text) {
+      setFormErrors((prev) => ({ ...prev, newPassword: undefined }));
+    } else {
+      const res = resetPasswordSchema.shape.newPassword.safeParse(text);
+      setFormErrors((prev) => ({
+        ...prev,
+        newPassword: res.success ? undefined : res.error.issues[0]?.message,
+      }));
+    }
+
+    if (confirmPassword) {
+      setFormErrors((prev) => ({
+        ...prev,
+        confirmPassword: text === confirmPassword ? undefined : 'Passwords do not match',
+      }));
+    }
+  };
+
+  const handleConfirmPasswordChange = (text: string) => {
+    setConfirmPassword(text);
+    if (!text) {
+      setFormErrors((prev) => ({ ...prev, confirmPassword: undefined }));
+      return;
+    }
+    setFormErrors((prev) => ({
+      ...prev,
+      confirmPassword: text === newPassword ? undefined : 'Passwords do not match',
+    }));
+  };
+
+  const isFormValid = useMemo(() => {
+    if (!resetToken || !newPassword || !confirmPassword) return false;
+    if (newPassword !== confirmPassword) return false;
+    const res = resetPasswordSchema.safeParse({ resetToken, newPassword, confirmPassword });
+    return res.success;
+  }, [resetToken, newPassword, confirmPassword]);
 
   const handleResetPassword = () => {
     setFormErrors({});
@@ -73,7 +113,7 @@ export default function ResetPasswordScreen() {
     <ScreenWrapper showBackButton={true} title="" contentContainerStyle={styles.content}>
       <View style={styles.headerArea}>
         <View style={styles.iconCircle}>
-          <Text style={styles.iconEmoji}>🔐</Text>
+          <Ionicons name="lock-closed-outline" size={32} color={Palette.forestGreen} />
         </View>
 
         <Text style={styles.title}>New Password</Text>
@@ -97,9 +137,9 @@ export default function ResetPasswordScreen() {
           label="New Password"
           placeholder="Create new password"
           value={newPassword}
-          onChangeText={setNewPassword}
+          onChangeText={handlePasswordChange}
           secureTextEntry={true}
-          prefixIcon={<Text style={styles.inputIcon}>🔒</Text>}
+          prefixIcon={<Ionicons name="lock-closed-outline" size={18} color={Palette.forestGreen} />}
           error={formErrors.newPassword}
         />
 
@@ -109,9 +149,9 @@ export default function ResetPasswordScreen() {
           label="Confirm New Password"
           placeholder="Repeat new password"
           value={confirmPassword}
-          onChangeText={setConfirmPassword}
+          onChangeText={handleConfirmPasswordChange}
           secureTextEntry={true}
-          prefixIcon={<Text style={styles.inputIcon}>🔒</Text>}
+          prefixIcon={<Ionicons name="lock-closed-outline" size={18} color={Palette.forestGreen} />}
           error={formErrors.confirmPassword}
         />
 
@@ -121,7 +161,7 @@ export default function ResetPasswordScreen() {
           variant="primary"
           size="lg"
           loading={resetPasswordMutation.isPending}
-          disabled={!newPassword || !confirmPassword}
+          disabled={!isFormValid || resetPasswordMutation.isPending}
           style={styles.actionButton}
         />
       </View>
@@ -148,9 +188,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: Spacing.three,
   },
-  iconEmoji: {
-    fontSize: 32,
-  },
   title: {
     fontSize: 28,
     fontWeight: '800',
@@ -167,9 +204,6 @@ const styles = StyleSheet.create({
   },
   formArea: {
     width: '100%',
-  },
-  inputIcon: {
-    fontSize: 16,
   },
   actionButton: {
     marginTop: Spacing.three,
