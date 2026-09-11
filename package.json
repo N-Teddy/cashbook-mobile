@@ -45,7 +45,8 @@
   "scripts": {
     "start": "expo start",
     "reset-project": "node ./scripts/reset-project.js",
-    "android": "expo run:android",
+    "android": "(adb reverse tcp:3000 tcp:3000 || true) && expo run:android",
+    "reverse": "adb reverse tcp:3000 tcp:3000",
     "ios": "expo run:ios",
     "web": "expo start --web",
     "format": "biome format --write .",

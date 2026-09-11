@@ -28,7 +28,7 @@ export default function ForgotPasswordScreen() {
       {
         onSuccess: () => {
           router.push({
-            pathname: '/(auth)/reset-password',
+            pathname: '/(auth)/verify-reset-code',
             params: { email: email.trim() },
           });
         },

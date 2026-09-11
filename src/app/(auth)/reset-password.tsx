@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { AppButton } from '@/components/ui/app-button';
 import { AppInput } from '@/components/ui/app-input';
-import { OtpInput } from '@/components/ui/otp-input';
 import { PasswordCriteriaBadges } from '@/components/ui/password-criteria-badges';
 import { ScreenWrapper } from '@/components/ui/screen-wrapper';
 import { Palette, Spacing } from '@/constants/theme';
@@ -11,15 +10,15 @@ import { useResetPassword } from '@/features/auth/hooks/use-auth-mutations';
 import { resetPasswordSchema } from '@/features/auth/validation/auth.schemas';
 
 export default function ResetPasswordScreen() {
-  const params = useLocalSearchParams<{ email?: string }>();
-  const [email] = useState(params.email || '');
-  const [code, setCode] = useState('');
+  const params = useLocalSearchParams<{ resetToken?: string }>();
+  const resetToken = params.resetToken || '';
+
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [formErrors, setFormErrors] = useState<{
-    code?: string;
     newPassword?: string;
     confirmPassword?: string;
+    general?: string;
   }>({});
 
   const resetPasswordMutation = useResetPassword();
@@ -27,9 +26,15 @@ export default function ResetPasswordScreen() {
   const handleResetPassword = () => {
     setFormErrors({});
 
+    if (!resetToken) {
+      setFormErrors({
+        general: 'Reset session expired or missing. Please request a new verification code.',
+      });
+      return;
+    }
+
     const result = resetPasswordSchema.safeParse({
-      email,
-      code,
+      resetToken,
       newPassword,
       confirmPassword,
     });
@@ -37,16 +42,16 @@ export default function ResetPasswordScreen() {
     if (!result.success) {
       const fieldErrors: typeof formErrors = {};
       for (const issue of result.error.issues) {
-        if (issue.path[0] === 'code') fieldErrors.code = issue.message;
         if (issue.path[0] === 'newPassword') fieldErrors.newPassword = issue.message;
         if (issue.path[0] === 'confirmPassword') fieldErrors.confirmPassword = issue.message;
+        if (issue.path[0] === 'resetToken') fieldErrors.general = issue.message;
       }
       setFormErrors(fieldErrors);
       return;
     }
 
     resetPasswordMutation.mutate(
-      { email, code, newPassword },
+      { resetToken, newPassword },
       {
         onSuccess: () => {
           Alert.alert(
@@ -67,32 +72,27 @@ export default function ResetPasswordScreen() {
   return (
     <ScreenWrapper showBackButton={true} title="" contentContainerStyle={styles.content}>
       <View style={styles.headerArea}>
-        <Text style={styles.title}>Reset Password</Text>
+        <View style={styles.iconCircle}>
+          <Text style={styles.iconEmoji}>🔐</Text>
+        </View>
+
+        <Text style={styles.title}>New Password</Text>
         <Text style={styles.subtitle}>
-          Enter the 6-digit code sent to <Text style={styles.emailText}>{email}</Text> and your new
-          password.
+          Set a secure new password for your account. You will use this to sign in.
         </Text>
       </View>
 
-      {resetPasswordMutation.isError ? (
+      {formErrors.general || resetPasswordMutation.isError ? (
         <View style={styles.errorBanner}>
           <Text style={styles.errorBannerText}>
-            {resetPasswordMutation.error.message ||
-              'Failed to reset password. Please check your code.'}
+            {formErrors.general ||
+              resetPasswordMutation.error?.message ||
+              'Failed to reset password. Please request a new code.'}
           </Text>
         </View>
       ) : null}
 
       <View style={styles.formArea}>
-        <Text style={styles.otpLabel}>6-Digit Verification Code</Text>
-        <OtpInput
-          length={6}
-          value={code}
-          onChange={setCode}
-          disabled={resetPasswordMutation.isPending}
-        />
-        {formErrors.code ? <Text style={styles.fieldErrorText}>{formErrors.code}</Text> : null}
-
         <AppInput
           label="New Password"
           placeholder="Create new password"
@@ -121,7 +121,7 @@ export default function ResetPasswordScreen() {
           variant="primary"
           size="lg"
           loading={resetPasswordMutation.isPending}
-          disabled={code.length !== 6}
+          disabled={!newPassword || !confirmPassword}
           style={styles.actionButton}
         />
       </View>
@@ -134,7 +134,22 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.four,
   },
   headerArea: {
+    alignItems: 'center',
+    marginBottom: Spacing.four,
+  },
+  iconCircle: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: Palette.forestGreenLight,
+    borderWidth: 1.5,
+    borderColor: Palette.forestGreen,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: Spacing.three,
+  },
+  iconEmoji: {
+    fontSize: 32,
   },
   title: {
     fontSize: 28,
@@ -146,28 +161,12 @@ const styles = StyleSheet.create({
   subtitle: {
     fontSize: 15,
     color: Palette.textSecondary,
+    textAlign: 'center',
     lineHeight: 22,
-  },
-  emailText: {
-    fontWeight: '700',
-    color: Palette.forestGreen,
+    paddingHorizontal: Spacing.two,
   },
   formArea: {
     width: '100%',
-  },
-  otpLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: Palette.forestGreen,
-    marginBottom: Spacing.one,
-    marginLeft: 2,
-  },
-  fieldErrorText: {
-    fontSize: 12,
-    color: Palette.danger,
-    marginTop: -Spacing.two,
-    marginBottom: Spacing.two,
-    marginLeft: 4,
   },
   inputIcon: {
     fontSize: 16,

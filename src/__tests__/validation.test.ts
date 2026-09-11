@@ -6,7 +6,9 @@ import {
 import {
   loginSchema,
   registerSchema,
+  resetPasswordSchema,
   verifyEmailSchema,
+  verifyResetCodeSchema,
 } from '@/features/auth/validation/auth.schemas';
 import { createTransactionSchema } from '@/features/transactions/validation/transactions.schemas';
 import { AccountType, TransactionType } from '@/types/enums';
@@ -66,6 +68,43 @@ describe('Validation Schemas', () => {
         code: '1234',
       });
       expect(shortCode.success).toBe(false);
+    });
+
+    it('validates reset OTP verification code', () => {
+      const valid = verifyResetCodeSchema.safeParse({
+        email: 'user@example.com',
+        code: '654321',
+      });
+      expect(valid.success).toBe(true);
+
+      const invalidCode = verifyResetCodeSchema.safeParse({
+        email: 'user@example.com',
+        code: '123',
+      });
+      expect(invalidCode.success).toBe(false);
+    });
+
+    it('validates reset password schema with token and matching passwords', () => {
+      const valid = resetPasswordSchema.safeParse({
+        resetToken: 'valid-reset-token-xyz',
+        newPassword: 'BrandNewPassword123!',
+        confirmPassword: 'BrandNewPassword123!',
+      });
+      expect(valid.success).toBe(true);
+
+      const mismatched = resetPasswordSchema.safeParse({
+        resetToken: 'valid-reset-token-xyz',
+        newPassword: 'BrandNewPassword123!',
+        confirmPassword: 'DifferentPassword123!',
+      });
+      expect(mismatched.success).toBe(false);
+
+      const missingToken = resetPasswordSchema.safeParse({
+        resetToken: '',
+        newPassword: 'BrandNewPassword123!',
+        confirmPassword: 'BrandNewPassword123!',
+      });
+      expect(missingToken.success).toBe(false);
     });
   });
 

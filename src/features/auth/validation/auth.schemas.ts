@@ -35,11 +35,21 @@ export const forgotPasswordSchema = z.object({
   email: z.string().email('Please enter a valid email address').toLowerCase().trim(),
 });
 
-export const resetPasswordSchema = z.object({
+export const verifyResetCodeSchema = z.object({
   email: z.string().email('Please enter a valid email address').toLowerCase().trim(),
   code: z.string().length(6, 'Verification code must be exactly 6 digits'),
-  newPassword: z.string().min(8, 'New password must be at least 8 characters long'),
 });
+
+export const resetPasswordSchema = z
+  .object({
+    resetToken: z.string().min(1, 'Reset token is required'),
+    newPassword: z.string().min(8, 'New password must be at least 8 characters long'),
+    confirmPassword: z.string().min(8, 'Please confirm your password'),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: 'Passwords do not match',
+    path: ['confirmPassword'],
+  });
 
 export const linkAccountSchema = z.object({
   email: z.string().email('Please enter a valid email address').toLowerCase().trim(),
@@ -53,5 +63,6 @@ export type VerifyEmailSchema = z.infer<typeof verifyEmailSchema>;
 export type ResendOtpSchema = z.infer<typeof resendOtpSchema>;
 export type ChangePasswordSchema = z.infer<typeof changePasswordSchema>;
 export type ForgotPasswordSchema = z.infer<typeof forgotPasswordSchema>;
+export type VerifyResetCodeSchema = z.infer<typeof verifyResetCodeSchema>;
 export type ResetPasswordSchema = z.infer<typeof resetPasswordSchema>;
 export type LinkAccountSchema = z.infer<typeof linkAccountSchema>;

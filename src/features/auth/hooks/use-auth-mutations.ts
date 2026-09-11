@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import type { AppError } from '@/api/types/error.types';
 import { authApi } from '@/features/auth/api/auth.api';
 import type {
@@ -12,6 +13,8 @@ import type {
   ResendOtpPayload,
   ResetPasswordPayload,
   VerifyEmailPayload,
+  VerifyResetCodePayload,
+  VerifyResetCodeResponse,
 } from '@/features/auth/types/auth.types';
 import { useAuth } from '@/providers/auth-provider';
 import type { MessageResponse } from '@/types/common.types';
@@ -82,6 +85,7 @@ export function useLogout() {
     onSettled: async () => {
       await signOut();
       queryClient.clear();
+      router.replace('/(auth)/welcome');
     },
   });
 }
@@ -95,6 +99,12 @@ export function useChangePassword() {
 export function useForgotPassword() {
   return useMutation<MessageResponse, AppError, ForgotPasswordPayload>({
     mutationFn: (payload) => authApi.forgotPassword(payload),
+  });
+}
+
+export function useVerifyResetCode() {
+  return useMutation<VerifyResetCodeResponse, AppError, VerifyResetCodePayload>({
+    mutationFn: (payload) => authApi.verifyResetCode(payload),
   });
 }
 

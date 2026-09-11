@@ -42,9 +42,18 @@ export interface ForgotPasswordPayload {
   email: string;
 }
 
-export interface ResetPasswordPayload {
+export interface VerifyResetCodePayload {
   email: string;
   code: string;
+}
+
+export interface VerifyResetCodeResponse {
+  message: string;
+  resetToken: string;
+}
+
+export interface ResetPasswordPayload {
+  resetToken: string;
   newPassword: string;
 }
 

@@ -2,11 +2,13 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { ScreenWrapper } from '@/components/ui/screen-wrapper';
 import { Palette, Spacing } from '@/constants/theme';
 import { useAccounts } from '@/features/accounts/hooks/use-accounts';
+import { useLogout } from '@/features/auth/hooks/use-auth-mutations';
 import { useProfile } from '@/features/profiles/hooks/use-profiles';
 import { useAuth } from '@/providers/auth-provider';
 
 export default function DashboardScreen() {
-  const { user, activeProfileId, signOut } = useAuth();
+  const { user, activeProfileId } = useAuth();
+  const logoutMutation = useLogout();
   const { data: profile } = useProfile(activeProfileId || '');
   const { data: accounts } = useAccounts();
 
@@ -18,8 +20,14 @@ export default function DashboardScreen() {
   return (
     <ScreenWrapper
       headerRight={
-        <TouchableOpacity onPress={signOut} style={styles.signOutButton}>
-          <Text style={styles.signOutText}>Sign Out</Text>
+        <TouchableOpacity
+          onPress={() => logoutMutation.mutate()}
+          style={styles.signOutButton}
+          disabled={logoutMutation.isPending}
+        >
+          <Text style={styles.signOutText}>
+            {logoutMutation.isPending ? 'Signing out...' : 'Sign Out'}
+          </Text>
         </TouchableOpacity>
       }
       contentContainerStyle={styles.content}

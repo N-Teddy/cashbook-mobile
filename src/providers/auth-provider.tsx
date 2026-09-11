@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { AuthStorage } from '@/auth/auth-storage';
 import type { AuthSessionState, AuthTokens, AuthUser } from '@/auth/auth-types';
@@ -73,6 +74,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           isAuthenticated: false,
           isLoading: false,
         });
+        router.replace('/(auth)/welcome');
       }
     });
 
@@ -122,6 +124,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isAuthenticated: false,
       isLoading: false,
     });
+    router.replace('/(auth)/welcome');
   };
 
   const switchProfile = async (profileId: string): Promise<void> => {

@@ -12,6 +12,8 @@ import type {
   ResendOtpPayload,
   ResetPasswordPayload,
   VerifyEmailPayload,
+  VerifyResetCodePayload,
+  VerifyResetCodeResponse,
 } from '@/features/auth/types/auth.types';
 import type { MessageResponse } from '@/types/common.types';
 
@@ -98,6 +100,18 @@ export const authApi = {
       _skipProfileHeader: true,
       _skipAuthRefresh: true,
     });
+    return response.data;
+  },
+
+  async verifyResetCode(payload: VerifyResetCodePayload): Promise<VerifyResetCodeResponse> {
+    const response = await apiClient.post<VerifyResetCodeResponse>(
+      '/auth/verify-reset-code',
+      payload,
+      {
+        _skipProfileHeader: true,
+        _skipAuthRefresh: true,
+      },
+    );
     return response.data;
   },
 
