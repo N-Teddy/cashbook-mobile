@@ -4,6 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Dimensions,
+  FlatList,
+  type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   Image as RNImage,
   StyleSheet,
   Text,
@@ -35,6 +39,8 @@ const SLIDES = [
     body: 'See who owes who at a glance, and group trip or project spending with automatic totals.',
   },
 ];
+
+type SlideItem = (typeof SLIDES)[0];
 
 function AnimatedStepDot({
   isActive,
@@ -91,6 +97,10 @@ function AnimatedStepDot({
 
 export default function OnboardingScreen() {
   const [activeIndex, setActiveIndex] = useState(0);
+  const [containerWidth, setContainerWidth] = useState(() =>
+    Math.min(Dimensions.get('window').width - Spacing.four * 2, MaxContentWidth),
+  );
+  const flatListRef = useRef<FlatList<SlideItem>>(null);
 
   // Preload all slides into cache immediately on mount
   useEffect(() => {
@@ -111,13 +121,39 @@ export default function OnboardingScreen() {
 
   const handleNext = () => {
     if (activeIndex < SLIDES.length - 1) {
-      setActiveIndex(activeIndex + 1);
+      const nextIndex = activeIndex + 1;
+      setActiveIndex(nextIndex);
+      flatListRef.current?.scrollToIndex({ index: nextIndex, animated: true });
     } else {
       handleFinishOnboarding();
     }
   };
 
-  const currentSlide = SLIDES[activeIndex];
+  const handleDotPress = (index: number) => {
+    setActiveIndex(index);
+    flatListRef.current?.scrollToIndex({ index, animated: true });
+  };
+
+  const handleMomentumScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const offsetX = e.nativeEvent.contentOffset.x;
+    if (containerWidth > 0) {
+      const newIndex = Math.round(offsetX / containerWidth);
+      if (newIndex >= 0 && newIndex < SLIDES.length && newIndex !== activeIndex) {
+        setActiveIndex(newIndex);
+      }
+    }
+  };
+
+  const handleLayout = (e: LayoutChangeEvent) => {
+    const width = e.nativeEvent.layout.width;
+    if (width > 0 && Math.abs(width - containerWidth) > 1) {
+      setContainerWidth(width);
+      requestAnimationFrame(() => {
+        flatListRef.current?.scrollToIndex({ index: activeIndex, animated: false });
+      });
+    }
+  };
+
   const isLastSlide = activeIndex === SLIDES.length - 1;
 
   const headerRight = (
@@ -138,41 +174,52 @@ export default function OnboardingScreen() {
       style={styles.screen}
       contentContainerStyle={styles.content}
     >
-      <View style={styles.carouselContainer}>
-        {/* All slide images are pre-mounted so switching is instant without any render delay */}
-        <View style={styles.imageWrapper}>
-          {SLIDES.map((slide, index) => {
-            const isCurrent = index === activeIndex;
-            return (
-              <View
-                key={slide.id}
-                style={[
-                  StyleSheet.absoluteFill,
-                  styles.slideImageContainer,
-                  {
-                    opacity: isCurrent ? 1 : 0,
-                    zIndex: isCurrent ? 2 : 1,
-                  },
-                ]}
-                pointerEvents={isCurrent ? 'auto' : 'none'}
-              >
+      <View style={styles.carouselContainer} onLayout={handleLayout}>
+        <FlatList
+          ref={flatListRef}
+          data={SLIDES}
+          keyExtractor={(item) => item.id}
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          bounces={false}
+          overScrollMode="never"
+          initialNumToRender={3}
+          maxToRenderPerBatch={3}
+          windowSize={3}
+          removeClippedSubviews={false}
+          style={styles.flatList}
+          contentContainerStyle={styles.flatListContent}
+          getItemLayout={(_, index) => ({
+            length: containerWidth,
+            offset: containerWidth * index,
+            index,
+          })}
+          onScrollToIndexFailed={(info) => {
+            setTimeout(() => {
+              flatListRef.current?.scrollToIndex({ index: info.index, animated: true });
+            }, 50);
+          }}
+          onMomentumScrollEnd={handleMomentumScrollEnd}
+          renderItem={({ item }) => (
+            <View style={[styles.slidePage, { width: containerWidth }]}>
+              <View style={styles.imageWrapper}>
                 <Image
-                  source={slide.image}
+                  source={item.image}
                   style={styles.slideImage}
                   contentFit="contain"
                   priority="high"
                   cachePolicy="memory-disk"
-                  transition={120}
                 />
               </View>
-            );
-          })}
-        </View>
 
-        <View style={styles.copyArea}>
-          <Text style={styles.headline}>{currentSlide.headline}</Text>
-          <Text style={styles.bodyCopy}>{currentSlide.body}</Text>
-        </View>
+              <View style={styles.copyArea}>
+                <Text style={styles.headline}>{item.headline}</Text>
+                <Text style={styles.bodyCopy}>{item.body}</Text>
+              </View>
+            </View>
+          )}
+        />
       </View>
 
       <View style={styles.controlsArea}>
@@ -182,7 +229,7 @@ export default function OnboardingScreen() {
               key={slide.id}
               index={index}
               isActive={index === activeIndex}
-              onPress={() => setActiveIndex(index)}
+              onPress={() => handleDotPress(index)}
             />
           ))}
         </View>
@@ -198,8 +245,8 @@ export default function OnboardingScreen() {
   );
 }
 
-const { width: windowWidth } = Dimensions.get('window');
-const imageSize = Math.min(windowWidth - 48, 340);
+const { width: windowWidth, height: windowHeight } = Dimensions.get('window');
+const imageSize = Math.min(windowWidth - 48, windowHeight < 700 ? 260 : 320);
 
 const styles = StyleSheet.create({
   screen: {
@@ -220,6 +267,20 @@ const styles = StyleSheet.create({
   },
   carouselContainer: {
     flex: 1,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  flatList: {
+    flex: 1,
+    width: '100%',
+  },
+  flatListContent: {
+    flexGrow: 1,
+    alignItems: 'center',
+  },
+  slidePage: {
+    height: '100%',
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: Spacing.two,
@@ -234,18 +295,13 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: Palette.cardBorder,
     marginBottom: Spacing.four,
+    padding: Spacing.two,
     shadowColor: Palette.forestGreen,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 8,
     elevation: 2,
     overflow: 'hidden',
-    position: 'relative',
-  },
-  slideImageContainer: {
-    padding: Spacing.two,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   slideImage: {
     width: '100%',

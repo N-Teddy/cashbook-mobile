@@ -1,4 +1,3 @@
-import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
 import { Palette, Spacing } from '@/constants/theme';
 
@@ -30,56 +29,27 @@ function getStrength(password: string): StrengthInfo {
 }
 
 export function PasswordCriteriaBadges({ password }: PasswordCriteriaBadgesProps) {
-  const hasMinLength = password.length >= 8;
-  const hasUppercase = /[A-Z]/.test(password);
-  const hasLowercase = /[a-z]/.test(password);
-  const hasNumberOrSymbol = /((?=.*\d)|(?=.*\W+))/.test(password);
+  if (!password) {
+    return null;
+  }
 
   const strength = getStrength(password);
-  const isTyping = password.length > 0;
-
-  const criteria = [
-    { id: 'len', label: '8+ characters', met: hasMinLength },
-    { id: 'upper', label: 'Uppercase letter', met: hasUppercase },
-    { id: 'lower', label: 'Lowercase letter', met: hasLowercase },
-    { id: 'symbol', label: 'Number or symbol', met: hasNumberOrSymbol },
-  ];
 
   return (
     <View style={styles.container}>
-      {/* 4-Segment Strength Bar Header */}
-      {isTyping && (
-        <View style={styles.strengthRow}>
-          <View style={styles.barsContainer}>
-            {[1, 2, 3, 4].map((level) => {
-              const isFilled = strength.score >= level;
-              return (
-                <View
-                  key={level}
-                  style={[styles.barSegment, isFilled && { backgroundColor: strength.color }]}
-                />
-              );
-            })}
-          </View>
-          <Text style={[styles.strengthLabel, { color: strength.color }]}>{strength.label}</Text>
+      <View style={styles.strengthRow}>
+        <View style={styles.barsContainer}>
+          {[1, 2, 3, 4].map((level) => {
+            const isFilled = strength.score >= level;
+            return (
+              <View
+                key={level}
+                style={[styles.barSegment, isFilled && { backgroundColor: strength.color }]}
+              />
+            );
+          })}
         </View>
-      )}
-
-      {/* Grid of criteria checklist */}
-      <View style={styles.criteriaGrid}>
-        {criteria.map((item) => (
-          <View key={item.id} style={styles.criterionItem}>
-            <Ionicons
-              name={item.met ? 'checkmark-circle' : 'ellipse-outline'}
-              size={15}
-              color={item.met ? Palette.success : Palette.textMuted}
-              style={styles.criterionIcon}
-            />
-            <Text style={[styles.criterionText, item.met && styles.criterionTextMet]}>
-              {item.label}
-            </Text>
-          </View>
-        ))}
+        <Text style={[styles.strengthLabel, { color: strength.color }]}>{strength.label}</Text>
       </View>
     </View>
   );
@@ -87,15 +57,15 @@ export function PasswordCriteriaBadges({ password }: PasswordCriteriaBadgesProps
 
 const styles = StyleSheet.create({
   container: {
-    marginTop: -Spacing.half,
+    marginTop: -Spacing.one,
     marginBottom: Spacing.two,
+    paddingHorizontal: 2,
   },
   strengthRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: Spacing.one,
-    paddingHorizontal: 2,
+    paddingVertical: Spacing.half,
   },
   barsContainer: {
     flex: 1,
@@ -113,34 +83,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 0.2,
-  },
-  criteriaGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    rowGap: 6,
-    columnGap: Spacing.two,
-    backgroundColor: Palette.white,
-    paddingHorizontal: Spacing.two,
-    paddingVertical: Spacing.one,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Palette.cardBorder,
-  },
-  criterionItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    width: '46%',
-  },
-  criterionIcon: {
-    marginRight: 6,
-  },
-  criterionText: {
-    fontSize: 12,
-    color: Palette.textSecondary,
-    fontWeight: '500',
-  },
-  criterionTextMet: {
-    color: Palette.forestGreen,
-    fontWeight: '600',
   },
 });

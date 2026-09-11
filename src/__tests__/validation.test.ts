@@ -28,18 +28,32 @@ describe('Validation Schemas', () => {
       }
     });
 
-    it('rejects invalid email or short password in registration', () => {
+    it('rejects invalid email or empty password in registration', () => {
       const invalidEmail = registerSchema.safeParse({
         email: 'not-an-email',
         password: 'password123',
       });
       expect(invalidEmail.success).toBe(false);
 
-      const shortPassword = registerSchema.safeParse({
+      const emptyPassword = registerSchema.safeParse({
         email: 'user@example.com',
-        password: '123',
+        password: '',
       });
-      expect(shortPassword.success).toBe(false);
+      expect(emptyPassword.success).toBe(false);
+    });
+
+    it('allows any password format chosen by user in registration', () => {
+      const simplePassword = registerSchema.safeParse({
+        email: 'user@example.com',
+        password: 'simplepassword',
+      });
+      expect(simplePassword.success).toBe(true);
+
+      const numericPassword = registerSchema.safeParse({
+        email: 'user@example.com',
+        password: '123456',
+      });
+      expect(numericPassword.success).toBe(true);
     });
 
     it('validates login schema', () => {

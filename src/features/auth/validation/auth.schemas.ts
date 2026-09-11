@@ -3,12 +3,7 @@ import { OtpType } from '@/types/enums';
 
 export const registerSchema = z.object({
   email: z.string().email('Please enter a valid email address').toLowerCase().trim(),
-  password: z
-    .string()
-    .min(8, 'Password must be at least 8 characters long')
-    .regex(/[A-Z]/, 'Password must contain at least 1 uppercase letter')
-    .regex(/[a-z]/, 'Password must contain at least 1 lowercase letter')
-    .regex(/((?=.*\d)|(?=.*\W+))/, 'Password must contain at least 1 number or special character'),
+  password: z.string().min(1, 'Password is required'),
 });
 
 export const loginSchema = z.object({
@@ -33,7 +28,7 @@ export const resendOtpSchema = z.object({
 
 export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1, 'Current password is required'),
-  newPassword: z.string().min(8, 'New password must be at least 8 characters long'),
+  newPassword: z.string().min(1, 'New password is required'),
 });
 
 export const forgotPasswordSchema = z.object({
@@ -48,16 +43,8 @@ export const verifyResetCodeSchema = z.object({
 export const resetPasswordSchema = z
   .object({
     resetToken: z.string().min(1, 'Reset token is required'),
-    newPassword: z
-      .string()
-      .min(8, 'New password must be at least 8 characters long')
-      .regex(/[A-Z]/, 'Password must contain at least 1 uppercase letter')
-      .regex(/[a-z]/, 'Password must contain at least 1 lowercase letter')
-      .regex(
-        /((?=.*\d)|(?=.*\W+))/,
-        'Password must contain at least 1 number or special character',
-      ),
-    confirmPassword: z.string().min(8, 'Please confirm your password'),
+    newPassword: z.string().min(1, 'New password is required'),
+    confirmPassword: z.string().min(1, 'Please confirm your password'),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
     message: 'Passwords do not match',
@@ -66,7 +53,7 @@ export const resetPasswordSchema = z
 
 export const linkAccountSchema = z.object({
   email: z.string().email('Please enter a valid email address').toLowerCase().trim(),
-  password: z.string().min(8, 'Password must be at least 8 characters long'),
+  password: z.string().min(1, 'Password is required'),
   code: z.string().length(6, 'Verification code must be exactly 6 digits'),
 });
 

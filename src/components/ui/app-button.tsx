@@ -118,7 +118,13 @@ export function AppButton({
     }
 
     if (disabled) {
-      list.push(styles.disabledText);
+      if (variant === 'primary') {
+        list.push(styles.disabledPrimaryText);
+      } else if (variant === 'accent') {
+        list.push(styles.disabledAccentText);
+      } else {
+        list.push(styles.disabledSecondaryText);
+      }
     }
 
     if (textStyle) {
@@ -239,6 +245,17 @@ const styles = StyleSheet.create({
   },
   ghostText: {
     color: Palette.forestGreen,
+  },
+  disabledPrimaryText: {
+    color: Palette.white,
+    opacity: 0.9,
+  },
+  disabledAccentText: {
+    color: Palette.forestGreenDark,
+    opacity: 0.8,
+  },
+  disabledSecondaryText: {
+    color: Palette.textSecondary,
   },
   disabledText: {
     color: Palette.textMuted,

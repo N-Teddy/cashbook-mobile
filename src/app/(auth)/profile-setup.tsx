@@ -1,6 +1,8 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { FlatList, Modal, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppButton } from '@/components/ui/app-button';
 import { AppInput } from '@/components/ui/app-input';
 import { ScreenWrapper } from '@/components/ui/screen-wrapper';
@@ -8,79 +10,47 @@ import { SelectionCard } from '@/components/ui/selection-card';
 import { Palette, Spacing } from '@/constants/theme';
 import { useCreateProfile } from '@/features/profiles/hooks/use-profiles';
 import { createProfileSchema } from '@/features/profiles/validation/profiles.schemas';
-import { useCountries } from '@/features/reference/hooks/use-reference';
-import type { CountryDefinition } from '@/features/reference/types/reference.types';
+import {
+  DEFAULT_PRESET_COUNTRIES,
+  SUPPORTED_COUNTRIES,
+  type SupportedCountry,
+} from '@/features/reference/constants/countries.data';
 import { useAuth } from '@/providers/auth-provider';
-
-interface PresetCountry {
-  countryCode: string;
-  currencyCode: string;
-  countryName: string;
-  flag: string;
-  currencySymbol: string;
-}
-
-const PRESET_COUNTRIES: PresetCountry[] = [
-  {
-    countryCode: 'CM',
-    currencyCode: 'XAF',
-    countryName: 'Cameroon',
-    flag: '🇨🇲',
-    currencySymbol: 'FCFA',
-  },
-  {
-    countryCode: 'NG',
-    currencyCode: 'NGN',
-    countryName: 'Nigeria',
-    flag: '🇳🇬',
-    currencySymbol: '₦',
-  },
-  {
-    countryCode: 'FR',
-    currencyCode: 'EUR',
-    countryName: 'France / EU',
-    flag: '🇫🇷',
-    currencySymbol: '€',
-  },
-  {
-    countryCode: 'US',
-    currencyCode: 'USD',
-    countryName: 'United States',
-    flag: '🇺🇸',
-    currencySymbol: '$',
-  },
-];
 
 export default function ProfileSetupScreen() {
   const [profileName, setProfileName] = useState('Personal');
-  const [selectedCountry, setSelectedCountry] = useState<PresetCountry>(PRESET_COUNTRIES[0]);
+  const [presetList, setPresetList] = useState<SupportedCountry[]>(DEFAULT_PRESET_COUNTRIES);
+  const [selectedCountry, setSelectedCountry] = useState<SupportedCountry>(
+    DEFAULT_PRESET_COUNTRIES[0],
+  );
   const [isSearchModalVisible, setIsSearchModalVisible] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [nameError, setNameError] = useState<string | null>(null);
 
   const createProfileMutation = useCreateProfile();
   const { switchProfile } = useAuth();
-  const { data: allCountries } = useCountries(true);
 
-  const filteredCountries = (allCountries || []).filter((item: CountryDefinition) => {
-    if (!searchQuery.trim()) return true;
+  const filteredCountries = useMemo(() => {
+    if (!searchQuery.trim()) return SUPPORTED_COUNTRIES;
     const query = searchQuery.toLowerCase().trim();
-    return (
-      item.name.toLowerCase().includes(query) ||
-      item.code.toLowerCase().includes(query) ||
-      item.defaultCurrency.toLowerCase().includes(query)
+    return SUPPORTED_COUNTRIES.filter(
+      (item) =>
+        item.name.toLowerCase().includes(query) ||
+        item.code.toLowerCase().includes(query) ||
+        item.defaultCurrency.toLowerCase().includes(query) ||
+        item.callingCode.includes(query),
     );
-  });
+  }, [searchQuery]);
 
-  const handleSelectCustomCountry = (item: CountryDefinition) => {
-    setSelectedCountry({
-      countryCode: item.code,
-      currencyCode: item.defaultCurrency,
-      countryName: item.name,
-      flag: item.flagEmoji || '🏳️',
-      currencySymbol: item.defaultCurrency,
+  const handleSelectCustomCountry = (item: SupportedCountry) => {
+    setSelectedCountry(item);
+    setPresetList((prev) => {
+      const remaining = prev.filter((c) => c.code !== item.code);
+      return [item, ...remaining].slice(0, 4);
     });
     setIsSearchModalVisible(false);
+    setIsSearchOpen(false);
     setSearchQuery('');
   };
 
@@ -88,8 +58,8 @@ export default function ProfileSetupScreen() {
     setNameError(null);
     const result = createProfileSchema.safeParse({
       name: profileName.trim(),
-      country: selectedCountry.countryCode,
-      currency: selectedCountry.currencyCode,
+      country: selectedCountry.code,
+      currency: selectedCountry.defaultCurrency,
     });
 
     if (!result.success) {
@@ -100,8 +70,8 @@ export default function ProfileSetupScreen() {
     createProfileMutation.mutate(
       {
         name: profileName.trim(),
-        country: selectedCountry.countryCode,
-        currency: selectedCountry.currencyCode,
+        country: selectedCountry.code,
+        currency: selectedCountry.defaultCurrency,
       },
       {
         onSuccess: async (createdProfile) => {
@@ -114,6 +84,8 @@ export default function ProfileSetupScreen() {
       },
     );
   };
+
+  const isCustomSelected = !DEFAULT_PRESET_COUNTRIES.some((c) => c.code === selectedCountry.code);
 
   return (
     <ScreenWrapper title="" contentContainerStyle={styles.content}>
@@ -136,7 +108,7 @@ export default function ProfileSetupScreen() {
             {profileName.trim().charAt(0).toUpperCase() || 'P'}
           </Text>
           <View style={styles.cameraBadge}>
-            <Text style={styles.cameraIconText}>📷</Text>
+            <Ionicons name="camera" size={14} color={Palette.white} />
           </View>
         </View>
       </View>
@@ -156,14 +128,14 @@ export default function ProfileSetupScreen() {
         </Text>
 
         <View style={styles.gridContainer}>
-          {PRESET_COUNTRIES.map((item) => {
-            const isSelected = item.countryCode === selectedCountry.countryCode;
+          {presetList.map((item) => {
+            const isSelected = item.code === selectedCountry.code;
             return (
-              <View key={item.countryCode} style={styles.gridItem}>
+              <View key={item.code} style={styles.gridItem}>
                 <SelectionCard
-                  title={item.countryName}
-                  subtitle={`${item.currencyCode} (${item.currencySymbol})`}
-                  icon={<Text style={styles.flagEmoji}>{item.flag}</Text>}
+                  title={item.name}
+                  subtitle={`${item.defaultCurrency} (${item.currencySymbol})`}
+                  icon={<Text style={styles.flagEmoji}>{item.flagEmoji}</Text>}
                   selected={isSelected}
                   onPress={() => setSelectedCountry(item)}
                 />
@@ -172,12 +144,43 @@ export default function ProfileSetupScreen() {
           })}
         </View>
 
+        {/* Redesigned Choose Other Country / Currency Card */}
         <TouchableOpacity
-          style={styles.chooseOtherButton}
+          style={[styles.chooseOtherCard, isCustomSelected && styles.chooseOtherCardSelected]}
           onPress={() => setIsSearchModalVisible(true)}
           activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel="Choose other country or currency"
         >
-          <Text style={styles.chooseOtherText}>🌐 Choose Other Country / Currency →</Text>
+          <View style={styles.chooseOtherLeft}>
+            <View style={[styles.globeBadge, isCustomSelected && styles.globeBadgeSelected]}>
+              {isCustomSelected ? (
+                <Text style={styles.customSelectedFlag}>{selectedCountry.flagEmoji}</Text>
+              ) : (
+                <Ionicons name="globe-outline" size={20} color={Palette.forestGreen} />
+              )}
+            </View>
+            <View style={styles.chooseOtherTextGroup}>
+              <Text style={styles.chooseOtherHeadline}>
+                {isCustomSelected ? selectedCountry.name : 'Choose Other Country / Currency'}
+              </Text>
+              <Text style={styles.chooseOtherSubtitle}>
+                {isCustomSelected
+                  ? `${selectedCountry.defaultCurrency} (${selectedCountry.currencySymbol}) • Tap to change`
+                  : 'Browse all supported countries & currencies'}
+              </Text>
+            </View>
+          </View>
+
+          <View
+            style={[styles.chooseOtherAction, isCustomSelected && styles.chooseOtherActionSelected]}
+          >
+            <Ionicons
+              name={isCustomSelected ? 'checkmark' : 'chevron-forward'}
+              size={18}
+              color={isCustomSelected ? Palette.white : Palette.forestGreen}
+            />
+          </View>
         </TouchableOpacity>
       </View>
 
@@ -190,58 +193,156 @@ export default function ProfileSetupScreen() {
         style={styles.continueButton}
       />
 
-      {/* Country Search Modal (SCR-11B) */}
+      {/* Country Selection Modal */}
       <Modal
         visible={isSearchModalVisible}
         animationType="slide"
         presentationStyle="pageSheet"
-        onRequestClose={() => setIsSearchModalVisible(false)}
+        onRequestClose={() => {
+          setIsSearchModalVisible(false);
+          setIsSearchOpen(false);
+          setSearchQuery('');
+        }}
       >
-        <View style={styles.modalContainer}>
+        <SafeAreaView style={styles.modalContainer} edges={['top', 'bottom']}>
+          {/* Modal Header */}
           <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>Select Country</Text>
+            <View style={styles.modalHeaderLeft}>
+              <TouchableOpacity
+                onPress={() => {
+                  setIsSearchModalVisible(false);
+                  setIsSearchOpen(false);
+                  setSearchQuery('');
+                }}
+                style={styles.modalBackButton}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel="Go back"
+              >
+                <Ionicons name="chevron-back" size={22} color={Palette.forestGreen} />
+              </TouchableOpacity>
+              <Text style={styles.modalTitle}>Select Country</Text>
+            </View>
+
             <TouchableOpacity
-              onPress={() => setIsSearchModalVisible(false)}
-              style={styles.modalCloseButton}
+              onPress={() => {
+                setIsSearchOpen((prev) => {
+                  if (prev) setSearchQuery('');
+                  return !prev;
+                });
+              }}
+              style={[styles.modalSearchToggle, isSearchOpen && styles.modalSearchToggleActive]}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel={isSearchOpen ? 'Close search' : 'Open search'}
             >
-              <Text style={styles.modalCloseText}>✕</Text>
+              <Ionicons
+                name={isSearchOpen ? 'close' : 'search-outline'}
+                size={20}
+                color={isSearchOpen ? Palette.white : Palette.forestGreen}
+              />
             </TouchableOpacity>
           </View>
 
-          <View style={styles.searchBarContainer}>
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Search by country or currency code..."
-              placeholderTextColor={Palette.textMuted}
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              autoFocus
-            />
-          </View>
+          {/* Collapsible Search Input */}
+          {isSearchOpen ? (
+            <View style={styles.searchBarContainer}>
+              <View style={styles.searchInputWrapper}>
+                <Ionicons
+                  name="search"
+                  size={18}
+                  color={Palette.textSecondary}
+                  style={styles.searchInnerIcon}
+                />
+                <TextInput
+                  style={styles.searchInput}
+                  placeholder="Search country or currency..."
+                  placeholderTextColor={Palette.textMuted}
+                  value={searchQuery}
+                  onChangeText={setSearchQuery}
+                  autoFocus
+                />
+                {searchQuery ? (
+                  <TouchableOpacity
+                    onPress={() => setSearchQuery('')}
+                    style={styles.clearSearchButton}
+                    accessibilityRole="button"
+                    accessibilityLabel="Clear search"
+                  >
+                    <Ionicons name="close-circle" size={18} color={Palette.textMuted} />
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+            </View>
+          ) : null}
 
+          {/* Redesigned Country Cards List (No bottom borders) */}
           <FlatList
             data={filteredCountries}
             keyExtractor={(item) => item.code}
-            renderItem={({ item }) => (
-              <TouchableOpacity
-                style={styles.countryRow}
-                onPress={() => handleSelectCustomCountry(item)}
-                activeOpacity={0.7}
-              >
-                <Text style={styles.rowFlag}>{item.flagEmoji || '🏳️'}</Text>
-                <View style={styles.rowDetails}>
-                  <Text style={styles.rowName}>{item.name}</Text>
-                  <Text style={styles.rowCurrencyName}>{item.code}</Text>
-                </View>
-                <View style={styles.currencyBadge}>
-                  <Text style={styles.currencyBadgeText}>{item.defaultCurrency}</Text>
-                </View>
-              </TouchableOpacity>
-            )}
-            ItemSeparatorComponent={() => <View style={styles.rowSeparator} />}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.listContent}
+            renderItem={({ item }) => {
+              const isSelected = item.code === selectedCountry.code;
+              return (
+                <TouchableOpacity
+                  style={[styles.countryCard, isSelected && styles.countryCardSelected]}
+                  onPress={() => handleSelectCustomCountry(item)}
+                  activeOpacity={0.7}
+                >
+                  <View style={styles.cardLeft}>
+                    <View
+                      style={[styles.flagContainer, isSelected && styles.flagContainerSelected]}
+                    >
+                      <Text style={styles.rowFlag}>{item.flagEmoji}</Text>
+                    </View>
+                    <View style={styles.rowDetails}>
+                      <Text style={[styles.rowName, isSelected && styles.rowNameSelected]}>
+                        {item.name}
+                      </Text>
+                      <Text style={styles.rowSub}>
+                        {item.callingCode} • {item.code}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.cardRight}>
+                    <View
+                      style={[styles.currencyBadge, isSelected && styles.currencyBadgeSelected]}
+                    >
+                      <Text
+                        style={[
+                          styles.currencyBadgeText,
+                          isSelected && styles.currencyBadgeTextSelected,
+                        ]}
+                      >
+                        {item.defaultCurrency}
+                      </Text>
+                    </View>
+                    {isSelected ? (
+                      <Ionicons name="checkmark-circle" size={22} color={Palette.forestGreen} />
+                    ) : null}
+                  </View>
+                </TouchableOpacity>
+              );
+            }}
+            ListEmptyComponent={
+              <View style={styles.emptyState}>
+                <Ionicons
+                  name="globe-outline"
+                  size={44}
+                  color={Palette.textMuted}
+                  style={styles.emptyIcon}
+                />
+                <Text style={styles.emptyTitle}>No countries found</Text>
+                <Text style={styles.emptySubtitle}>
+                  No supported country matches "{searchQuery}".
+                </Text>
+              </View>
+            }
           />
-        </View>
+        </SafeAreaView>
       </Modal>
     </ScreenWrapper>
   );
@@ -299,9 +400,6 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: Palette.white,
   },
-  cameraIconText: {
-    fontSize: 12,
-  },
   gridSection: {
     marginTop: Spacing.two,
     marginBottom: Spacing.four,
@@ -328,22 +426,73 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.two,
   },
   flagEmoji: {
-    fontSize: 20,
+    fontSize: 22,
   },
-  chooseOtherButton: {
+  chooseOtherCard: {
     marginTop: Spacing.two,
-    paddingVertical: Spacing.two,
-    borderRadius: 14,
+    paddingVertical: Spacing.three,
+    paddingHorizontal: Spacing.three,
+    borderRadius: 16,
     borderWidth: 1.5,
     borderColor: Palette.cardBorder,
     backgroundColor: Palette.white,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    shadowColor: Palette.forestGreen,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 1,
+  },
+  chooseOtherCardSelected: {
+    borderColor: Palette.amberDark,
+    backgroundColor: '#FFFAF5',
+  },
+  chooseOtherLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    marginRight: Spacing.two,
+  },
+  globeBadge: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: Palette.forestGreenLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: Spacing.three,
+  },
+  globeBadgeSelected: {
+    backgroundColor: Palette.amberLight,
+  },
+  customSelectedFlag: {
+    fontSize: 22,
+  },
+  chooseOtherTextGroup: {
+    flex: 1,
+  },
+  chooseOtherHeadline: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: Palette.forestGreen,
+  },
+  chooseOtherSubtitle: {
+    fontSize: 12,
+    color: Palette.textSecondary,
+    marginTop: 2,
+  },
+  chooseOtherAction: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: Palette.forestGreenLight,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  chooseOtherText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: Palette.forestGreen,
+  chooseOtherActionSelected: {
+    backgroundColor: Palette.forestGreen,
   },
   continueButton: {
     marginTop: Spacing.two,
@@ -371,83 +520,184 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.three,
-    borderBottomWidth: 1,
-    borderBottomColor: Palette.cardBorder,
+    paddingVertical: Spacing.two + 4,
   },
-  modalTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: Palette.forestGreen,
-  },
-  modalCloseButton: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: Palette.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modalCloseText: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: Palette.forestGreen,
-  },
-  searchBarContainer: {
-    padding: Spacing.three,
-  },
-  searchInput: {
-    backgroundColor: Palette.white,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    borderColor: Palette.cardBorder,
-    height: 48,
-    paddingHorizontal: Spacing.three,
-    fontSize: 15,
-    color: Palette.forestGreen,
-  },
-  listContent: {
-    paddingHorizontal: Spacing.three,
-    paddingBottom: Spacing.six,
-  },
-  countryRow: {
+  modalHeaderLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: Spacing.three,
-    paddingHorizontal: Spacing.two,
+    gap: Spacing.three,
+  },
+  modalBackButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: Palette.white,
+    borderWidth: 1,
+    borderColor: Palette.cardBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: Palette.forestGreen,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: Palette.forestGreen,
+    letterSpacing: -0.3,
+  },
+  modalSearchToggle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: Palette.white,
+    borderWidth: 1,
+    borderColor: Palette.cardBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: Palette.forestGreen,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  modalSearchToggleActive: {
+    backgroundColor: Palette.forestGreen,
+    borderColor: Palette.forestGreen,
+  },
+  searchBarContainer: {
+    paddingHorizontal: Spacing.four,
+    paddingBottom: Spacing.two,
+  },
+  searchInputWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Palette.white,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: Palette.cardBorder,
+    paddingHorizontal: Spacing.three,
+    height: 48,
+  },
+  searchInnerIcon: {
+    marginRight: Spacing.two,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 15,
+    color: Palette.forestGreen,
+    height: '100%',
+  },
+  clearSearchButton: {
+    padding: Spacing.half,
+  },
+  listContent: {
+    paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.one,
+    paddingBottom: Spacing.six,
+  },
+  countryCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: Palette.white,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: Palette.cardBorder,
+    paddingVertical: Spacing.two + 4,
+    paddingHorizontal: Spacing.three,
+    marginBottom: Spacing.two,
+    shadowColor: Palette.forestGreen,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    elevation: 1,
+  },
+  countryCardSelected: {
+    borderColor: Palette.amberDark,
+    backgroundColor: '#FFFAF5',
+  },
+  cardLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    marginRight: Spacing.two,
+  },
+  flagContainer: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: Palette.warmCream,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: Spacing.three,
+  },
+  flagContainerSelected: {
+    backgroundColor: Palette.amberLight,
   },
   rowFlag: {
-    fontSize: 26,
-    marginRight: Spacing.three,
+    fontSize: 22,
   },
   rowDetails: {
     flex: 1,
   },
   rowName: {
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '700',
     color: Palette.forestGreen,
   },
-  rowCurrencyName: {
+  rowNameSelected: {
+    color: Palette.forestGreenDark,
+  },
+  rowSub: {
     fontSize: 12,
     color: Palette.textSecondary,
     marginTop: 2,
   },
+  cardRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
   currencyBadge: {
-    backgroundColor: Palette.amberLight,
+    backgroundColor: Palette.forestGreenLight,
     paddingHorizontal: Spacing.two,
-    paddingVertical: Spacing.half,
+    paddingVertical: 5,
     borderRadius: 8,
-    borderWidth: 1,
-    borderColor: Palette.amber,
+  },
+  currencyBadgeSelected: {
+    backgroundColor: Palette.amberLight,
   },
   currencyBadgeText: {
     fontSize: 12,
     fontWeight: '700',
+    color: Palette.forestGreen,
+  },
+  currencyBadgeTextSelected: {
     color: Palette.forestGreenDark,
   },
-  rowSeparator: {
-    height: 1,
-    backgroundColor: Palette.cardBorder,
+  emptyState: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: Spacing.six,
+    paddingHorizontal: Spacing.four,
+  },
+  emptyIcon: {
+    marginBottom: Spacing.two,
+    opacity: 0.6,
+  },
+  emptyTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: Palette.forestGreen,
+    marginBottom: 4,
+  },
+  emptySubtitle: {
+    fontSize: 13,
+    color: Palette.textSecondary,
+    textAlign: 'center',
+    lineHeight: 18,
   },
 });

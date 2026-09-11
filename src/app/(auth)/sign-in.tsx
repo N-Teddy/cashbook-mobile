@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Keyboard, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { z } from 'zod';
 import { AppButton } from '@/components/ui/app-button';
 import { AppInput } from '@/components/ui/app-input';
@@ -42,6 +42,7 @@ export default function SignInScreen() {
   };
 
   const handleSignIn = async () => {
+    Keyboard.dismiss();
     setFormErrors({});
 
     const result = loginSchema.safeParse({ email: email.trim(), password });
@@ -73,6 +74,12 @@ export default function SignInScreen() {
           }
 
           router.replace('/(tabs)');
+        },
+        onError: (error) => {
+          Alert.alert(
+            'Sign In Failed',
+            error.message || 'Invalid email or password. Please check your credentials.',
+          );
         },
       },
     );

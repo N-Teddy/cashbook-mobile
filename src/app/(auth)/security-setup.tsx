@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -82,7 +83,7 @@ export default function SecuritySetupScreen() {
     >
       <View style={styles.headerArea}>
         <View style={styles.iconCircle}>
-          <Text style={styles.iconEmoji}>🛡️</Text>
+          <Ionicons name="shield-checkmark" size={30} color={Palette.forestGreen} />
         </View>
 
         <Text style={styles.title}>
@@ -128,8 +129,9 @@ export default function SecuritySetupScreen() {
 
 const styles = StyleSheet.create({
   content: {
-    justifyContent: 'space-between',
-    paddingVertical: Spacing.four,
+    justifyContent: 'flex-start',
+    paddingTop: Spacing.one,
+    paddingBottom: Spacing.four,
     alignItems: 'center',
   },
   skipButton: {
@@ -143,46 +145,47 @@ const styles = StyleSheet.create({
   },
   headerArea: {
     alignItems: 'center',
-    marginBottom: Spacing.four,
+    marginTop: Spacing.two,
+    marginBottom: Spacing.two,
   },
   iconCircle: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
     backgroundColor: Palette.amberLight,
     borderWidth: 1.5,
     borderColor: Palette.amber,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: Spacing.three,
-  },
-  iconEmoji: {
-    fontSize: 32,
+    marginBottom: Spacing.two,
   },
   title: {
-    fontSize: 26,
+    fontSize: 24,
     fontWeight: '800',
     color: Palette.forestGreen,
     letterSpacing: -0.4,
-    marginBottom: Spacing.one,
+    marginBottom: 4,
+    textAlign: 'center',
   },
   subtitle: {
-    fontSize: 15,
+    fontSize: 14,
     color: Palette.textSecondary,
     textAlign: 'center',
-    lineHeight: 22,
-    maxWidth: 320,
+    lineHeight: 20,
+    maxWidth: 300,
   },
   pinArea: {
     width: '100%',
     alignItems: 'center',
+    marginTop: Spacing.one,
   },
   actionButton: {
     width: '100%',
-    marginTop: Spacing.three,
+    marginTop: Spacing.two,
   },
   bottomSkipButton: {
-    paddingVertical: Spacing.three,
+    paddingVertical: Spacing.two,
+    marginTop: Spacing.one,
   },
   bottomSkipText: {
     fontSize: 14,
@@ -194,7 +197,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Palette.danger,
     borderRadius: 12,
-    padding: Spacing.three,
+    padding: Spacing.two + 2,
     marginBottom: Spacing.two,
     width: '100%',
   },

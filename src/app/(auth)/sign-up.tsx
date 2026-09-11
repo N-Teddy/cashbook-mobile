@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Keyboard, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { z } from 'zod';
 import { AppButton } from '@/components/ui/app-button';
 import { AppInput } from '@/components/ui/app-input';
@@ -71,45 +71,74 @@ export default function SignUpScreen() {
     }));
   };
 
-  const isFormValid = useMemo(() => {
-    if (!agreedToTerms) return false;
-    if (!email.trim() || !password || !confirmPassword) return false;
-    if (password !== confirmPassword) return false;
-    const regResult = registerSchema.safeParse({ email: email.trim(), password });
-    return regResult.success;
-  }, [agreedToTerms, email, password, confirmPassword]);
-
   const handleSignUp = async () => {
-    const result = registerSchema.safeParse({
-      email: email.trim(),
-      password,
-    });
+    Keyboard.dismiss();
 
-    if (!result.success) {
-      const fieldErrors: typeof formErrors = {};
-      for (const issue of result.error.issues) {
-        if (issue.path[0] === 'email') fieldErrors.email = issue.message;
-        if (issue.path[0] === 'password') fieldErrors.password = issue.message;
-      }
-      setFormErrors(fieldErrors);
+    if (!agreedToTerms) {
+      Alert.alert(
+        'Terms of Service Required',
+        'Please check the box to agree to the Terms of Service and Privacy Policy before creating your account.',
+      );
+      return;
+    }
+
+    const cleanEmail = email.trim();
+
+    if (!cleanEmail) {
+      setFormErrors((prev) => ({ ...prev, email: 'Email address is required' }));
+      Alert.alert('Email Required', 'Please enter your email address.');
+      return;
+    }
+
+    const emailRes = emailSchema.safeParse(cleanEmail);
+    if (!emailRes.success) {
+      setFormErrors((prev) => ({ ...prev, email: 'Please enter a valid email address' }));
+      Alert.alert('Invalid Email', 'Please enter a valid email address.');
+      return;
+    }
+
+    if (!password) {
+      setFormErrors((prev) => ({ ...prev, password: 'Password is required' }));
+      Alert.alert('Password Required', 'Please create a password.');
+      return;
+    }
+
+    const passRes = registerSchema.shape.password.safeParse(password);
+    if (!passRes.success) {
+      const passMsg = passRes.error.issues[0]?.message || 'Password is required';
+      setFormErrors((prev) => ({ ...prev, password: passMsg }));
+      Alert.alert('Password Required', passMsg);
+      return;
+    }
+
+    if (!confirmPassword) {
+      setFormErrors((prev) => ({ ...prev, confirmPassword: 'Please repeat your password' }));
+      Alert.alert('Confirm Password', 'Please repeat your password.');
       return;
     }
 
     if (password !== confirmPassword) {
       setFormErrors((prev) => ({ ...prev, confirmPassword: 'Passwords do not match' }));
+      Alert.alert('Password Mismatch', 'The passwords you entered do not match. Please verify.');
       return;
     }
 
-    if (!agreedToTerms) return;
+    setFormErrors({});
 
     registerMutation.mutate(
-      { email: email.trim(), password },
+      { email: cleanEmail, password },
       {
         onSuccess: () => {
           router.push({
             pathname: '/(auth)/verify-email',
-            params: { email: email.trim() },
+            params: { email: cleanEmail },
           });
+        },
+        onError: (error) => {
+          Alert.alert(
+            'Registration Failed',
+            error.message || 'Unable to create your account. Please check your details.',
+          );
         },
       },
     );
@@ -121,14 +150,6 @@ export default function SignUpScreen() {
         <Text style={styles.title}>Create Account</Text>
         <Text style={styles.subtitle}>Start tracking your daily finances in seconds.</Text>
       </View>
-
-      {registerMutation.isError ? (
-        <View style={styles.errorBanner}>
-          <Text style={styles.errorBannerText}>
-            {registerMutation.error.message || 'Registration failed. Please check your details.'}
-          </Text>
-        </View>
-      ) : null}
 
       <View style={styles.formArea}>
         <AppInput
@@ -179,12 +200,20 @@ export default function SignUpScreen() {
           </Text>
         </TouchableOpacity>
 
+        {registerMutation.isError ? (
+          <View style={styles.errorBanner}>
+            <Text style={styles.errorBannerText}>
+              {registerMutation.error.message || 'Registration failed. Please check your details.'}
+            </Text>
+          </View>
+        ) : null}
+
         <AppButton
           title="Create Account"
           onPress={handleSignUp}
           variant="primary"
           size="lg"
-          disabled={!isFormValid || registerMutation.isPending}
+          disabled={!agreedToTerms || registerMutation.isPending}
           loading={registerMutation.isPending}
           style={styles.signUpButton}
         />
