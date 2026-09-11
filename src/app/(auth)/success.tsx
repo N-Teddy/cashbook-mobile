@@ -9,11 +9,13 @@ export default function SetupSuccessScreen() {
     accountName?: string;
     currency?: string;
     profileName?: string;
+    initialBalance?: string;
   }>();
 
   const accountName = params.accountName || 'Cash Wallet';
   const currency = params.currency || 'XAF';
   const profileName = params.profileName || 'Personal';
+  const initialBalance = params.initialBalance;
 
   const handleEnterCashbook = () => {
     router.replace('/(tabs)');
@@ -57,6 +59,20 @@ export default function SetupSuccessScreen() {
           <Text style={styles.summaryLabel}>Primary Pocket</Text>
           <Text style={styles.summaryValue}>{accountName}</Text>
         </View>
+
+        {Boolean(initialBalance && Number(initialBalance) > 0) && (
+          <>
+            <View style={styles.summaryDivider} />
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>Starting Balance</Text>
+              <Text
+                style={[styles.summaryValue, { color: Palette.forestGreen, fontWeight: '700' }]}
+              >
+                {Number(initialBalance).toLocaleString()} {currency}
+              </Text>
+            </View>
+          </>
+        )}
       </View>
 
       <View style={styles.tipChip}>

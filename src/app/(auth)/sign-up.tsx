@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Keyboard, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Keyboard, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { z } from 'zod';
 import { AppButton } from '@/components/ui/app-button';
 import { AppInput } from '@/components/ui/app-input';
@@ -10,6 +10,7 @@ import { ScreenWrapper } from '@/components/ui/screen-wrapper';
 import { Palette, Spacing } from '@/constants/theme';
 import { useRegister } from '@/features/auth/hooks/use-auth-mutations';
 import { registerSchema } from '@/features/auth/validation/auth.schemas';
+import { appAlert } from '@/providers/alert-provider';
 
 const emailSchema = z.string().email('Please enter a valid email address').toLowerCase().trim();
 
@@ -28,14 +29,14 @@ export default function SignUpScreen() {
 
   const handleEmailChange = (text: string) => {
     setEmail(text);
-    if (!text.trim()) {
+    if (!text) {
       setFormErrors((prev) => ({ ...prev, email: undefined }));
       return;
     }
-    const res = emailSchema.safeParse(text.trim());
+    const result = emailSchema.safeParse(text);
     setFormErrors((prev) => ({
       ...prev,
-      email: res.success ? undefined : 'Please enter a valid email address',
+      email: result.success ? undefined : 'Please enter a valid email address',
     }));
   };
 
@@ -43,18 +44,17 @@ export default function SignUpScreen() {
     setPassword(text);
     if (!text) {
       setFormErrors((prev) => ({ ...prev, password: undefined }));
-    } else {
-      const res = registerSchema.shape.password.safeParse(text);
-      setFormErrors((prev) => ({
-        ...prev,
-        password: res.success ? undefined : res.error.issues[0]?.message,
-      }));
+      return;
     }
-
+    const result = registerSchema.shape.password.safeParse(text);
+    setFormErrors((prev) => ({
+      ...prev,
+      password: result.success ? undefined : result.error.issues[0]?.message,
+    }));
     if (confirmPassword) {
       setFormErrors((prev) => ({
         ...prev,
-        confirmPassword: text === confirmPassword ? undefined : 'Passwords do not match',
+        confirmPassword: confirmPassword === text ? undefined : 'Passwords do not match',
       }));
     }
   };
@@ -75,10 +75,12 @@ export default function SignUpScreen() {
     Keyboard.dismiss();
 
     if (!agreedToTerms) {
-      Alert.alert(
-        'Terms of Service Required',
-        'Please check the box to agree to the Terms of Service and Privacy Policy before creating your account.',
-      );
+      appAlert({
+        title: 'Terms of Service Required',
+        message:
+          'Please check the box to agree to the Terms of Service and Privacy Policy before creating your account.',
+        type: 'warning',
+      });
       return;
     }
 
@@ -86,20 +88,32 @@ export default function SignUpScreen() {
 
     if (!cleanEmail) {
       setFormErrors((prev) => ({ ...prev, email: 'Email address is required' }));
-      Alert.alert('Email Required', 'Please enter your email address.');
+      appAlert({
+        title: 'Email Required',
+        message: 'Please enter your email address.',
+        type: 'warning',
+      });
       return;
     }
 
     const emailRes = emailSchema.safeParse(cleanEmail);
     if (!emailRes.success) {
       setFormErrors((prev) => ({ ...prev, email: 'Please enter a valid email address' }));
-      Alert.alert('Invalid Email', 'Please enter a valid email address.');
+      appAlert({
+        title: 'Invalid Email',
+        message: 'Please enter a valid email address.',
+        type: 'warning',
+      });
       return;
     }
 
     if (!password) {
       setFormErrors((prev) => ({ ...prev, password: 'Password is required' }));
-      Alert.alert('Password Required', 'Please create a password.');
+      appAlert({
+        title: 'Password Required',
+        message: 'Please create a password.',
+        type: 'warning',
+      });
       return;
     }
 
@@ -107,19 +121,31 @@ export default function SignUpScreen() {
     if (!passRes.success) {
       const passMsg = passRes.error.issues[0]?.message || 'Password is required';
       setFormErrors((prev) => ({ ...prev, password: passMsg }));
-      Alert.alert('Password Required', passMsg);
+      appAlert({
+        title: 'Password Required',
+        message: passMsg,
+        type: 'warning',
+      });
       return;
     }
 
     if (!confirmPassword) {
       setFormErrors((prev) => ({ ...prev, confirmPassword: 'Please repeat your password' }));
-      Alert.alert('Confirm Password', 'Please repeat your password.');
+      appAlert({
+        title: 'Confirm Password',
+        message: 'Please repeat your password.',
+        type: 'warning',
+      });
       return;
     }
 
     if (password !== confirmPassword) {
       setFormErrors((prev) => ({ ...prev, confirmPassword: 'Passwords do not match' }));
-      Alert.alert('Password Mismatch', 'The passwords you entered do not match. Please verify.');
+      appAlert({
+        title: 'Password Mismatch',
+        message: 'The passwords you entered do not match. Please verify.',
+        type: 'warning',
+      });
       return;
     }
 
@@ -135,10 +161,11 @@ export default function SignUpScreen() {
           });
         },
         onError: (error) => {
-          Alert.alert(
-            'Registration Failed',
-            error.message || 'Unable to create your account. Please check your details.',
-          );
+          appAlert({
+            title: 'Registration Failed',
+            message: error.message || 'Unable to create your account. Please check your details.',
+            type: 'error',
+          });
         },
       },
     );

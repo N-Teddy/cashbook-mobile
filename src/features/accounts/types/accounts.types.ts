@@ -29,6 +29,7 @@ export interface CreateAccountPayload {
   accountNumber?: string;
   institutionName?: string;
   isDefault?: boolean;
+  initialBalance?: number;
   icon?: string;
   color?: string;
   notes?: string;

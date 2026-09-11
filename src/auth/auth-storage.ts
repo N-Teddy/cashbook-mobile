@@ -8,6 +8,7 @@ const STORAGE_KEYS = {
   ACTIVE_PROFILE_ID: 'cashbook_active_profile_id',
   USER_DATA: 'cashbook_user_data',
   ONBOARDING_COMPLETED: 'cashbook_onboarding_completed',
+  BIOMETRICS_ENABLED: 'cashbook_biometrics_enabled',
 } as const;
 
 // In-memory fallback for test environments or when storage is unavailable
@@ -116,6 +117,24 @@ export const AuthStorage = {
     return setItem(STORAGE_KEYS.ONBOARDING_COMPLETED, 'true');
   },
 
+  async isBiometricsEnabled(profileId?: string): Promise<boolean> {
+    const key = profileId
+      ? `${STORAGE_KEYS.BIOMETRICS_ENABLED}_${profileId}`
+      : STORAGE_KEYS.BIOMETRICS_ENABLED;
+    const val = await getItem(key);
+    return val === 'true';
+  },
+
+  async setBiometricsEnabled(enabled: boolean, profileId?: string): Promise<void> {
+    const key = profileId
+      ? `${STORAGE_KEYS.BIOMETRICS_ENABLED}_${profileId}`
+      : STORAGE_KEYS.BIOMETRICS_ENABLED;
+    if (!enabled) {
+      return deleteItem(key);
+    }
+    return setItem(key, 'true');
+  },
+
   async clearAll(): Promise<void> {
     await Promise.all([
       deleteItem(STORAGE_KEYS.ACCESS_TOKEN),
@@ -123,6 +142,7 @@ export const AuthStorage = {
       deleteItem(STORAGE_KEYS.ACTIVE_PROFILE_ID),
       deleteItem(STORAGE_KEYS.USER_DATA),
       deleteItem(STORAGE_KEYS.ONBOARDING_COMPLETED),
+      deleteItem(STORAGE_KEYS.BIOMETRICS_ENABLED),
     ]);
     memoryStorage.clear();
   },

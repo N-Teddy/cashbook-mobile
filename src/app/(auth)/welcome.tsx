@@ -1,16 +1,18 @@
 import { router } from 'expo-router';
-import { Alert, Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { AppButton } from '@/components/ui/app-button';
 import { ScreenWrapper } from '@/components/ui/screen-wrapper';
 import { Palette, Spacing } from '@/constants/theme';
+import { appAlert } from '@/providers/alert-provider';
 
 export default function WelcomeScreen() {
   const handleGoogleSignIn = () => {
-    Alert.alert(
-      'Google Sign-In',
-      'Google OAuth integration connects with /auth/google in production. For now, please continue with email authentication.',
-      [{ text: 'OK' }],
-    );
+    appAlert({
+      title: 'Google Sign-In',
+      message:
+        'Google OAuth integration connects with /auth/google in production. For now, please continue with email authentication.',
+      type: 'info',
+    });
   };
 
   return (

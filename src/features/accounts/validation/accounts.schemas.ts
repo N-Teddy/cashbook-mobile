@@ -8,6 +8,7 @@ export const createAccountSchema = z.object({
   accountNumber: z.string().max(100).optional(),
   institutionName: z.string().max(100).optional(),
   isDefault: z.boolean().optional(),
+  initialBalance: z.number().min(0, 'Initial balance cannot be negative').optional(),
   icon: z.string().max(100).optional(),
   color: z.string().max(30).optional(),
   notes: z.string().optional(),

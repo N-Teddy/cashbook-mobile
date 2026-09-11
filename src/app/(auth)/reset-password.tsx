@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { AppButton } from '@/components/ui/app-button';
 import { AppInput } from '@/components/ui/app-input';
 import { PasswordCriteriaBadges } from '@/components/ui/password-criteria-badges';
@@ -9,6 +9,7 @@ import { ScreenWrapper } from '@/components/ui/screen-wrapper';
 import { Palette, Spacing } from '@/constants/theme';
 import { useResetPassword } from '@/features/auth/hooks/use-auth-mutations';
 import { resetPasswordSchema } from '@/features/auth/validation/auth.schemas';
+import { appAlert } from '@/providers/alert-provider';
 
 export default function ResetPasswordScreen() {
   const params = useLocalSearchParams<{ resetToken?: string }>();
@@ -94,16 +95,17 @@ export default function ResetPasswordScreen() {
       { resetToken, newPassword },
       {
         onSuccess: () => {
-          Alert.alert(
-            'Password Reset Successful',
-            'Your password has been updated. You can now sign in with your new password.',
-            [
+          appAlert({
+            title: 'Password Reset Successful',
+            message: 'Your password has been updated. You can now sign in with your new password.',
+            type: 'success',
+            buttons: [
               {
                 text: 'Sign In',
                 onPress: () => router.replace('/(auth)/sign-in'),
               },
             ],
-          );
+          });
         },
       },
     );

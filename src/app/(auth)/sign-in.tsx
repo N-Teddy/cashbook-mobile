@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Keyboard, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Keyboard, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { z } from 'zod';
 import { AppButton } from '@/components/ui/app-button';
 import { AppInput } from '@/components/ui/app-input';
@@ -9,6 +9,7 @@ import { ScreenWrapper } from '@/components/ui/screen-wrapper';
 import { Palette, Spacing } from '@/constants/theme';
 import { useLogin } from '@/features/auth/hooks/use-auth-mutations';
 import { loginSchema } from '@/features/auth/validation/auth.schemas';
+import { appAlert } from '@/providers/alert-provider';
 
 const emailSchema = z.string().email('Please enter a valid email address').toLowerCase().trim();
 
@@ -36,16 +37,18 @@ export default function SignInScreen() {
     setPassword(text);
     if (!text) {
       setFormErrors((prev) => ({ ...prev, password: undefined }));
-      return;
+    } else {
+      const res = loginSchema.shape.password.safeParse(text);
+      setFormErrors((prev) => ({
+        ...prev,
+        password: res.success ? undefined : res.error.issues[0]?.message,
+      }));
     }
-    setFormErrors((prev) => ({ ...prev, password: undefined }));
   };
 
-  const handleSignIn = async () => {
+  const handleSignIn = () => {
     Keyboard.dismiss();
-    setFormErrors({});
-
-    const result = loginSchema.safeParse({ email: email.trim(), password });
+    const result = loginSchema.safeParse({ email, password });
     if (!result.success) {
       const fieldErrors: { email?: string; password?: string } = {};
       for (const issue of result.error.issues) {
@@ -55,6 +58,8 @@ export default function SignInScreen() {
       setFormErrors(fieldErrors);
       return;
     }
+
+    setFormErrors({});
 
     loginMutation.mutate(
       { email: email.trim(), password },
@@ -76,10 +81,11 @@ export default function SignInScreen() {
           router.replace('/(tabs)');
         },
         onError: (error) => {
-          Alert.alert(
-            'Sign In Failed',
-            error.message || 'Invalid email or password. Please check your credentials.',
-          );
+          appAlert({
+            title: 'Sign In Failed',
+            message: error.message || 'Invalid email or password. Please check your credentials.',
+            type: 'error',
+          });
         },
       },
     );
