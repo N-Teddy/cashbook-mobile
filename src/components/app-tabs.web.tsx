@@ -1,15 +1,13 @@
 import {
   TabList,
-  TabListProps,
+  type TabListProps,
   TabSlot,
   Tabs,
   TabTrigger,
-  TabTriggerSlotProps,
+  type TabTriggerSlotProps,
 } from 'expo-router/ui';
-import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet, useColorScheme, View } from 'react-native';
 import { Colors, MaxContentWidth, Spacing } from '@/constants/theme';
-import { ExternalLink } from './external-link';
 import { ThemedText } from './themed-text';
 import { ThemedView } from './themed-view';
 
@@ -22,8 +20,14 @@ export default function AppTabs() {
           <TabTrigger name="home" href="/" asChild>
             <TabButton>Home</TabButton>
           </TabTrigger>
-          <TabTrigger name="explore" href="/explore" asChild>
-            <TabButton>Explore</TabButton>
+          <TabTrigger name="ledger" href="/(tabs)/ledger" asChild>
+            <TabButton>Ledger</TabButton>
+          </TabTrigger>
+          <TabTrigger name="pockets" href="/(tabs)/pockets" asChild>
+            <TabButton>Pockets</TabButton>
+          </TabTrigger>
+          <TabTrigger name="people" href="/(tabs)/people" asChild>
+            <TabButton>People</TabButton>
           </TabTrigger>
         </CustomTabList>
       </TabList>
@@ -53,22 +57,11 @@ export function CustomTabList(props: TabListProps) {
   return (
     <View {...props} style={styles.tabListContainer}>
       <ThemedView type="backgroundElement" style={styles.innerContainer}>
-        <ThemedText type="smallBold" style={styles.brandText}>
-          Expo Starter
+        <ThemedText type="smallBold" style={[styles.brandText, { color: colors.primary }]}>
+          Cashbook
         </ThemedText>
 
         {props.children}
-
-        <ExternalLink href="https://docs.expo.dev" asChild>
-          <Pressable style={styles.externalPressable}>
-            <ThemedText type="link">Docs</ThemedText>
-            <SymbolView
-              tintColor={colors.text}
-              name={{ ios: 'arrow.up.right.square', web: 'link' }}
-              size={12}
-            />
-          </Pressable>
-        </ExternalLink>
       </ThemedView>
     </View>
   );
@@ -103,12 +96,5 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.one,
     paddingHorizontal: Spacing.three,
     borderRadius: Spacing.three,
-  },
-  externalPressable: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: Spacing.one,
-    marginLeft: Spacing.three,
   },
 });

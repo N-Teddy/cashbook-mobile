@@ -108,7 +108,8 @@ export default function DashboardScreen() {
 
 const styles = StyleSheet.create({
   content: {
-    paddingVertical: Spacing.three,
+    paddingTop: Spacing.three,
+    paddingBottom: 90,
   },
   signOutButton: {
     paddingHorizontal: Spacing.two,

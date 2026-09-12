@@ -1,5 +1,5 @@
-import AppTabs from '@/components/app-tabs';
+import WhatsAppTabPager from '@/components/whatsapp-tab-pager';
 
 export default function TabsLayout() {
-  return <AppTabs />;
+  return <WhatsAppTabPager />;
 }
