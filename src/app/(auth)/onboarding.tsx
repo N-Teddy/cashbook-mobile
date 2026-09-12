@@ -1,46 +1,19 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import {
   Animated,
   Dimensions,
   FlatList,
-  type LayoutChangeEvent,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-  Image as RNImage,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
-import { AuthStorage } from '@/auth/auth-storage';
 import { AppButton } from '@/components/ui/app-button';
 import { ScreenWrapper } from '@/components/ui/screen-wrapper';
 import { MaxContentWidth, Palette, Spacing } from '@/constants/theme';
-
-const SLIDES = [
-  {
-    id: 'offline',
-    image: require('@/assets/images/onboarding_offline.jpg'),
-    headline: 'Track Anywhere, Anytime',
-    body: 'Log every expense in seconds with zero internet. Always fast, private, and offline-ready.',
-  },
-  {
-    id: 'storage',
-    image: require('@/assets/images/onboarding_storage.jpg'),
-    headline: 'Storage vs. Purpose',
-    body: 'Know where your cash is stored and what it’s for. Keep personal, managed, and shared funds distinct.',
-  },
-  {
-    id: 'debts',
-    image: require('@/assets/images/onboarding_debts.jpg'),
-    headline: 'Clear Debts & Projects',
-    body: 'See who owes who at a glance, and group trip or project spending with automatic totals.',
-  },
-];
-
-type SlideItem = (typeof SLIDES)[0];
+import { ONBOARDING_SLIDES } from '@/features/auth/constants/onboarding.constants';
+import { useOnboarding } from '@/features/auth/hooks/use-onboarding';
 
 function AnimatedStepDot({
   isActive,
@@ -96,65 +69,17 @@ function AnimatedStepDot({
 }
 
 export default function OnboardingScreen() {
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [containerWidth, setContainerWidth] = useState(() =>
-    Math.min(Dimensions.get('window').width - Spacing.four * 2, MaxContentWidth),
-  );
-  const flatListRef = useRef<FlatList<SlideItem>>(null);
-
-  // Preload all slides into cache immediately on mount
-  useEffect(() => {
-    for (const slide of SLIDES) {
-      if (typeof slide.image === 'number') {
-        const resolved = RNImage.resolveAssetSource(slide.image);
-        if (resolved?.uri) {
-          Image.prefetch(resolved.uri);
-        }
-      }
-    }
-  }, []);
-
-  const handleFinishOnboarding = async () => {
-    await AuthStorage.setOnboardingCompleted(true);
-    router.replace('/(auth)/welcome');
-  };
-
-  const handleNext = () => {
-    if (activeIndex < SLIDES.length - 1) {
-      const nextIndex = activeIndex + 1;
-      setActiveIndex(nextIndex);
-      flatListRef.current?.scrollToIndex({ index: nextIndex, animated: true });
-    } else {
-      handleFinishOnboarding();
-    }
-  };
-
-  const handleDotPress = (index: number) => {
-    setActiveIndex(index);
-    flatListRef.current?.scrollToIndex({ index, animated: true });
-  };
-
-  const handleMomentumScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const offsetX = e.nativeEvent.contentOffset.x;
-    if (containerWidth > 0) {
-      const newIndex = Math.round(offsetX / containerWidth);
-      if (newIndex >= 0 && newIndex < SLIDES.length && newIndex !== activeIndex) {
-        setActiveIndex(newIndex);
-      }
-    }
-  };
-
-  const handleLayout = (e: LayoutChangeEvent) => {
-    const width = e.nativeEvent.layout.width;
-    if (width > 0 && Math.abs(width - containerWidth) > 1) {
-      setContainerWidth(width);
-      requestAnimationFrame(() => {
-        flatListRef.current?.scrollToIndex({ index: activeIndex, animated: false });
-      });
-    }
-  };
-
-  const isLastSlide = activeIndex === SLIDES.length - 1;
+  const {
+    activeIndex,
+    containerWidth,
+    flatListRef,
+    isLastSlide,
+    handleFinishOnboarding,
+    handleNext,
+    handleDotPress,
+    handleMomentumScrollEnd,
+    handleLayout,
+  } = useOnboarding();
 
   const headerRight = (
     <TouchableOpacity
@@ -177,7 +102,7 @@ export default function OnboardingScreen() {
       <View style={styles.carouselContainer} onLayout={handleLayout}>
         <FlatList
           ref={flatListRef}
-          data={SLIDES}
+          data={ONBOARDING_SLIDES}
           keyExtractor={(item) => item.id}
           horizontal
           pagingEnabled
@@ -224,7 +149,7 @@ export default function OnboardingScreen() {
 
       <View style={styles.controlsArea}>
         <View style={styles.indicatorsRow}>
-          {SLIDES.map((slide, index) => (
+          {ONBOARDING_SLIDES.map((slide, index) => (
             <AnimatedStepDot
               key={slide.id}
               index={index}

@@ -4,13 +4,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { ScreenWrapper } from '@/components/ui/screen-wrapper';
 import { Palette, Spacing } from '@/constants/theme';
 
-const PEOPLE_TABS = [
-  { key: 'all', label: 'All People' },
-  { key: 'owes_me', label: 'Owes Me' },
-  { key: 'i_owe', label: 'I Owe' },
-] as const;
-
-type PeopleTabKey = (typeof PEOPLE_TABS)[number]['key'];
+import { PEOPLE_TABS, type PeopleTabKey } from '@/features/people/constants/people.constants';
 
 export default function PeopleScreen() {
   const [activeFilter, setActiveFilter] = useState<PeopleTabKey>('all');

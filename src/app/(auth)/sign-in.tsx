@@ -1,87 +1,24 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { Keyboard, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { z } from 'zod';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { AppButton } from '@/components/ui/app-button';
 import { AppInput } from '@/components/ui/app-input';
 import { ScreenWrapper } from '@/components/ui/screen-wrapper';
 import { Palette, Spacing } from '@/constants/theme';
-import { useLogin } from '@/features/auth/hooks/use-auth-mutations';
-import { loginSchema } from '@/features/auth/validation/auth.schemas';
-import { appAlert } from '@/providers/alert-provider';
-
-const emailSchema = z.string().email('Please enter a valid email address').toLowerCase().trim();
+import { useSignInForm } from '@/features/auth/hooks/use-sign-in-form';
 
 export default function SignInScreen() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [formErrors, setFormErrors] = useState<{ email?: string; password?: string }>({});
-
-  const loginMutation = useLogin();
-
-  const handleEmailChange = (text: string) => {
-    setEmail(text);
-    if (!text.trim()) {
-      setFormErrors((prev) => ({ ...prev, email: undefined }));
-      return;
-    }
-    const res = emailSchema.safeParse(text.trim());
-    setFormErrors((prev) => ({
-      ...prev,
-      email: res.success ? undefined : 'Please enter a valid email address',
-    }));
-  };
-
-  const handlePasswordChange = (text: string) => {
-    setPassword(text);
-    if (!text) {
-      setFormErrors((prev) => ({ ...prev, password: undefined }));
-    } else {
-      const res = loginSchema.shape.password.safeParse(text);
-      setFormErrors((prev) => ({
-        ...prev,
-        password: res.success ? undefined : res.error.issues[0]?.message,
-      }));
-    }
-  };
-
-  const handleSignIn = () => {
-    Keyboard.dismiss();
-    const result = loginSchema.safeParse({ email, password });
-    if (!result.success) {
-      const fieldErrors: { email?: string; password?: string } = {};
-      for (const issue of result.error.issues) {
-        if (issue.path[0] === 'email') fieldErrors.email = issue.message;
-        if (issue.path[0] === 'password') fieldErrors.password = issue.message;
-      }
-      setFormErrors(fieldErrors);
-      return;
-    }
-
-    setFormErrors({});
-
-    loginMutation.mutate(
-      { email: email.trim(), password },
-      {
-        onSuccess: (data) => {
-          if (data.requiresOtp) {
-            router.push({
-              pathname: '/(auth)/verify-email',
-              params: { email: email.trim() },
-            });
-          }
-        },
-        onError: (error) => {
-          appAlert({
-            title: 'Sign In Failed',
-            message: error.message || 'Invalid email or password. Please check your credentials.',
-            type: 'error',
-          });
-        },
-      },
-    );
-  };
+  const {
+    email,
+    password,
+    formErrors,
+    isPending,
+    isError,
+    error,
+    handleEmailChange,
+    handlePasswordChange,
+    handleSignIn,
+  } = useSignInForm();
 
   return (
     <ScreenWrapper showBackButton={true} title="" contentContainerStyle={styles.content}>
@@ -90,10 +27,10 @@ export default function SignInScreen() {
         <Text style={styles.subtitle}>Sign in to continue tracking your money.</Text>
       </View>
 
-      {loginMutation.isError ? (
+      {isError ? (
         <View style={styles.errorBanner}>
           <Text style={styles.errorBannerText}>
-            {loginMutation.error.message || 'Invalid email or password. Please try again.'}
+            {error?.message || 'Invalid email or password. Please try again.'}
           </Text>
         </View>
       ) : null}
@@ -136,7 +73,7 @@ export default function SignInScreen() {
           variant="primary"
           size="lg"
           disabled={!email.trim() || !password || Boolean(formErrors.email)}
-          loading={loginMutation.isPending}
+          loading={isPending}
           style={styles.signInButton}
         />
       </View>

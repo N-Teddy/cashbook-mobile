@@ -1,54 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { z } from 'zod';
 import { AppButton } from '@/components/ui/app-button';
 import { AppInput } from '@/components/ui/app-input';
 import { ScreenWrapper } from '@/components/ui/screen-wrapper';
 import { Palette, Spacing } from '@/constants/theme';
-import { useForgotPassword } from '@/features/auth/hooks/use-auth-mutations';
-import { forgotPasswordSchema } from '@/features/auth/validation/auth.schemas';
-
-const emailSchema = z.string().email('Please enter a valid email address').toLowerCase().trim();
+import { useForgotPasswordForm } from '@/features/auth/hooks/use-forgot-password-form';
 
 export default function ForgotPasswordScreen() {
-  const params = useLocalSearchParams<{ email?: string }>();
-  const [email, setEmail] = useState(params.email || '');
-  const [emailError, setEmailError] = useState<string | null>(null);
-
-  const forgotPasswordMutation = useForgotPassword();
-
-  const handleEmailChange = (text: string) => {
-    setEmail(text);
-    if (!text.trim()) {
-      setEmailError(null);
-      return;
-    }
-    const res = emailSchema.safeParse(text.trim());
-    setEmailError(res.success ? null : 'Please enter a valid email address');
-  };
-
-  const handleSendCode = () => {
-    setEmailError(null);
-    const result = forgotPasswordSchema.safeParse({ email: email.trim() });
-    if (!result.success) {
-      setEmailError(result.error.issues[0]?.message || 'Invalid email');
-      return;
-    }
-
-    forgotPasswordMutation.mutate(
-      { email: email.trim() },
-      {
-        onSuccess: () => {
-          router.push({
-            pathname: '/(auth)/verify-reset-code',
-            params: { email: email.trim() },
-          });
-        },
-      },
-    );
-  };
+  const { email, emailError, isPending, isError, error, handleEmailChange, handleSendCode } =
+    useForgotPasswordForm();
 
   return (
     <ScreenWrapper showBackButton={true} title="" contentContainerStyle={styles.content}>
@@ -63,11 +23,10 @@ export default function ForgotPasswordScreen() {
         </Text>
       </View>
 
-      {forgotPasswordMutation.isError ? (
+      {isError ? (
         <View style={styles.errorBanner}>
           <Text style={styles.errorBannerText}>
-            {forgotPasswordMutation.error.message ||
-              'Failed to dispatch reset code. Please check your email.'}
+            {error?.message || 'Failed to dispatch reset code. Please check your email.'}
           </Text>
         </View>
       ) : null}
@@ -90,7 +49,7 @@ export default function ForgotPasswordScreen() {
           variant="primary"
           size="lg"
           disabled={!email.trim() || Boolean(emailError)}
-          loading={forgotPasswordMutation.isPending}
+          loading={isPending}
           style={styles.actionButton}
         />
       </View>

@@ -1,168 +1,29 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { AuthStorage } from '@/auth/auth-storage';
 import { AppButton } from '@/components/ui/app-button';
 import { AppInput } from '@/components/ui/app-input';
 import { ScreenWrapper } from '@/components/ui/screen-wrapper';
 import { Palette, Spacing } from '@/constants/theme';
-import { useCreateAccount } from '@/features/accounts/hooks/use-accounts';
-import { useProfile } from '@/features/profiles/hooks/use-profiles';
-import { AccountType } from '@/types/enums';
-
-interface AccountPreset {
-  type: AccountType;
-  defaultName: string;
-  category: string;
-  iconName: keyof typeof Ionicons.glyphMap;
-  color: string;
-  subtitle: string;
-}
-
-const PRESETS: AccountPreset[] = [
-  {
-    type: AccountType.CASH,
-    defaultName: 'Cash Wallet',
-    category: 'Cash',
-    iconName: 'cash-outline',
-    color: '#13423D',
-    subtitle: 'Cash in wallet, pocket or drawer',
-  },
-  {
-    type: AccountType.MOMO,
-    defaultName: 'Mobile Money',
-    category: 'Mobile',
-    iconName: 'phone-portrait-outline',
-    color: '#E65100',
-    subtitle: 'MTN, Orange, M-Pesa, Wave',
-  },
-  {
-    type: AccountType.BANK,
-    defaultName: 'Bank Account',
-    category: 'Banking',
-    iconName: 'business-outline',
-    color: '#1565C0',
-    subtitle: 'Checking or current bank account',
-  },
-  {
-    type: AccountType.SAVINGS,
-    defaultName: 'Savings Fund',
-    category: 'Savings',
-    iconName: 'shield-checkmark-outline',
-    color: '#6A1B9A',
-    subtitle: 'Target savings & emergency fund',
-  },
-  {
-    type: AccountType.WALLET,
-    defaultName: 'Digital Wallet',
-    category: 'E-Wallet',
-    iconName: 'wallet-outline',
-    color: '#00838F',
-    subtitle: 'PayPal, Revolut, Chipper, Wise',
-  },
-  {
-    type: AccountType.CREDIT_CARD,
-    defaultName: 'Credit Card',
-    category: 'Card',
-    iconName: 'card-outline',
-    color: '#C2185B',
-    subtitle: 'Visa, Mastercard or credit line',
-  },
-  {
-    type: AccountType.INVESTMENT,
-    defaultName: 'Investments',
-    category: 'Growth',
-    iconName: 'trending-up-outline',
-    color: '#D99B5F',
-    subtitle: 'Stocks, assets, crypto, treasury',
-  },
-];
+import { PRESETS } from '@/features/accounts/constants/account-presets.constants';
+import { useFirstAccountForm } from '@/features/accounts/hooks/use-first-account-form';
 
 export default function FirstAccountScreen() {
-  const params = useLocalSearchParams<{ profileId?: string }>();
-  const profileId = params.profileId || '';
-
-  const { data: profile } = useProfile(profileId);
-  const currency = profile?.currency || 'XAF';
-
-  const [selectedPreset, setSelectedPreset] = useState<AccountPreset>(PRESETS[0]);
-  const [accountName, setAccountName] = useState(PRESETS[0].defaultName);
-  const [startingAmount, setStartingAmount] = useState('');
-  const [nameError, setNameError] = useState<string | null>(null);
-  const [amountError, setAmountError] = useState<string | null>(null);
-
-  const createAccountMutation = useCreateAccount();
-
-  const handleSelectPreset = (preset: AccountPreset) => {
-    setSelectedPreset(preset);
-    // If the user hasn't typed a custom name yet or it matched a default name, update it
-    const isCurrentDefault = PRESETS.some((p) => p.defaultName === accountName.trim());
-    if (isCurrentDefault || !accountName.trim()) {
-      setAccountName(preset.defaultName);
-    }
-  };
-
-  const handleCreate = () => {
-    setNameError(null);
-    setAmountError(null);
-
-    const trimmedName = accountName.trim();
-    if (!trimmedName) {
-      setNameError('Pocket name is required');
-      return;
-    }
-
-    let parsedInitialBalance = 0;
-    if (startingAmount.trim()) {
-      const sanitized = startingAmount.replace(/,/g, '').trim();
-      const num = Number(sanitized);
-      if (Number.isNaN(num) || num < 0) {
-        setAmountError('Please enter a valid non-negative starting amount');
-        return;
-      }
-      parsedInitialBalance = num;
-    }
-
-    createAccountMutation.mutate(
-      {
-        name: trimmedName,
-        type: selectedPreset.type,
-        currency,
-        isDefault: true,
-        initialBalance: parsedInitialBalance > 0 ? parsedInitialBalance : undefined,
-        icon: selectedPreset.iconName,
-        color: selectedPreset.color,
-      },
-      {
-        onSuccess: async (newAccount) => {
-          if (profileId) {
-            await AuthStorage.setProfileSetupStep(profileId, 'completed');
-          }
-          router.replace({
-            pathname: '/(auth)/success',
-            params: {
-              accountName: newAccount.name,
-              currency,
-              profileName: profile?.name || 'Personal',
-              initialBalance: parsedInitialBalance > 0 ? String(parsedInitialBalance) : undefined,
-            },
-          });
-        },
-      },
-    );
-  };
-
-  const handleBackPress = () => {
-    if (router.canGoBack()) {
-      router.back();
-    } else if (profileId) {
-      router.replace({
-        pathname: '/(auth)/security-setup',
-        params: { profileId },
-      });
-    }
-  };
+  const {
+    currency,
+    selectedPreset,
+    accountName,
+    setAccountName,
+    startingAmount,
+    setStartingAmount,
+    nameError,
+    amountError,
+    isPending,
+    isError,
+    error,
+    handleSelectPreset,
+    handleCreate,
+    handleBackPress,
+  } = useFirstAccountForm();
 
   return (
     <ScreenWrapper
@@ -187,11 +48,9 @@ export default function FirstAccountScreen() {
         </Text>
       </View>
 
-      {createAccountMutation.isError ? (
+      {isError ? (
         <View style={styles.errorBanner}>
-          <Text style={styles.errorBannerText}>
-            {createAccountMutation.error.message || 'Failed to create pocket.'}
-          </Text>
+          <Text style={styles.errorBannerText}>{error?.message || 'Failed to create pocket.'}</Text>
         </View>
       ) : null}
 
@@ -290,7 +149,7 @@ export default function FirstAccountScreen() {
         onPress={handleCreate}
         variant="primary"
         size="lg"
-        loading={createAccountMutation.isPending}
+        loading={isPending}
         style={styles.actionButton}
       />
     </ScreenWrapper>
@@ -299,105 +158,108 @@ export default function FirstAccountScreen() {
 
 const styles = StyleSheet.create({
   content: {
-    paddingTop: Spacing.one,
-    paddingBottom: Spacing.four,
-    justifyContent: 'flex-start',
+    paddingBottom: Spacing.six,
   },
   headerArea: {
     alignItems: 'center',
-    marginBottom: Spacing.three,
+    marginBottom: Spacing.four,
+    marginTop: Spacing.one,
   },
   heroWrapper: {
-    width: 104,
-    height: 104,
-    borderRadius: 24,
-    backgroundColor: Palette.white,
-    borderWidth: 1.5,
-    borderColor: Palette.cardBorder,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: Spacing.two,
-    shadowColor: Palette.forestGreen,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
-    elevation: 3,
+    width: 140,
+    height: 110,
+    borderRadius: 20,
     overflow: 'hidden',
+    backgroundColor: Palette.amberLight,
+    marginBottom: Spacing.three,
+    shadowColor: Palette.forestGreenDark,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 3,
   },
   heroImage: {
-    width: 96,
-    height: 96,
-    borderRadius: 20,
+    width: '100%',
+    height: '100%',
   },
   title: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '800',
     color: Palette.forestGreen,
-    letterSpacing: -0.5,
-    marginBottom: 6,
     textAlign: 'center',
+    marginBottom: Spacing.one,
+    letterSpacing: -0.3,
   },
   subtitle: {
-    fontSize: 14,
+    fontSize: 13,
     color: Palette.textSecondary,
-    lineHeight: 20,
     textAlign: 'center',
-    maxWidth: 320,
+    lineHeight: 18,
+    paddingHorizontal: Spacing.two,
+  },
+  errorBanner: {
+    backgroundColor: '#FDECEA',
+    borderWidth: 1,
+    borderColor: '#FACDCD',
+    borderRadius: 12,
+    paddingHorizontal: Spacing.four,
+    paddingVertical: Spacing.three,
+    marginBottom: Spacing.four,
+  },
+  errorBannerText: {
+    color: '#C62828',
+    fontSize: 13,
+    fontWeight: '500',
+    textAlign: 'center',
   },
   presetsSection: {
-    marginBottom: Spacing.three,
+    marginBottom: Spacing.five,
   },
   presetsHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: Spacing.two,
-    paddingHorizontal: 2,
+    paddingHorizontal: Spacing.one,
   },
   sectionLabel: {
-    fontSize: 15,
+    fontSize: 13,
     fontWeight: '700',
     color: Palette.forestGreen,
+    letterSpacing: -0.1,
   },
   sectionCounter: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '600',
-    color: Palette.textSecondary,
-    backgroundColor: Palette.amberLight,
-    paddingHorizontal: 8,
+    color: Palette.forestGreen,
+    backgroundColor: `${Palette.forestGreen}15`,
+    paddingHorizontal: Spacing.two,
     paddingVertical: 2,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: Palette.amber,
+    borderRadius: 10,
   },
   horizontalScrollContent: {
-    paddingRight: Spacing.two,
-    paddingBottom: Spacing.one,
-    gap: 12,
+    paddingVertical: Spacing.one,
+    gap: Spacing.three,
   },
   horizontalCard: {
-    width: 150,
-    minHeight: 160,
+    width: 148,
+    padding: Spacing.three,
     backgroundColor: Palette.white,
-    borderRadius: 18,
+    borderRadius: 16,
     borderWidth: 1.5,
     borderColor: Palette.cardBorder,
-    padding: Spacing.two + 2,
-    position: 'relative',
-    shadowColor: Palette.forestGreen,
+    shadowColor: Palette.forestGreenDark,
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
+    shadowOpacity: 0.05,
     shadowRadius: 6,
-    elevation: 1,
-    justifyContent: 'space-between',
+    elevation: 2,
+    position: 'relative',
   },
   horizontalCardSelected: {
     borderColor: Palette.forestGreen,
-    borderWidth: 2,
-    backgroundColor: '#F8FBFA',
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 3,
+    backgroundColor: '#F7FAF9',
+    shadowOpacity: 0.12,
+    elevation: 4,
   },
   selectedBadge: {
     position: 'absolute',
@@ -409,19 +271,19 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.forestGreen,
     alignItems: 'center',
     justifyContent: 'center',
-    zIndex: 2,
+    zIndex: 1,
   },
   cardIconCircle: {
     width: 44,
     height: 44,
-    borderRadius: 22,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 8,
+    marginBottom: Spacing.two,
   },
   cardCategoryPill: {
     alignSelf: 'flex-start',
-    paddingHorizontal: 7,
+    paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
     marginBottom: 6,
@@ -433,85 +295,65 @@ const styles = StyleSheet.create({
     letterSpacing: 0.3,
   },
   cardTitle: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '700',
     color: Palette.forestGreen,
-    marginBottom: 2,
+    marginBottom: 3,
   },
   cardSubtitle: {
     fontSize: 11,
     color: Palette.textSecondary,
-    lineHeight: 15,
+    lineHeight: 14,
   },
   formSection: {
-    marginTop: Spacing.one,
-    marginBottom: Spacing.three,
-    gap: Spacing.two,
+    gap: Spacing.four,
+    marginBottom: Spacing.six,
   },
   currencyPrefixBadge: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
     backgroundColor: Palette.amberLight,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
     borderRadius: 6,
-    borderWidth: 1,
-    borderColor: Palette.amber,
   },
   currencyPrefixText: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '700',
-    color: Palette.forestGreenDark,
+    color: Palette.forestGreen,
   },
   currencyInfoRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: Palette.white,
-    paddingHorizontal: Spacing.two + 4,
+    paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
-    borderRadius: 14,
+    backgroundColor: Palette.amberLight,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: Palette.cardBorder,
   },
   currencyInfoLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: Spacing.two,
   },
   currencyInfoLabel: {
-    fontSize: 13,
+    fontSize: 12,
     color: Palette.textSecondary,
     fontWeight: '500',
   },
   currencyBadge: {
-    backgroundColor: Palette.forestGreenLight,
+    backgroundColor: Palette.forestGreen,
     paddingHorizontal: Spacing.two,
     paddingVertical: 3,
     borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#C7DFDA',
   },
   currencyBadgeText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: Palette.forestGreen,
+    color: Palette.white,
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.5,
   },
   actionButton: {
-    marginTop: Spacing.one,
-    marginBottom: Spacing.four,
-  },
-  errorBanner: {
-    backgroundColor: '#FDECEA',
-    borderWidth: 1,
-    borderColor: Palette.danger,
-    borderRadius: 12,
-    padding: Spacing.two + 2,
-    marginBottom: Spacing.two,
-    width: '100%',
-  },
-  errorBannerText: {
-    fontSize: 13,
-    color: Palette.danger,
-    fontWeight: '600',
-    textAlign: 'center',
+    marginTop: Spacing.two,
   },
 });

@@ -1,26 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
-import type { ComponentProps } from 'react';
 import { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { ScreenWrapper } from '@/components/ui/screen-wrapper';
 import { Palette, Spacing } from '@/constants/theme';
+import { SUB_TABS, type SubTabKey } from '@/features/accounts/constants/pockets.constants';
 import { useAccounts } from '@/features/accounts/hooks/use-accounts';
-
-type IconName = ComponentProps<typeof Ionicons>['name'];
-
-interface SubTabItem {
-  key: 'accounts' | 'funds' | 'shared';
-  label: string;
-  icon: IconName;
-}
-
-const SUB_TABS: readonly SubTabItem[] = [
-  { key: 'accounts', label: 'Accounts', icon: 'card-outline' },
-  { key: 'funds', label: 'Funds', icon: 'wallet-outline' },
-  { key: 'shared', label: 'Shared', icon: 'people-outline' },
-] as const;
-
-type SubTabKey = (typeof SUB_TABS)[number]['key'];
 
 export default function PocketsScreen() {
   const [activeSubTab, setActiveSubTab] = useState<SubTabKey>('accounts');

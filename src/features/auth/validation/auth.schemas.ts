@@ -1,13 +1,19 @@
 import { z } from 'zod';
 import { OtpType } from '@/types/enums';
 
+export const emailSchema = z
+  .string()
+  .email('Please enter a valid email address')
+  .toLowerCase()
+  .trim();
+
 export const registerSchema = z.object({
-  email: z.string().email('Please enter a valid email address').toLowerCase().trim(),
+  email: emailSchema,
   password: z.string().min(1, 'Password is required'),
 });
 
 export const loginSchema = z.object({
-  email: z.string().email('Please enter a valid email address').toLowerCase().trim(),
+  email: emailSchema,
   password: z.string().min(1, 'Password is required'),
 });
 
@@ -16,13 +22,13 @@ export const googleAuthSchema = z.object({
 });
 
 export const verifyEmailSchema = z.object({
-  email: z.string().email('Please enter a valid email address').toLowerCase().trim(),
+  email: emailSchema,
   code: z.string().length(6, 'Verification code must be exactly 6 digits'),
   type: z.nativeEnum(OtpType).optional(),
 });
 
 export const resendOtpSchema = z.object({
-  email: z.string().email('Please enter a valid email address').toLowerCase().trim(),
+  email: emailSchema,
   type: z.nativeEnum(OtpType).optional(),
 });
 
@@ -32,11 +38,11 @@ export const changePasswordSchema = z.object({
 });
 
 export const forgotPasswordSchema = z.object({
-  email: z.string().email('Please enter a valid email address').toLowerCase().trim(),
+  email: emailSchema,
 });
 
 export const verifyResetCodeSchema = z.object({
-  email: z.string().email('Please enter a valid email address').toLowerCase().trim(),
+  email: emailSchema,
   code: z.string().length(6, 'Verification code must be exactly 6 digits'),
 });
 
@@ -52,7 +58,7 @@ export const resetPasswordSchema = z
   });
 
 export const linkAccountSchema = z.object({
-  email: z.string().email('Please enter a valid email address').toLowerCase().trim(),
+  email: emailSchema,
   password: z.string().min(1, 'Password is required'),
   code: z.string().length(6, 'Verification code must be exactly 6 digits'),
 });

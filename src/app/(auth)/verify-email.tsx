@@ -1,61 +1,25 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { AppButton } from '@/components/ui/app-button';
 import { OtpInput } from '@/components/ui/otp-input';
 import { ScreenWrapper } from '@/components/ui/screen-wrapper';
 import { Palette, Spacing } from '@/constants/theme';
-import { authApi } from '@/features/auth/api/auth.api';
-import { useVerifyEmail } from '@/features/auth/hooks/use-auth-mutations';
-import { verifyEmailSchema } from '@/features/auth/validation/auth.schemas';
+import { useVerifyEmailForm } from '@/features/auth/hooks/use-verify-code-form';
 
 export default function VerifyEmailScreen() {
-  const params = useLocalSearchParams<{ email?: string }>();
-  const initialEmail = params.email || '';
-
-  const email = initialEmail;
-  const [code, setCode] = useState('');
-  const [countdown, setCountdown] = useState(60);
-  const [attemptsRemaining, setAttemptsRemaining] = useState(5);
-  const [resendStatus, setResendStatus] = useState<string | null>(null);
-
-  const verifyEmailMutation = useVerifyEmail();
-
-  useEffect(() => {
-    if (countdown <= 0) return;
-    const timer = setInterval(() => {
-      setCountdown((prev) => prev - 1);
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [countdown]);
-
-  const handleVerify = () => {
-    const result = verifyEmailSchema.safeParse({ email, code });
-    if (!result.success) return;
-
-    verifyEmailMutation.mutate(
-      { email, code },
-      {
-        onError: () => {
-          setAttemptsRemaining((prev) => Math.max(0, prev - 1));
-        },
-      },
-    );
-  };
-
-  const handleResend = async () => {
-    if (countdown > 0) return;
-    try {
-      setResendStatus('Sending code...');
-      await authApi.resendOtp({ email });
-      setCountdown(60);
-      setAttemptsRemaining(5);
-      setResendStatus('A new code has been dispatched to your email.');
-    } catch {
-      setResendStatus('Failed to resend code. Please try again.');
-    }
-  };
+  const {
+    email,
+    code,
+    setCode,
+    countdown,
+    attemptsRemaining,
+    resendStatus,
+    isPending,
+    isError,
+    error,
+    handleVerify,
+    handleResend,
+  } = useVerifyEmailForm();
 
   return (
     <ScreenWrapper showBackButton={true} title="" contentContainerStyle={styles.content}>
@@ -69,10 +33,10 @@ export default function VerifyEmailScreen() {
         <Text style={styles.emailHighlight}>{email || 'your email'}</Text>
       </View>
 
-      {verifyEmailMutation.isError ? (
+      {isError ? (
         <View style={styles.errorBanner}>
           <Text style={styles.errorBannerText}>
-            {verifyEmailMutation.error.message || 'Invalid or expired verification code.'}
+            {error?.message || 'Invalid or expired verification code.'}
           </Text>
         </View>
       ) : null}
@@ -84,12 +48,7 @@ export default function VerifyEmailScreen() {
       ) : null}
 
       <View style={styles.otpArea}>
-        <OtpInput
-          length={6}
-          value={code}
-          onChange={setCode}
-          disabled={verifyEmailMutation.isPending}
-        />
+        <OtpInput length={6} value={code} onChange={setCode} disabled={isPending} />
 
         <Text style={styles.attemptsText}>
           {attemptsRemaining > 0
@@ -103,7 +62,7 @@ export default function VerifyEmailScreen() {
           variant="primary"
           size="lg"
           disabled={code.length !== 6 || attemptsRemaining === 0}
-          loading={verifyEmailMutation.isPending}
+          loading={isPending}
           style={styles.verifyButton}
         />
       </View>

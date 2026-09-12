@@ -3,9 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { ScreenWrapper } from '@/components/ui/screen-wrapper';
 import { Palette, Spacing } from '@/constants/theme';
-
-const FILTER_PILLS = ['All', 'Expenses', 'Income', 'Transfers', 'Debts'] as const;
-type FilterPill = (typeof FILTER_PILLS)[number];
+import { FILTER_PILLS, type FilterPill } from '@/features/transactions/constants/ledger.constants';
 
 export default function LedgerScreen() {
   const [activeFilter, setActiveFilter] = useState<FilterPill>('All');

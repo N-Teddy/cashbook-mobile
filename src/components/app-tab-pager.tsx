@@ -33,7 +33,7 @@ const TABS: readonly TabItem[] = [
   { key: 'people', label: 'People', activeIcon: 'people', inactiveIcon: 'people-outline' },
 ] as const;
 
-export default function WhatsAppTabPager() {
+export default function AppTabPager() {
   const { width } = useWindowDimensions();
   const scrollRef = useRef<ScrollView>(null);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -47,7 +47,7 @@ export default function WhatsAppTabPager() {
     [width],
   );
 
-  // Handle Android back button like WhatsApp: if on another tab, return to Home (tab 0)
+  // Handle Android back button: if on another tab, return to Home (tab 0)
   useEffect(() => {
     const backAction = () => {
       if (activeIndex !== 0) {
@@ -75,7 +75,7 @@ export default function WhatsAppTabPager() {
 
   return (
     <View style={styles.container}>
-      {/* 1:1 Interactive Horizontal Pager like WhatsApp */}
+      {/* 1:1 Interactive Horizontal Pager */}
       <ScrollView
         ref={scrollRef}
         horizontal

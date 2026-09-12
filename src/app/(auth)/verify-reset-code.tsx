@@ -1,65 +1,24 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { AppButton } from '@/components/ui/app-button';
 import { OtpInput } from '@/components/ui/otp-input';
 import { ScreenWrapper } from '@/components/ui/screen-wrapper';
 import { Palette, Spacing } from '@/constants/theme';
-import { authApi } from '@/features/auth/api/auth.api';
-import { useVerifyResetCode } from '@/features/auth/hooks/use-auth-mutations';
-import { verifyResetCodeSchema } from '@/features/auth/validation/auth.schemas';
+import { useVerifyResetCodeForm } from '@/features/auth/hooks/use-verify-code-form';
 
 export default function VerifyResetCodeScreen() {
-  const params = useLocalSearchParams<{ email?: string }>();
-  const email = params.email || '';
-
-  const [code, setCode] = useState('');
-  const [countdown, setCountdown] = useState(60);
-  const [attemptsRemaining, setAttemptsRemaining] = useState(5);
-  const [resendStatus, setResendStatus] = useState<string | null>(null);
-
-  const verifyResetCodeMutation = useVerifyResetCode();
-
-  useEffect(() => {
-    if (countdown <= 0) return;
-    const timer = setInterval(() => {
-      setCountdown((prev) => prev - 1);
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [countdown]);
-
-  const handleVerify = () => {
-    const result = verifyResetCodeSchema.safeParse({ email, code });
-    if (!result.success) return;
-
-    verifyResetCodeMutation.mutate(
-      { email, code },
-      {
-        onSuccess: (data) => {
-          router.replace({
-            pathname: '/(auth)/reset-password',
-            params: { resetToken: data.resetToken },
-          });
-        },
-        onError: () => {
-          setAttemptsRemaining((prev) => Math.max(0, prev - 1));
-        },
-      },
-    );
-  };
-
-  const handleResend = async () => {
-    if (countdown > 0) return;
-    try {
-      setResendStatus('Dispatching new reset code...');
-      await authApi.forgotPassword({ email });
-      setCountdown(60);
-      setAttemptsRemaining(5);
-      setResendStatus('A new 6-digit code has been sent to your email.');
-    } catch {
-      setResendStatus('Failed to resend reset code. Please try again.');
-    }
-  };
+  const {
+    email,
+    code,
+    setCode,
+    countdown,
+    attemptsRemaining,
+    resendStatus,
+    isPending,
+    isError,
+    error,
+    handleVerify,
+    handleResend,
+  } = useVerifyResetCodeForm();
 
   return (
     <ScreenWrapper showBackButton={true} title="" contentContainerStyle={styles.content}>
@@ -77,10 +36,10 @@ export default function VerifyResetCodeScreen() {
         <Text style={styles.emailHighlight}>{email || 'your email'}</Text>
       </View>
 
-      {verifyResetCodeMutation.isError ? (
+      {isError ? (
         <View style={styles.errorBanner}>
           <Text style={styles.errorBannerText}>
-            {verifyResetCodeMutation.error.message || 'Invalid or expired verification code.'}
+            {error?.message || 'Invalid or expired verification code.'}
           </Text>
         </View>
       ) : null}
@@ -92,12 +51,7 @@ export default function VerifyResetCodeScreen() {
       ) : null}
 
       <View style={styles.otpArea}>
-        <OtpInput
-          length={6}
-          value={code}
-          onChange={setCode}
-          disabled={verifyResetCodeMutation.isPending}
-        />
+        <OtpInput length={6} value={code} onChange={setCode} disabled={isPending} />
 
         <Text style={styles.attemptsText}>
           {attemptsRemaining > 0
@@ -111,7 +65,7 @@ export default function VerifyResetCodeScreen() {
           variant="primary"
           size="lg"
           disabled={code.length !== 6 || attemptsRemaining === 0}
-          loading={verifyResetCodeMutation.isPending}
+          loading={isPending}
           style={styles.verifyButton}
         />
       </View>
