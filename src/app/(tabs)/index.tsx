@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { Palette } from '@/constants/theme';
 
-export default function DashboardScreen() {
+export default function HomeScreen() {
   return <View style={styles.container} />;
 }
 

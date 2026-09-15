@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Palette } from '@/constants/theme';
-import DashboardScreen from '../app/(tabs)/index';
+import HomeScreen from '../app/(tabs)/index';
 import LedgerScreen from '../app/(tabs)/ledger';
 import PeopleScreen from '../app/(tabs)/people';
 import PocketsScreen from '../app/(tabs)/pockets';
@@ -95,7 +95,7 @@ export default function AppTabPager() {
         style={styles.pager}
       >
         <View style={{ width, flex: 1 }}>
-          <DashboardScreen />
+          <HomeScreen />
         </View>
         <View style={{ width, flex: 1 }}>
           <LedgerScreen />
