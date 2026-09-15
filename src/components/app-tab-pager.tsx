@@ -11,7 +11,8 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { Palette, Spacing } from '@/constants/theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Palette } from '@/constants/theme';
 import DashboardScreen from '../app/(tabs)/index';
 import LedgerScreen from '../app/(tabs)/ledger';
 import PeopleScreen from '../app/(tabs)/people';
@@ -35,6 +36,7 @@ const TABS: readonly TabItem[] = [
 
 export default function AppTabPager() {
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollView>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const isUserScrollingRef = useRef(false);
@@ -106,36 +108,44 @@ export default function AppTabPager() {
         </View>
       </ScrollView>
 
-      {/* Floating Bottom Tab Bar with bottom margin & no white ripple */}
-      <View style={styles.tabBarWrapper} pointerEvents="box-none">
-        <View style={styles.floatingTabBar}>
-          {TABS.map((tab, index) => {
-            const isActive = activeIndex === index;
-            return (
-              <TouchableOpacity
-                key={tab.key}
-                style={styles.tabButton}
-                onPress={() => handleSelectTab(index)}
-                activeOpacity={0.6}
+      {/* Docked Bottom Tab Bar sitting flush at the bottom */}
+      <View
+        style={[
+          styles.bottomTabBar,
+          {
+            paddingBottom: Math.max(insets.bottom, Platform.OS === 'ios' ? 14 : 8),
+          },
+        ]}
+      >
+        {TABS.map((tab, index) => {
+          const isActive = activeIndex === index;
+          return (
+            <TouchableOpacity
+              key={tab.key}
+              style={styles.tabButton}
+              onPress={() => handleSelectTab(index)}
+              activeOpacity={0.7}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: isActive }}
+              accessibilityLabel={`${tab.label} tab`}
+            >
+              <Ionicons
+                name={isActive ? tab.activeIcon : tab.inactiveIcon}
+                size={23}
+                color={isActive ? Palette.forestGreen : Palette.textSecondary}
+              />
+              <Text
+                style={[
+                  styles.tabLabel,
+                  { color: isActive ? Palette.forestGreen : Palette.textSecondary },
+                  isActive && styles.tabLabelActive,
+                ]}
               >
-                <Ionicons
-                  name={isActive ? tab.activeIcon : tab.inactiveIcon}
-                  size={22}
-                  color={isActive ? Palette.forestGreen : Palette.textSecondary}
-                />
-                <Text
-                  style={[
-                    styles.tabLabel,
-                    { color: isActive ? Palette.forestGreen : Palette.textSecondary },
-                    isActive && styles.tabLabelActive,
-                  ]}
-                >
-                  {tab.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
+                {tab.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
       </View>
     </View>
   );
@@ -149,44 +159,36 @@ const styles = StyleSheet.create({
   pager: {
     flex: 1,
   },
-  tabBarWrapper: {
+  bottomTabBar: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
-    paddingHorizontal: Spacing.four,
-    paddingBottom: Platform.select({
-      ios: Spacing.six,
-      android: Spacing.four,
-      default: Spacing.three,
-    }),
-  },
-  floatingTabBar: {
+    width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
     backgroundColor: Palette.white,
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: Palette.cardBorder,
-    paddingVertical: 10,
-    paddingHorizontal: Spacing.two,
-    shadowColor: Palette.forestGreenDark,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
-    elevation: 6,
+    borderTopWidth: StyleSheet.hairlineWidth || 1,
+    borderTopColor: Palette.cardBorder,
+    paddingTop: 8,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    elevation: 8,
   },
   tabButton: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 4,
+    paddingVertical: 2,
   },
   tabLabel: {
     fontSize: 11,
-    fontWeight: '600',
+    fontWeight: '500',
     marginTop: 3,
+    letterSpacing: -0.1,
   },
   tabLabelActive: {
     fontWeight: '700',
