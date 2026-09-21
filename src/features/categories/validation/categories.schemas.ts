@@ -19,7 +19,9 @@ export const updateCategorySchema = z.object({
 });
 
 export const shareEntitySchema = z.object({
-  targetProfileId: z.string().uuid('Invalid target profile UUID'),
+  targetProfileIds: z
+    .array(z.string().uuid('Invalid target profile UUID'))
+    .min(1, 'Select at least one profile'),
 });
 
 export type CreateCategorySchema = z.infer<typeof createCategorySchema>;

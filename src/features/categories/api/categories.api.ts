@@ -1,6 +1,7 @@
 import { apiClient } from '@/api/client/api-client';
 import type {
   Category,
+  CategoryShare,
   CreateCategoryPayload,
   QueryCategoriesParams,
   ShareEntityPayload,
@@ -34,15 +35,23 @@ export const categoriesApi = {
     return response.data;
   },
 
-  async shareCategory(slug: string, payload: ShareEntityPayload): Promise<unknown> {
-    const response = await apiClient.post(`/categories/${slug}/share`, payload);
+  async archiveCategory(slug: string): Promise<Category> {
+    const response = await apiClient.post<Category>(`/categories/${slug}/archive`);
     return response.data;
   },
 
-  async unshareCategory(slug: string, targetProfileId: string): Promise<MessageResponse> {
-    const response = await apiClient.delete<MessageResponse>(
-      `/categories/${slug}/share/${targetProfileId}`,
-    );
+  async unarchiveCategory(slug: string): Promise<Category> {
+    const response = await apiClient.post<Category>(`/categories/${slug}/unarchive`);
+    return response.data;
+  },
+
+  async shareCategory(slug: string, payload: ShareEntityPayload): Promise<CategoryShare[]> {
+    const response = await apiClient.post<CategoryShare[]>(`/categories/${slug}/share`, payload);
+    return response.data;
+  },
+
+  async getCategoryShares(slug: string): Promise<CategoryShare[]> {
+    const response = await apiClient.get<CategoryShare[]>(`/categories/${slug}/shares`);
     return response.data;
   },
 };

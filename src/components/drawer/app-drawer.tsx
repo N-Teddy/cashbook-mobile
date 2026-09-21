@@ -327,11 +327,7 @@ export function AppDrawer() {
                   }}
                   onOpenCategories={() => {
                     closeDrawer();
-                    appAlert({
-                      title: 'Categories',
-                      message: 'Organize and manage transaction categories and groups.',
-                      type: 'info',
-                    });
+                    router.push('/categories');
                   }}
                   onOpenTags={() => {
                     closeDrawer();

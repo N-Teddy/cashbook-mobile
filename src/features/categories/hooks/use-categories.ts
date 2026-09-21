@@ -4,6 +4,7 @@ import { queryKeys } from '@/constants/query-keys';
 import { categoriesApi } from '@/features/categories/api/categories.api';
 import type {
   Category,
+  CategoryShare,
   CreateCategoryPayload,
   QueryCategoriesParams,
   ShareEntityPayload,
@@ -22,6 +23,14 @@ export function useCategory(slug: string) {
   return useQuery<Category, AppError>({
     queryKey: queryKeys.categories.detail(slug),
     queryFn: () => categoriesApi.getCategory(slug),
+    enabled: Boolean(slug),
+  });
+}
+
+export function useCategoryShares(slug: string) {
+  return useQuery<CategoryShare[], AppError>({
+    queryKey: [...queryKeys.categories.detail(slug), 'shares'],
+    queryFn: () => categoriesApi.getCategoryShares(slug),
     enabled: Boolean(slug),
   });
 }
@@ -50,6 +59,30 @@ export function useUpdateCategory() {
   });
 }
 
+export function useArchiveCategory() {
+  const queryClient = useQueryClient();
+
+  return useMutation<Category, AppError, string>({
+    mutationFn: (slug) => categoriesApi.archiveCategory(slug),
+    onSuccess: (archivedCat) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.categories.lists() });
+      queryClient.setQueryData(queryKeys.categories.detail(archivedCat.slug), archivedCat);
+    },
+  });
+}
+
+export function useUnarchiveCategory() {
+  const queryClient = useQueryClient();
+
+  return useMutation<Category, AppError, string>({
+    mutationFn: (slug) => categoriesApi.unarchiveCategory(slug),
+    onSuccess: (unarchivedCat) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.categories.lists() });
+      queryClient.setQueryData(queryKeys.categories.detail(unarchivedCat.slug), unarchivedCat);
+    },
+  });
+}
+
 export function useDeleteCategory() {
   const queryClient = useQueryClient();
 
@@ -65,21 +98,13 @@ export function useDeleteCategory() {
 export function useShareCategory() {
   const queryClient = useQueryClient();
 
-  return useMutation<unknown, AppError, { slug: string; payload: ShareEntityPayload }>({
+  return useMutation<CategoryShare[], AppError, { slug: string; payload: ShareEntityPayload }>({
     mutationFn: ({ slug, payload }) => categoriesApi.shareCategory(slug, payload),
     onSuccess: (_, { slug }) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.categories.detail(slug) });
-    },
-  });
-}
-
-export function useUnshareCategory() {
-  const queryClient = useQueryClient();
-
-  return useMutation<MessageResponse, AppError, { slug: string; targetProfileId: string }>({
-    mutationFn: ({ slug, targetProfileId }) => categoriesApi.unshareCategory(slug, targetProfileId),
-    onSuccess: (_, { slug }) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.categories.detail(slug) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.categories.lists() });
+      queryClient.invalidateQueries({
+        queryKey: [...queryKeys.categories.detail(slug), 'shares'],
+      });
     },
   });
 }

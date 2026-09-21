@@ -8,13 +8,15 @@ export interface Category extends BaseEntityFields {
   type: CategoryType;
   icon?: string | null;
   color?: string | null;
-  isSystem: boolean;
+  isSystem?: boolean;
   parentSlug?: string | null;
+  archivedAt?: string | null;
 }
 
 export interface QueryCategoriesParams {
   type?: CategoryType;
   isSystem?: boolean;
+  includeArchived?: boolean;
 }
 
 export interface CreateCategoryPayload {
@@ -35,7 +37,19 @@ export interface UpdateCategoryPayload {
 }
 
 export interface ShareEntityPayload {
+  targetProfileIds: string[];
+}
+
+export interface CategoryShare {
+  id: string;
+  categorySlug: string;
   targetProfileId: string;
+  createdAt: string;
+  targetProfile?: {
+    id: string;
+    name: string;
+    avatarUrl?: string;
+  };
 }
 
 export type DeleteCategoryResult = MessageResponse;
