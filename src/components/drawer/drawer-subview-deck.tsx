@@ -11,8 +11,12 @@ interface DrawerSubviewDeckProps {
   onBack: () => void;
   onSelectProfile: (profile: Profile) => void;
   onCreateNewSpace: () => void;
-  onOpenSharedFunds: () => void;
+  onOpenCollections: () => void;
+  onOpenPlaces: () => void;
+  onOpenTemplates: () => void;
+  onOpenCategories: () => void;
   onOpenTags: () => void;
+  onOpenSharedFunds: () => void;
   onOpenReports: () => void;
 }
 
@@ -23,8 +27,12 @@ export function DrawerSubviewDeck({
   onBack,
   onSelectProfile,
   onCreateNewSpace,
-  onOpenSharedFunds,
+  onOpenCollections,
+  onOpenPlaces,
+  onOpenTemplates,
+  onOpenCategories,
   onOpenTags,
+  onOpenSharedFunds,
   onOpenReports,
 }: DrawerSubviewDeckProps) {
   if (activeView === 'main') {
@@ -138,10 +146,95 @@ export function DrawerSubviewDeck({
         {activeView === 'discovery-more' && (
           <View>
             <Text style={styles.sectionHint}>
-              Advanced financial tools and deep-dive analytics.
+              Complete suite of financial tools and organizing features.
             </Text>
 
             <View style={styles.discoveryList}>
+              {/* 1. Collections & Projects */}
+              <TouchableOpacity
+                style={styles.moreItem}
+                onPress={onOpenCollections}
+                activeOpacity={0.7}
+              >
+                <View style={[styles.moreIconCircle, { backgroundColor: '#E0F2FE' }]}>
+                  <Ionicons name="folder-open-outline" size={20} color="#0284C7" />
+                </View>
+                <View style={styles.moreTextContainer}>
+                  <Text style={styles.moreItemTitle}>Collections & Projects</Text>
+                  <Text style={styles.moreItemSubtitle}>Vacations, weddings, home projects</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={16} color={Palette.textSecondary} />
+              </TouchableOpacity>
+
+              <View style={styles.divider} />
+
+              {/* 2. Places & Locations */}
+              <TouchableOpacity style={styles.moreItem} onPress={onOpenPlaces} activeOpacity={0.7}>
+                <View style={[styles.moreIconCircle, { backgroundColor: '#DCFCE7' }]}>
+                  <Ionicons name="location-outline" size={20} color="#16A34A" />
+                </View>
+                <View style={styles.moreTextContainer}>
+                  <Text style={styles.moreItemTitle}>Places & Locations</Text>
+                  <Text style={styles.moreItemSubtitle}>Track spending by physical location</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={16} color={Palette.textSecondary} />
+              </TouchableOpacity>
+
+              <View style={styles.divider} />
+
+              {/* 3. Quick Templates */}
+              <TouchableOpacity
+                style={styles.moreItem}
+                onPress={onOpenTemplates}
+                activeOpacity={0.7}
+              >
+                <View style={[styles.moreIconCircle, { backgroundColor: '#FEF3C7' }]}>
+                  <Ionicons name="flash-outline" size={20} color="#D97706" />
+                </View>
+                <View style={styles.moreTextContainer}>
+                  <Text style={styles.moreItemTitle}>Quick Templates</Text>
+                  <Text style={styles.moreItemSubtitle}>One-tap recurring log presets</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={16} color={Palette.textSecondary} />
+              </TouchableOpacity>
+
+              <View style={styles.divider} />
+
+              {/* 4. Categories */}
+              <TouchableOpacity
+                style={styles.moreItem}
+                onPress={onOpenCategories}
+                activeOpacity={0.7}
+              >
+                <View style={[styles.moreIconCircle, { backgroundColor: '#DBEAFE' }]}>
+                  <Ionicons name="layers-outline" size={20} color="#2563EB" />
+                </View>
+                <View style={styles.moreTextContainer}>
+                  <Text style={styles.moreItemTitle}>Categories</Text>
+                  <Text style={styles.moreItemSubtitle}>
+                    Group and track spending classifications
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={16} color={Palette.textSecondary} />
+              </TouchableOpacity>
+
+              <View style={styles.divider} />
+
+              {/* 5. Tags & Metadata */}
+              <TouchableOpacity style={styles.moreItem} onPress={onOpenTags} activeOpacity={0.7}>
+                <View style={[styles.moreIconCircle, { backgroundColor: '#FFE4E6' }]}>
+                  <Ionicons name="pricetags-outline" size={20} color="#E11D48" />
+                </View>
+                <View style={styles.moreTextContainer}>
+                  <Text style={styles.moreItemTitle}>Tags & Metadata</Text>
+                  <Text style={styles.moreItemSubtitle}>Custom labels across all transactions</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={16} color={Palette.textSecondary} />
+              </TouchableOpacity>
+
+              <View style={styles.divider} />
+
+              {/* 6. Shared Funds & Pools */}
               <TouchableOpacity
                 style={styles.moreItem}
                 onPress={onOpenSharedFunds}
@@ -161,19 +254,7 @@ export function DrawerSubviewDeck({
 
               <View style={styles.divider} />
 
-              <TouchableOpacity style={styles.moreItem} onPress={onOpenTags} activeOpacity={0.7}>
-                <View style={[styles.moreIconCircle, { backgroundColor: '#FFE4E6' }]}>
-                  <Ionicons name="pricetags-outline" size={20} color="#E11D48" />
-                </View>
-                <View style={styles.moreTextContainer}>
-                  <Text style={styles.moreItemTitle}>Tags & Metadata</Text>
-                  <Text style={styles.moreItemSubtitle}>Custom labels across all transactions</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={16} color={Palette.textSecondary} />
-              </TouchableOpacity>
-
-              <View style={styles.divider} />
-
+              {/* 7. Reports & Trends */}
               <TouchableOpacity style={styles.moreItem} onPress={onOpenReports} activeOpacity={0.7}>
                 <View style={[styles.moreIconCircle, { backgroundColor: '#ECFDF5' }]}>
                   <Ionicons name="bar-chart-outline" size={20} color="#059669" />

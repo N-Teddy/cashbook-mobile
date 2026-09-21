@@ -60,7 +60,7 @@ export function DrawerDiscoverySection({
     {
       id: 'more',
       title: 'More Discovery',
-      subtitle: 'Shared funds, tags & spending reports',
+      subtitle: 'Categories, tags, shared funds & more',
       iconName: 'grid-outline',
       iconColor: Palette.forestGreen,
       bgColor: Palette.forestGreenLight,

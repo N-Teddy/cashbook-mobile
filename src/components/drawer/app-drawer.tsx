@@ -301,11 +301,35 @@ export function AppDrawer() {
                   onBack={() => setActiveView('main')}
                   onSelectProfile={handleSelectProfile}
                   onCreateNewSpace={handleCreateNewSpace}
-                  onOpenSharedFunds={() => {
+                  onOpenCollections={() => {
                     closeDrawer();
                     appAlert({
-                      title: 'Shared Funds',
-                      message: 'Pool contributions from friends and groups for specific causes.',
+                      title: 'Collections',
+                      message: 'Manage event-based spending for vacations, projects & weddings.',
+                      type: 'info',
+                    });
+                  }}
+                  onOpenPlaces={() => {
+                    closeDrawer();
+                    appAlert({
+                      title: 'Places',
+                      message: 'Track spending geographically by location (Home, Office, Church).',
+                      type: 'info',
+                    });
+                  }}
+                  onOpenTemplates={() => {
+                    closeDrawer();
+                    appAlert({
+                      title: 'Quick Templates',
+                      message: 'Save repetitive transactions for rapid 1-tap logging.',
+                      type: 'info',
+                    });
+                  }}
+                  onOpenCategories={() => {
+                    closeDrawer();
+                    appAlert({
+                      title: 'Categories',
+                      message: 'Organize and manage transaction categories and groups.',
                       type: 'info',
                     });
                   }}
@@ -314,6 +338,14 @@ export function AppDrawer() {
                     appAlert({
                       title: 'Tags',
                       message: 'Classify transactions flexibly with reusable hashtags.',
+                      type: 'info',
+                    });
+                  }}
+                  onOpenSharedFunds={() => {
+                    closeDrawer();
+                    appAlert({
+                      title: 'Shared Funds',
+                      message: 'Pool contributions from friends and groups for specific causes.',
                       type: 'info',
                     });
                   }}
