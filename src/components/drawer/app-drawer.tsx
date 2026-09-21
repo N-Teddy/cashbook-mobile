@@ -331,11 +331,7 @@ export function AppDrawer() {
                   }}
                   onOpenTags={() => {
                     closeDrawer();
-                    appAlert({
-                      title: 'Tags',
-                      message: 'Classify transactions flexibly with reusable hashtags.',
-                      type: 'info',
-                    });
+                    router.push('/tags');
                   }}
                   onOpenSharedFunds={() => {
                     closeDrawer();

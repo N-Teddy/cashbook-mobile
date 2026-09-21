@@ -7,6 +7,7 @@ import type {
   QueryTagsParams,
   ShareTagPayload,
   Tag,
+  TagShare,
   UpdateTagPayload,
 } from '@/features/tags/types/tags.types';
 import type { MessageResponse } from '@/types/common.types';
@@ -22,6 +23,14 @@ export function useTag(slug: string) {
   return useQuery<Tag, AppError>({
     queryKey: queryKeys.tags.detail(slug),
     queryFn: () => tagsApi.getTag(slug),
+    enabled: Boolean(slug),
+  });
+}
+
+export function useTagShares(slug: string) {
+  return useQuery<TagShare[], AppError>({
+    queryKey: [...queryKeys.tags.detail(slug), 'shares'],
+    queryFn: () => tagsApi.getTagShares(slug),
     enabled: Boolean(slug),
   });
 }
@@ -50,6 +59,30 @@ export function useUpdateTag() {
   });
 }
 
+export function useArchiveTag() {
+  const queryClient = useQueryClient();
+
+  return useMutation<Tag, AppError, string>({
+    mutationFn: (slug) => tagsApi.archiveTag(slug),
+    onSuccess: (archivedTag) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.tags.lists() });
+      queryClient.setQueryData(queryKeys.tags.detail(archivedTag.slug), archivedTag);
+    },
+  });
+}
+
+export function useUnarchiveTag() {
+  const queryClient = useQueryClient();
+
+  return useMutation<Tag, AppError, string>({
+    mutationFn: (slug) => tagsApi.unarchiveTag(slug),
+    onSuccess: (unarchivedTag) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.tags.lists() });
+      queryClient.setQueryData(queryKeys.tags.detail(unarchivedTag.slug), unarchivedTag);
+    },
+  });
+}
+
 export function useDeleteTag() {
   const queryClient = useQueryClient();
 
@@ -65,21 +98,13 @@ export function useDeleteTag() {
 export function useShareTag() {
   const queryClient = useQueryClient();
 
-  return useMutation<unknown, AppError, { slug: string; payload: ShareTagPayload }>({
+  return useMutation<TagShare[], AppError, { slug: string; payload: ShareTagPayload }>({
     mutationFn: ({ slug, payload }) => tagsApi.shareTag(slug, payload),
     onSuccess: (_, { slug }) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.tags.detail(slug) });
-    },
-  });
-}
-
-export function useUnshareTag() {
-  const queryClient = useQueryClient();
-
-  return useMutation<MessageResponse, AppError, { slug: string; targetProfileId: string }>({
-    mutationFn: ({ slug, targetProfileId }) => tagsApi.unshareTag(slug, targetProfileId),
-    onSuccess: (_, { slug }) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.tags.detail(slug) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.tags.lists() });
+      queryClient.invalidateQueries({
+        queryKey: [...queryKeys.tags.detail(slug), 'shares'],
+      });
     },
   });
 }

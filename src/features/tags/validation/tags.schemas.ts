@@ -12,7 +12,9 @@ export const updateTagSchema = z.object({
 });
 
 export const shareTagSchema = z.object({
-  targetProfileId: z.string().uuid('Invalid target profile UUID'),
+  targetProfileIds: z
+    .array(z.string().uuid('Invalid target profile UUID'))
+    .min(1, 'Select at least one profile'),
 });
 
 export type CreateTagSchema = z.infer<typeof createTagSchema>;

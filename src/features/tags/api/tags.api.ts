@@ -4,6 +4,7 @@ import type {
   QueryTagsParams,
   ShareTagPayload,
   Tag,
+  TagShare,
   UpdateTagPayload,
 } from '@/features/tags/types/tags.types';
 import type { MessageResponse } from '@/types/common.types';
@@ -34,15 +35,23 @@ export const tagsApi = {
     return response.data;
   },
 
-  async shareTag(slug: string, payload: ShareTagPayload): Promise<unknown> {
-    const response = await apiClient.post(`/tags/${slug}/share`, payload);
+  async archiveTag(slug: string): Promise<Tag> {
+    const response = await apiClient.post<Tag>(`/tags/${slug}/archive`);
     return response.data;
   },
 
-  async unshareTag(slug: string, targetProfileId: string): Promise<MessageResponse> {
-    const response = await apiClient.delete<MessageResponse>(
-      `/tags/${slug}/share/${targetProfileId}`,
-    );
+  async unarchiveTag(slug: string): Promise<Tag> {
+    const response = await apiClient.post<Tag>(`/tags/${slug}/unarchive`);
+    return response.data;
+  },
+
+  async shareTag(slug: string, payload: ShareTagPayload): Promise<TagShare[]> {
+    const response = await apiClient.post<TagShare[]>(`/tags/${slug}/share`, payload);
+    return response.data;
+  },
+
+  async getTagShares(slug: string): Promise<TagShare[]> {
+    const response = await apiClient.get<TagShare[]>(`/tags/${slug}/shares`);
     return response.data;
   },
 };

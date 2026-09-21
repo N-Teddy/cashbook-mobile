@@ -5,11 +5,13 @@ export interface Tag extends BaseEntityFields {
   name: string;
   slug: string;
   color?: string | null;
-  isSystem: boolean;
+  isSystem?: boolean;
+  archivedAt?: string | null;
 }
 
 export interface QueryTagsParams {
   isSystem?: boolean;
+  includeArchived?: boolean;
 }
 
 export interface CreateTagPayload {
@@ -24,7 +26,19 @@ export interface UpdateTagPayload {
 }
 
 export interface ShareTagPayload {
+  targetProfileIds: string[];
+}
+
+export interface TagShare {
+  id: string;
+  tagSlug: string;
   targetProfileId: string;
+  createdAt: string;
+  targetProfile?: {
+    id: string;
+    name: string;
+    avatarUrl?: string;
+  };
 }
 
 export type DeleteTagResult = MessageResponse;
