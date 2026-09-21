@@ -8,6 +8,8 @@ export interface Profile extends BaseEntityFields {
   currency: string;
   hasPin: boolean;
   isDefault: boolean;
+  isLockEnabled?: boolean;
+  isBiometricEnabled?: boolean;
   deletedAt?: string | null;
 }
 
@@ -17,6 +19,9 @@ export interface CreateProfilePayload {
   currency: string;
   avatarUrl?: string;
   pin?: string;
+  isLockEnabled?: boolean;
+  isBiometricEnabled?: boolean;
+  isDefault?: boolean;
 }
 
 export interface UpdateProfilePayload {

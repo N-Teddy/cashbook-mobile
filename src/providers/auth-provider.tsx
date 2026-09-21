@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { AuthStorage } from '@/auth/auth-storage';
@@ -15,6 +16,7 @@ export interface AuthContextValue extends AuthSessionState {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const queryClient = useQueryClient();
   const [session, setSession] = useState<AuthSessionState>({
     user: null,
     activeProfileId: null,
@@ -85,6 +87,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           ...prev,
           activeProfileId: newProfileId,
         }));
+        queryClient.resetQueries();
       }
     });
 
@@ -93,7 +96,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       unbindSessionExpired();
       unbindProfileChanged();
     };
-  }, []);
+  }, [queryClient]);
 
   const signIn = async (
     tokens: AuthTokens,
@@ -118,6 +121,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = async (): Promise<void> => {
     await tokenManager.clearSession();
+    queryClient.clear();
     setSession({
       user: null,
       activeProfileId: null,
@@ -133,6 +137,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       ...prev,
       activeProfileId: profileId,
     }));
+    await queryClient.resetQueries();
   };
 
   const setUser = async (user: AuthUser): Promise<void> => {
