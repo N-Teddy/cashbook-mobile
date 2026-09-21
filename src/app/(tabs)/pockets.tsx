@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -25,6 +26,7 @@ import { appAlert } from '@/providers/alert-provider';
 import { useAuth } from '@/providers/auth-provider';
 
 export default function PocketsScreen() {
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const { activeProfileId } = useAuth();
@@ -47,6 +49,10 @@ export default function PocketsScreen() {
   const currency = currentProfile?.currency?.toUpperCase() || 'XAF';
 
   // Calculations
+  const activeAccounts = useMemo(() => {
+    return accounts.filter((a) => !a.archivedAt);
+  }, [accounts]);
+
   const accountsTotal = useMemo(() => {
     return accounts.reduce((sum, acc) => {
       if (acc.archivedAt) return sum;
@@ -102,6 +108,10 @@ export default function PocketsScreen() {
   }, [activeTab]);
 
   const handleAddPress = () => {
+    if (activeTab === 'accounts') {
+      router.push('/accounts/new');
+      return;
+    }
     appAlert({
       title: activeFabConfig.label,
       message: `Create a new ${activeFabConfig.typeDesc} for ${currentProfile?.name || 'this space'}.`,
@@ -208,6 +218,28 @@ export default function PocketsScreen() {
           })}
         </View>
 
+        {/* Easy Access Transfer Button (Only available if >= 2 accounts) */}
+        {activeTab === 'accounts' && activeAccounts.length >= 2 && (
+          <TouchableOpacity
+            style={styles.transferShortcut}
+            onPress={() => router.push('/accounts/transfer')}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Transfer funds between accounts"
+          >
+            <View style={styles.transferShortcutIconWrap}>
+              <Ionicons name="swap-horizontal" size={18} color={Palette.forestGreenDark} />
+            </View>
+            <View style={styles.transferShortcutContent}>
+              <Text style={styles.transferShortcutTitle}>Transfer Between Accounts</Text>
+              <Text style={styles.transferShortcutSubtitle}>
+                Move funds between your {activeAccounts.length} active pockets
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={17} color={Palette.textSecondary} />
+          </TouchableOpacity>
+        )}
+
         {/* Tab Content */}
         {isLoading ? (
           <View style={styles.loaderContainer}>
@@ -234,10 +266,7 @@ export default function PocketsScreen() {
                     key={account.id}
                     account={account}
                     onPress={() => {
-                      appAlert({
-                        title: account.name,
-                        message: `Balance: ${(account.currentBalance ?? 0).toLocaleString()} ${account.currency}\nType: ${account.type}`,
-                      });
+                      router.push(`/accounts/${account.id}`);
                     }}
                   />
                 ))
@@ -516,5 +545,44 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: Palette.white,
     letterSpacing: -0.2,
+  },
+  transferShortcut: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Palette.white,
+    borderRadius: 16,
+    paddingVertical: 12,
+    paddingHorizontal: Spacing.three,
+    borderWidth: 1,
+    borderColor: Palette.cardBorder,
+    marginBottom: Spacing.three,
+    gap: Spacing.three,
+    shadowColor: Palette.forestGreenDark,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.03,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  transferShortcutIconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    backgroundColor: Palette.forestGreenLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  transferShortcutContent: {
+    flex: 1,
+  },
+  transferShortcutTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: Palette.forestGreenDark,
+    letterSpacing: -0.2,
+  },
+  transferShortcutSubtitle: {
+    fontSize: 11,
+    color: Palette.textSecondary,
+    marginTop: 1,
   },
 });
