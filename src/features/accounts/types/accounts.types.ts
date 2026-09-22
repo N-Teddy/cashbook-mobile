@@ -45,12 +45,11 @@ export interface UpdateAccountPayload {
 }
 
 export interface TransferFundsPayload {
-  sourceAccountId: string;
-  targetAccountId: string;
+  fromAccountId: string;
+  toAccountId: string;
   amount: number;
-  date: string;
+  date?: string;
   description?: string;
-  fee?: number;
 }
 
 export interface ReconcileAccountPayload {

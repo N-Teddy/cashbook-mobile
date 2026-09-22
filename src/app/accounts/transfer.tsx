@@ -70,13 +70,19 @@ export default function TransferScreen() {
     }
 
     try {
+      const fullDescription = [
+        parsedFee > 0 ? `[Fee: ${parsedFee.toLocaleString()} ${currency}]` : null,
+        description.trim() || null,
+      ]
+        .filter(Boolean)
+        .join(' ');
+
       await transferMutation.mutateAsync({
-        sourceAccountId: sourceId,
-        targetAccountId: targetId,
+        fromAccountId: sourceId,
+        toAccountId: targetId,
         amount: parsedAmount,
-        fee: parsedFee > 0 ? parsedFee : undefined,
         date: new Date().toISOString(),
-        description: description.trim() || undefined,
+        description: fullDescription || undefined,
       });
 
       appAlert({

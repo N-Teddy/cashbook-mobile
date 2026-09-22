@@ -25,19 +25,19 @@ export const updateAccountSchema = z.object({
 
 export const transferFundsSchema = z
   .object({
-    sourceAccountId: z.string().uuid('Invalid source account UUID'),
-    targetAccountId: z.string().uuid('Invalid target account UUID'),
+    fromAccountId: z.string().uuid('Invalid source account UUID'),
+    toAccountId: z.string().uuid('Invalid target account UUID'),
     amount: z.number().positive('Transfer amount must be strictly greater than zero'),
     date: z
       .string()
       .datetime({ offset: true })
-      .or(z.string().regex(/^\d{4}-\d{2}-\d{2}/)),
+      .or(z.string().regex(/^\d{4}-\d{2}-\d{2}/))
+      .optional(),
     description: z.string().optional(),
-    fee: z.number().nonnegative('Fee must be greater than or equal to zero').optional(),
   })
-  .refine((data) => data.sourceAccountId !== data.targetAccountId, {
+  .refine((data) => data.fromAccountId !== data.toAccountId, {
     message: 'Source and target accounts must be different',
-    path: ['targetAccountId'],
+    path: ['toAccountId'],
   });
 
 export const reconcileAccountSchema = z.object({

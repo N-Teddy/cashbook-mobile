@@ -141,18 +141,17 @@ describe('Validation Schemas', () => {
       const validUUID2 = '987fcdeb-51a2-43f1-9876-543210987654';
 
       const valid = transferFundsSchema.safeParse({
-        sourceAccountId: validUUID1,
-        targetAccountId: validUUID2,
+        fromAccountId: validUUID1,
+        toAccountId: validUUID2,
         amount: 25000,
         date: '2026-09-10',
-        fee: 100,
       });
       expect(valid.success).toBe(true);
 
       // Self transfer should be rejected by refinement
       const selfTransfer = transferFundsSchema.safeParse({
-        sourceAccountId: validUUID1,
-        targetAccountId: validUUID1,
+        fromAccountId: validUUID1,
+        toAccountId: validUUID1,
         amount: 25000,
         date: '2026-09-10',
       });
