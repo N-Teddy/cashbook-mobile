@@ -53,6 +53,10 @@ export default function PocketsScreen() {
     return accounts.filter((a) => !a.archivedAt);
   }, [accounts]);
 
+  const activeFunds = useMemo(() => {
+    return funds.filter((f) => !f.archivedAt);
+  }, [funds]);
+
   const accountsTotal = useMemo(() => {
     return accounts.reduce((sum, acc) => {
       if (acc.archivedAt) return sum;
@@ -110,6 +114,10 @@ export default function PocketsScreen() {
   const handleAddPress = () => {
     if (activeTab === 'accounts') {
       router.push('/accounts/new');
+      return;
+    }
+    if (activeTab === 'funds') {
+      router.push('/funds/new');
       return;
     }
     appAlert({
@@ -240,6 +248,28 @@ export default function PocketsScreen() {
           </TouchableOpacity>
         )}
 
+        {/* Easy Access Fund Transfer Button (Only available if > 1 fund) */}
+        {activeTab === 'funds' && activeFunds.length > 1 && (
+          <TouchableOpacity
+            style={styles.transferShortcut}
+            onPress={() => router.push('/funds/transfer')}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Transfer balance between funds"
+          >
+            <View style={styles.transferShortcutIconWrap}>
+              <Ionicons name="swap-horizontal" size={18} color={Palette.forestGreenDark} />
+            </View>
+            <View style={styles.transferShortcutContent}>
+              <Text style={styles.transferShortcutTitle}>Transfer Between Funds</Text>
+              <Text style={styles.transferShortcutSubtitle}>
+                Reallocate purpose between your {activeFunds.length} active funds
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={17} color={Palette.textSecondary} />
+          </TouchableOpacity>
+        )}
+
         {/* Tab Content */}
         {isLoading ? (
           <View style={styles.loaderContainer}>
@@ -289,11 +319,9 @@ export default function PocketsScreen() {
                   <FundRowItem
                     key={fund.id}
                     fund={fund}
+                    currency={currency}
                     onPress={() => {
-                      appAlert({
-                        title: fund.name,
-                        message: `Allocated: ${(fund.currentBalance ?? 0).toLocaleString()} ${fund.currency}\nType: ${fund.type}`,
-                      });
+                      router.push(`/funds/${fund.id}`);
                     }}
                   />
                 ))

@@ -10,11 +10,12 @@ import type { Fund } from '@/features/funds/types/funds.types';
 
 interface FundRowItemProps {
   fund: Fund;
+  currency?: string;
   onPress?: () => void;
   onLongPress?: () => void;
 }
 
-export function FundRowItem({ fund, onPress, onLongPress }: FundRowItemProps) {
+export function FundRowItem({ fund, currency, onPress, onLongPress }: FundRowItemProps) {
   const isArchived = Boolean(fund.archivedAt);
   const iconName = resolveFundIcon(fund.type);
   const accentColor = fund.color || resolveFundColor(fund.type);
@@ -27,13 +28,6 @@ export function FundRowItem({ fund, onPress, onLongPress }: FundRowItemProps) {
 
   const typeConfig = FUND_TYPE_OPTIONS.find((t) => t.type === fund.type);
   const typeLabel = typeConfig?.title ?? fund.type;
-
-  // Target progress calculation if target amount is set
-  const hasTarget = Boolean(fund.targetAmount && fund.targetAmount > 0);
-  const targetAmount = fund.targetAmount ?? 0;
-  const progressPercent = hasTarget
-    ? Math.min(100, Math.max(0, Math.round((currentBalance / targetAmount) * 100)))
-    : 0;
 
   return (
     <TouchableOpacity
@@ -80,26 +74,6 @@ export function FundRowItem({ fund, onPress, onLongPress }: FundRowItemProps) {
         <View style={styles.metaRow}>
           <Text style={[styles.typeText, { color: accentColor }]}>{typeLabel}</Text>
         </View>
-
-        {/* Target Goal Progress Track */}
-        {hasTarget && (
-          <View style={styles.progressSection}>
-            <View style={styles.progressBarTrack}>
-              <View
-                style={[
-                  styles.progressBarFill,
-                  { width: `${progressPercent}%`, backgroundColor: accentColor },
-                ]}
-              />
-            </View>
-            <View style={styles.progressLabels}>
-              <Text style={styles.progressPercentText}>{progressPercent}% reached</Text>
-              <Text style={styles.targetAmountText}>
-                Goal: {targetAmount.toLocaleString()} {fund.currency}
-              </Text>
-            </View>
-          </View>
-        )}
       </View>
 
       {/* Balance Column */}
@@ -107,7 +81,7 @@ export function FundRowItem({ fund, onPress, onLongPress }: FundRowItemProps) {
         <Text style={[styles.balanceAmount, isArchived && styles.textArchived]} numberOfLines={1}>
           {formattedBalance}
         </Text>
-        <Text style={styles.balanceCurrency}>{fund.currency}</Text>
+        <Text style={styles.balanceCurrency}>{fund.currency || currency || 'XAF'}</Text>
       </View>
 
       {/* Right chevron */}
@@ -195,35 +169,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
   },
-  progressSection: {
-    marginTop: 6,
-    marginRight: Spacing.two,
-  },
-  progressBarTrack: {
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: Palette.cardBorder,
-    overflow: 'hidden',
-  },
-  progressBarFill: {
-    height: 4,
-    borderRadius: 2,
-  },
-  progressLabels: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: 3,
-  },
-  progressPercentText: {
-    fontSize: 10,
-    fontWeight: '600',
-    color: Palette.forestGreenDark,
-  },
-  targetAmountText: {
-    fontSize: 10,
-    color: Palette.textSecondary,
-  },
+
   balanceColumn: {
     alignItems: 'flex-end',
     justifyContent: 'center',

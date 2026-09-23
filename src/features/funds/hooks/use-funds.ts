@@ -12,6 +12,7 @@ import type {
   FundStatementResult,
   FundTransferPayload,
   QueryFundsParams,
+  TransferFundBalancePayload,
   UpdateFundPayload,
   WithdrawFundPayload,
 } from '@/features/funds/types/funds.types';
@@ -123,13 +124,38 @@ export function useDeleteFund() {
 export function useTransferFund() {
   const queryClient = useQueryClient();
 
-  return useMutation<unknown, AppError, FundTransferPayload>({
+  return useMutation<unknown, AppError, { sourceFundId: string; payload: FundTransferPayload }>({
+    mutationFn: ({ sourceFundId, payload }) => {
+      const key = createIdempotencyKey();
+      return fundsApi.transferFund(sourceFundId, payload, key);
+    },
+    onSuccess: (_, { sourceFundId, payload }) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.funds.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.funds.lists() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.funds.detail(sourceFundId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.funds.detail(payload.targetFundId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.accounts.lists() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.transactions.lists() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
+    },
+  });
+}
+
+export function useTransferFundBalance() {
+  const queryClient = useQueryClient();
+
+  return useMutation<unknown, AppError, TransferFundBalancePayload>({
     mutationFn: (payload) => {
       const key = createIdempotencyKey();
-      return fundsApi.transferFund(payload, key);
+      return fundsApi.transferFundBalance(payload, key);
     },
-    onSuccess: () => {
+    onSuccess: (_, payload) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.funds.all });
       queryClient.invalidateQueries({ queryKey: queryKeys.funds.lists() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.funds.detail(payload.fromFundId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.funds.detail(payload.toFundId) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.accounts.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.transactions.lists() });
       queryClient.invalidateQueries({ queryKey: queryKeys.dashboard.all });
     },
   });

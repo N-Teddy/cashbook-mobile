@@ -8,6 +8,7 @@ import type {
   FundStatementResult,
   FundTransferPayload,
   QueryFundsParams,
+  TransferFundBalancePayload,
   UpdateFundPayload,
   WithdrawFundPayload,
 } from '@/features/funds/types/funds.types';
@@ -59,7 +60,21 @@ export const fundsApi = {
     return response.data;
   },
 
-  async transferFund(payload: FundTransferPayload, idempotencyKey?: string): Promise<unknown> {
+  async transferFund(
+    sourceFundId: string,
+    payload: FundTransferPayload,
+    idempotencyKey?: string,
+  ): Promise<unknown> {
+    const response = await apiClient.post(`/funds/${sourceFundId}/transfer`, payload, {
+      idempotencyKey,
+    });
+    return response.data;
+  },
+
+  async transferFundBalance(
+    payload: TransferFundBalancePayload,
+    idempotencyKey?: string,
+  ): Promise<unknown> {
     const response = await apiClient.post('/funds/transfer', payload, { idempotencyKey });
     return response.data;
   },

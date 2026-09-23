@@ -1,12 +1,11 @@
-import type { BaseEntityFields, MessageResponse, PaginatedResult } from '@/types/common.types';
+import type { BaseEntityFields, MessageResponse } from '@/types/common.types';
 import type { FundType } from '@/types/enums';
 
 export interface Fund extends BaseEntityFields {
   profileId: string;
   name: string;
   type: FundType;
-  currency: string;
-  targetAmount?: number | null;
+  currency?: string;
   currentBalance?: number;
   icon?: string | null;
   color?: string | null;
@@ -35,32 +34,45 @@ export interface QueryFundsParams {
 export interface CreateFundPayload {
   name: string;
   type: FundType;
-  currency: string;
-  targetAmount?: number;
+  isDefault?: boolean;
   icon?: string;
   color?: string;
   notes?: string;
-  isDefault?: boolean;
+  initialAmount?: number;
+  sourceAccountId?: string;
+  sourceFundId?: string;
 }
 
 export interface UpdateFundPayload {
   name?: string;
-  targetAmount?: number | null;
+  type?: FundType;
+  isDefault?: boolean;
   icon?: string | null;
   color?: string | null;
   notes?: string | null;
 }
 
 export interface FundTransferPayload {
-  sourceFundId: string;
   targetFundId: string;
   amount: number;
   notes?: string;
 }
 
+export interface TransferFundBalancePayload {
+  fromFundId: string;
+  toFundId: string;
+  fromAccountId: string;
+  toAccountId: string;
+  amount: number;
+  date?: string;
+  description?: string;
+}
+
 export interface DepositFundPayload {
   accountId: string;
   amount: number;
+  personId?: string;
+  categorySlug?: string;
   date?: string;
   description?: string;
 }
@@ -68,6 +80,8 @@ export interface DepositFundPayload {
 export interface WithdrawFundPayload {
   accountId: string;
   amount: number;
+  personId?: string;
+  categorySlug?: string;
   date?: string;
   description?: string;
 }
@@ -77,5 +91,52 @@ export interface FundStatementParams {
   limit?: number;
 }
 
+export interface FundStatementAccountItem {
+  accountId: string;
+  accountName: string;
+  currency: string;
+  balanceInFund: number;
+}
+
+export interface FundStatementTransaction {
+  id: string;
+  type: string;
+  amount: number;
+  currency: string;
+  date: string;
+  description?: string | null;
+  categorySlug?: string | null;
+  accountId: string;
+  account?: {
+    id: string;
+    name: string;
+  } | null;
+  people?: Array<{
+    id: string;
+    name: string;
+  }>;
+}
+
+export interface FundStatementResult {
+  fund: {
+    id: string;
+    name: string;
+    type: FundType;
+    notes?: string | null;
+    icon?: string | null;
+    color?: string | null;
+  };
+  metrics: {
+    totalBalance: number;
+    accountBreakdown: FundStatementAccountItem[];
+  };
+  transactions: {
+    data: FundStatementTransaction[];
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+  };
+}
+
 export type DeleteFundResult = MessageResponse;
-export type FundStatementResult = PaginatedResult<unknown>;
