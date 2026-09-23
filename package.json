@@ -11,6 +11,7 @@
     "decimal.js": "^10.6.0",
     "expo": "~57.0.19",
     "expo-constants": "~57.0.17",
+    "expo-contacts": "~57.0.6",
     "expo-device": "~57.0.1",
     "expo-font": "~57.0.3",
     "expo-glass-effect": "~57.0.1",
@@ -23,6 +24,7 @@
     "expo-status-bar": "~57.0.1",
     "expo-symbols": "~57.0.2",
     "expo-system-ui": "~57.0.3",
+    "expo-updates": "~57.0.23",
     "expo-web-browser": "~57.0.2",
     "react": "19.2.3",
     "react-dom": "19.2.3",
@@ -55,8 +57,15 @@
     "lint": "biome check .",
     "check": "biome check --write .",
     "test": "vitest run",
+    "typecheck": "tsc --noEmit",
     "prepare": "husky",
-    "postinstall": "node ./scripts/patch-devtools.js"
+    "postinstall": "node ./scripts/patch-devtools.js && node ./scripts/patch-expo-updates-ndk.js",
+    "build:android": "eas build --platform android",
+    "build:ios": "eas build --platform ios",
+    "build:all": "eas build --platform all",
+    "update": "eas update",
+    "update:prod": "eas update --branch production",
+    "update:preview": "eas update --branch preview"
   },
   "lint-staged": {
     "*.{ts,tsx}": [

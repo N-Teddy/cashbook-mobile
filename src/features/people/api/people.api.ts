@@ -40,6 +40,16 @@ export const peopleApi = {
     return response.data;
   },
 
+  async archivePerson(id: string): Promise<Person> {
+    const response = await apiClient.post<Person>(`/people/${id}/archive`);
+    return response.data;
+  },
+
+  async unarchivePerson(id: string): Promise<Person> {
+    const response = await apiClient.post<Person>(`/people/${id}/unarchive`);
+    return response.data;
+  },
+
   async deletePerson(id: string): Promise<MessageResponse> {
     const response = await apiClient.delete<MessageResponse>(`/people/${id}`);
     return response.data;
@@ -47,7 +57,7 @@ export const peopleApi = {
 
   async uploadAvatar(id: string, file: UploadableFile): Promise<Person> {
     const formData = createUploadFormData(file);
-    const response = await apiClient.post<Person>(`/people/${id}/avatar`, formData, {
+    const response = await apiClient.post<Person>(`/people/${id}/image`, formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },

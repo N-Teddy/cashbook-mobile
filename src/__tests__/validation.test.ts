@@ -10,8 +10,16 @@ import {
   verifyEmailSchema,
   verifyResetCodeSchema,
 } from '@/features/auth/validation/auth.schemas';
+import {
+  borrowMoneySchema,
+  createPersonSchema,
+  lendMoneySchema,
+  recordGiftSchema,
+  recordRepaymentSchema,
+  writeOffDebtSchema,
+} from '@/features/people/validation/people.schemas';
 import { createTransactionSchema } from '@/features/transactions/validation/transactions.schemas';
-import { AccountType, TransactionType } from '@/types/enums';
+import { AccountType, GiftDirection, RepaymentDirection, TransactionType } from '@/types/enums';
 
 describe('Validation Schemas', () => {
   describe('Auth Schemas', () => {
@@ -187,6 +195,79 @@ describe('Validation Schemas', () => {
       });
 
       expect(invalid.success).toBe(false);
+    });
+  });
+
+  describe('People & Debt Schemas', () => {
+    const validUUID = '123e4567-e89b-42d3-a456-426614174000';
+
+    it('validates person creation schema', () => {
+      const valid = createPersonSchema.safeParse({
+        name: 'John Doe',
+        relationship: 'Colleague',
+        notes: 'Tech partner',
+      });
+      expect(valid.success).toBe(true);
+
+      const emptyName = createPersonSchema.safeParse({
+        name: '',
+      });
+      expect(emptyName.success).toBe(false);
+    });
+
+    it('validates lend money schema', () => {
+      const valid = lendMoneySchema.safeParse({
+        amount: 5000,
+        accountId: validUUID,
+        notes: 'Lunch loan',
+      });
+      expect(valid.success).toBe(true);
+
+      const invalidAmount = lendMoneySchema.safeParse({
+        amount: -100,
+        accountId: validUUID,
+      });
+      expect(invalidAmount.success).toBe(false);
+    });
+
+    it('validates borrow money schema', () => {
+      const valid = borrowMoneySchema.safeParse({
+        amount: 10000,
+        accountId: validUUID,
+      });
+      expect(valid.success).toBe(true);
+    });
+
+    it('validates repayment schema with direction', () => {
+      const valid = recordRepaymentSchema.safeParse({
+        amount: 2500,
+        accountId: validUUID,
+        direction: RepaymentDirection.RECEIVED,
+      });
+      expect(valid.success).toBe(true);
+    });
+
+    it('validates gift schema with direction', () => {
+      const valid = recordGiftSchema.safeParse({
+        amount: 10000,
+        accountId: validUUID,
+        direction: GiftDirection.GIVEN,
+      });
+      expect(valid.success).toBe(true);
+    });
+
+    it('validates debt write-off schema with mandatory notes', () => {
+      const valid = writeOffDebtSchema.safeParse({
+        amount: 5000,
+        notes: 'Agreed debt forgiveness',
+      });
+      expect(valid.success).toBe(true);
+
+      const missingNotes = writeOffDebtSchema.safeParse({
+        amount: 5000,
+        notes: '',
+      });
+      expect(missingNotes.success).toBe(false);
     });
   });
 });

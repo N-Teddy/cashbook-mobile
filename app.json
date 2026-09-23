@@ -8,7 +8,8 @@
     "scheme": "cashbook",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.nteddy.cashbook"
     },
     "android": {
       "adaptiveIcon": {
@@ -16,7 +17,11 @@
         "foregroundImage": "./assets/images/adaptive-icon.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.nteddy.cashbook"
+      "package": "com.nteddy.cashbook",
+      "permissions": [
+        "android.permission.READ_CONTACTS",
+        "android.permission.WRITE_CONTACTS"
+      ]
     },
     "web": {
       "output": "static",
@@ -25,6 +30,12 @@
     "plugins": [
       "expo-router",
       [
+        "expo-contacts",
+        {
+          "contactsPermission": "Allow Cashbook to access your contacts to easily add people and track debts."
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#FFF8F3",
@@ -32,8 +43,23 @@
           "imageWidth": 120,
           "resizeMode": "contain"
         }
-      ]
+      ],
+      "./plugins/with-ndk-enforcement"
     ],
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/YOUR_EAS_PROJECT_ID",
+      "enabled": true,
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    },
+    "extra": {
+      "eas": {
+        "projectId": "YOUR_EAS_PROJECT_ID"
+      }
+    },
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true

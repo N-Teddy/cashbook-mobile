@@ -4,10 +4,10 @@ import type { GiftDirection, RepaymentDirection } from '@/types/enums';
 export interface Person extends BaseEntityFields {
   profileId: string;
   name: string;
-  phoneNumber?: string | null;
-  email?: string | null;
-  avatarUrl?: string | null;
+  image?: string | null;
+  relationship?: string | null;
   notes?: string | null;
+  syncStatus?: string;
   archivedAt?: string | null;
 }
 
@@ -28,55 +28,60 @@ export interface QueryPeopleParams {
 
 export interface CreatePersonPayload {
   name: string;
-  phoneNumber?: string;
-  email?: string;
-  avatarUrl?: string;
+  image?: string;
+  relationship?: string;
   notes?: string;
 }
 
 export interface UpdatePersonPayload {
   name?: string;
-  phoneNumber?: string | null;
-  email?: string | null;
-  avatarUrl?: string | null;
+  image?: string | null;
+  relationship?: string | null;
   notes?: string | null;
 }
 
 export interface LendMoneyPayload {
-  amount: number;
   accountId: string;
+  amount: number;
   date?: string;
-  description?: string;
-  dueDate?: string;
+  notes?: string;
 }
 
 export interface BorrowMoneyPayload {
-  amount: number;
   accountId: string;
+  amount: number;
   date?: string;
-  description?: string;
-  dueDate?: string;
+  notes?: string;
 }
 
 export interface RecordRepaymentPayload {
-  amount: number;
   accountId: string;
+  amount: number;
   direction: RepaymentDirection;
   date?: string;
-  description?: string;
+  notes?: string;
 }
 
 export interface RecordGiftPayload {
-  amount: number;
   accountId: string;
+  amount: number;
   direction: GiftDirection;
   date?: string;
-  description?: string;
+  notes?: string;
 }
 
 export interface WriteOffDebtPayload {
-  amount: number;
-  notes?: string;
+  amount?: number;
+  notes: string;
+  date?: string;
+}
+
+export interface DeviceContactItem {
+  id: string;
+  name: string;
+  phoneNumber?: string;
+  email?: string;
+  imageUri?: string;
 }
 
 export type DeletePersonResult = MessageResponse;

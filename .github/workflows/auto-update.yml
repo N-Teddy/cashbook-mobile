@@ -1,0 +1,63 @@
+name: EAS Over-The-Air (OTA) Auto Update
+
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'src/**'
+      - 'assets/**'
+      - 'app.json'
+      - 'package.json'
+      - '!android/**'
+      - '!ios/**'
+      - '!.github/**'
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: 'Update channel to publish to'
+        required: true
+        default: 'production'
+        type: choice
+        options:
+          - production
+          - preview
+      message:
+        description: 'Update message / changelog'
+        required: false
+        default: 'Manual OTA update'
+        type: string
+
+jobs:
+  ota-update:
+    name: Publish Over-The-Air Update
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'pnpm'
+
+      - name: Setup EAS CLI
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Publish EAS Update
+        run: |
+          CHANNEL="${{ inputs.channel || 'production' }}"
+          UPDATE_MSG="${{ inputs.message || github.event.head_commit.message || 'Auto-update via GitHub Actions' }}"
+          echo "Publishing OTA update to channel: $CHANNEL"
+          eas update --branch "$CHANNEL" --message "$UPDATE_MSG" --non-interactive

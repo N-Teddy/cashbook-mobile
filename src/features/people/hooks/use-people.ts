@@ -80,6 +80,30 @@ export function useDeletePerson() {
   });
 }
 
+export function useArchivePerson() {
+  const queryClient = useQueryClient();
+
+  return useMutation<Person, AppError, string>({
+    mutationFn: (id) => peopleApi.archivePerson(id),
+    onSuccess: (updatedPerson) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.people.lists() });
+      queryClient.setQueryData(queryKeys.people.detail(updatedPerson.id), updatedPerson);
+    },
+  });
+}
+
+export function useUnarchivePerson() {
+  const queryClient = useQueryClient();
+
+  return useMutation<Person, AppError, string>({
+    mutationFn: (id) => peopleApi.unarchivePerson(id),
+    onSuccess: (updatedPerson) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.people.lists() });
+      queryClient.setQueryData(queryKeys.people.detail(updatedPerson.id), updatedPerson);
+    },
+  });
+}
+
 export function useUploadPersonAvatar() {
   const queryClient = useQueryClient();
 
