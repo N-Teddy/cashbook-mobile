@@ -178,3 +178,22 @@ export function useRecordWithdrawal() {
     },
   });
 }
+
+export function useRefundContribution() {
+  const queryClient = useQueryClient();
+
+  return useMutation<
+    SharedFundContribution,
+    AppError,
+    { id: string; contributionId: string; payload: { accountId?: string; note?: string } }
+  >({
+    mutationFn: ({ id, contributionId, payload }) =>
+      sharedFundsApi.refundContribution(id, contributionId, payload),
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.sharedFunds.detail(id) });
+      queryClient.invalidateQueries({ queryKey: queryKeys.sharedFunds.lists() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.accounts.lists() });
+      queryClient.invalidateQueries({ queryKey: queryKeys.transactions.lists() });
+    },
+  });
+}

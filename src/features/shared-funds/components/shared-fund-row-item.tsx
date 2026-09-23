@@ -6,18 +6,25 @@ import { SharedFundStatus } from '@/types/enums';
 
 interface SharedFundRowItemProps {
   sharedFund: SharedFund;
+  currency?: string;
   onPress?: () => void;
   onLongPress?: () => void;
 }
 
-export function SharedFundRowItem({ sharedFund, onPress, onLongPress }: SharedFundRowItemProps) {
+export function SharedFundRowItem({
+  sharedFund,
+  currency: propCurrency,
+  onPress,
+  onLongPress,
+}: SharedFundRowItemProps) {
   const isArchived = Boolean(sharedFund.archivedAt);
   const isOpen = sharedFund.status === SharedFundStatus.OPEN;
   const isClosed = sharedFund.status === SharedFundStatus.CLOSED;
   const isCancelled = sharedFund.status === SharedFundStatus.CANCELLED;
 
+  const displayCurrency = propCurrency || sharedFund.defaultAccount?.currency || 'XAF';
   const accentColor = sharedFund.color || '#0F766E';
-  const contributorCount = sharedFund.contributions?.length ?? 0;
+  const contributorCount = sharedFund.contributorCount ?? sharedFund.contributions?.length ?? 0;
 
   const currentBalance = sharedFund.currentBalance ?? 0;
   const formattedBalance = currentBalance.toLocaleString(undefined, {
@@ -38,7 +45,7 @@ export function SharedFundRowItem({ sharedFund, onPress, onLongPress }: SharedFu
       onLongPress={onLongPress}
       activeOpacity={0.7}
       accessibilityRole="button"
-      accessibilityLabel={`${sharedFund.name}, Shared Pool, Collected: ${formattedBalance} ${sharedFund.currency}`}
+      accessibilityLabel={`${sharedFund.name}, Shared Pool, Collected: ${formattedBalance} ${displayCurrency}`}
     >
       {/* Icon Squircle */}
       <View
@@ -110,7 +117,7 @@ export function SharedFundRowItem({ sharedFund, onPress, onLongPress }: SharedFu
             <View style={styles.progressLabels}>
               <Text style={styles.progressPercentText}>{progressPercent}% collected</Text>
               <Text style={styles.targetAmountText}>
-                Target: {targetAmount.toLocaleString()} {sharedFund.currency}
+                Target: {targetAmount.toLocaleString()} {displayCurrency}
               </Text>
             </View>
           </View>
@@ -122,7 +129,7 @@ export function SharedFundRowItem({ sharedFund, onPress, onLongPress }: SharedFu
         <Text style={[styles.balanceAmount, isArchived && styles.textArchived]} numberOfLines={1}>
           {formattedBalance}
         </Text>
-        <Text style={styles.balanceCurrency}>{sharedFund.currency}</Text>
+        <Text style={styles.balanceCurrency}>{displayCurrency}</Text>
       </View>
 
       {/* Right chevron */}

@@ -105,4 +105,16 @@ export const sharedFundsApi = {
     }>(`/shared-funds/${id}/withdrawals`, payload, { idempotencyKey });
     return response.data;
   },
+
+  async refundContribution(
+    id: string,
+    contributionId: string,
+    payload: { accountId?: string; note?: string },
+  ): Promise<SharedFundContribution> {
+    const response = await apiClient.post<SharedFundContribution>(
+      `/shared-funds/${id}/contributions/${contributionId}/refund`,
+      payload,
+    );
+    return response.data;
+  },
 };

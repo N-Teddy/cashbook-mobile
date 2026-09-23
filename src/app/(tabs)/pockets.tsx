@@ -120,10 +120,10 @@ export default function PocketsScreen() {
       router.push('/funds/new');
       return;
     }
-    appAlert({
-      title: activeFabConfig.label,
-      message: `Create a new ${activeFabConfig.typeDesc} for ${currentProfile?.name || 'this space'}.`,
-    });
+    if (activeTab === 'shared') {
+      router.push('/shared-funds/new');
+      return;
+    }
   };
 
   const isLoading =
@@ -344,11 +344,9 @@ export default function PocketsScreen() {
                   <SharedFundRowItem
                     key={sharedFund.id}
                     sharedFund={sharedFund}
+                    currency={currency}
                     onPress={() => {
-                      appAlert({
-                        title: sharedFund.name,
-                        message: `Raised: ${(sharedFund.currentBalance ?? 0).toLocaleString()} ${sharedFund.currency}\nStatus: ${sharedFund.status}`,
-                      });
+                      router.push(`/shared-funds/${sharedFund.id}`);
                     }}
                   />
                 ))
