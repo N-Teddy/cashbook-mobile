@@ -6,11 +6,13 @@ export interface Collection extends BaseEntityFields {
   name: string;
   description?: string | null;
   status: CollectionStatus;
-  isFocusMode: boolean;
+  isFocus: boolean;
+  isFocusMode?: boolean;
   startDate?: string | null;
   endDate?: string | null;
   color?: string | null;
   icon?: string | null;
+  image?: string | null;
   archivedAt?: string | null;
 }
 
@@ -24,6 +26,8 @@ export interface CollectionSummary {
 
 export interface QueryCollectionsParams {
   status?: CollectionStatus;
+  isFocus?: boolean;
+  search?: string;
   includeArchived?: boolean;
 }
 
@@ -34,6 +38,8 @@ export interface CreateCollectionPayload {
   endDate?: string;
   color?: string;
   icon?: string;
+  image?: string;
+  isFocus?: boolean;
 }
 
 export interface UpdateCollectionPayload {
@@ -44,6 +50,8 @@ export interface UpdateCollectionPayload {
   endDate?: string | null;
   color?: string | null;
   icon?: string | null;
+  image?: string | null;
+  isFocus?: boolean;
 }
 
 export type DeleteCollectionResult = MessageResponse;

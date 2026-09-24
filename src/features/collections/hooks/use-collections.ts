@@ -99,11 +99,12 @@ export function useActivateFocus() {
 export function useDeactivateFocus() {
   const queryClient = useQueryClient();
 
-  return useMutation<MessageResponse, AppError, void>({
-    mutationFn: () => collectionsApi.deactivateFocus(),
-    onSuccess: () => {
+  return useMutation<Collection, AppError, string>({
+    mutationFn: (id: string) => collectionsApi.deactivateFocus(id),
+    onSuccess: (col) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.collections.lists() });
       queryClient.invalidateQueries({ queryKey: queryKeys.collections.focus() });
+      queryClient.setQueryData(queryKeys.collections.detail(col.id), col);
     },
   });
 }

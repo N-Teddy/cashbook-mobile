@@ -48,12 +48,12 @@ export const collectionsApi = {
   },
 
   async activateFocus(id: string): Promise<Collection> {
-    const response = await apiClient.post<Collection>(`/collections/${id}/activate-focus`);
+    const response = await apiClient.post<Collection>(`/collections/${id}/focus`);
     return response.data;
   },
 
-  async deactivateFocus(): Promise<MessageResponse> {
-    const response = await apiClient.post<MessageResponse>('/collections/deactivate-focus');
+  async deactivateFocus(id: string): Promise<Collection> {
+    const response = await apiClient.post<Collection>(`/collections/${id}/unfocus`);
     return response.data;
   },
 

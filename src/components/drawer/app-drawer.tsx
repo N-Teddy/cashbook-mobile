@@ -200,11 +200,7 @@ export function AppDrawer() {
                   <DrawerDiscoverySection
                     onOpenCollections={() => {
                       closeDrawer();
-                      appAlert({
-                        title: 'Collections',
-                        message: 'Manage event-based spending for vacations, projects & weddings.',
-                        type: 'info',
-                      });
+                      router.push('/collections' as any);
                     }}
                     onOpenPlaces={() => {
                       closeDrawer();
