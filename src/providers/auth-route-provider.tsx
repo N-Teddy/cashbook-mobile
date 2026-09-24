@@ -47,8 +47,9 @@ export function AuthRouteProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (isLoading || isNavigatingRef.current) return;
 
-    const firstSegment = segments[0] as string | undefined;
-    const secondSegment = segments[1] as string | undefined;
+    const segmentList = segments as readonly string[];
+    const firstSegment = segmentList[0] as string | undefined;
+    const secondSegment = segmentList[1] as string | undefined;
 
     const isRootIndex = !firstSegment || firstSegment === 'index';
     const isTabsRoute = firstSegment === '(tabs)';

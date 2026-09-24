@@ -1,7 +1,7 @@
 {
   "name": "cashbook",
   "main": "expo-router/entry",
-  "version": "1.0.0",
+  "version": "0.0.0",
   "dependencies": {
     "@expo/ui": "~57.0.15",
     "@expo/vector-icons": "^15.1.1",
@@ -65,7 +65,8 @@
     "build:all": "eas build --platform all",
     "update": "eas update",
     "update:prod": "eas update --branch production",
-    "update:preview": "eas update --branch preview"
+    "update:preview": "eas update --branch preview",
+    "release": "node ./scripts/release.js"
   },
   "lint-staged": {
     "*.{ts,tsx}": [

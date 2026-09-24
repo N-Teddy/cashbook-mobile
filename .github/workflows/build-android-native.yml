@@ -19,6 +19,8 @@ jobs:
   build-apk:
     name: Build Android APK
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -42,6 +44,16 @@ jobs:
         with:
           node-version: 22
           cache: 'pnpm'
+
+      - name: Configure Environment Variables
+        env:
+          API_URL: ${{ secrets.EXPO_PUBLIC_API_URL || vars.EXPO_PUBLIC_API_URL }}
+          APP_ENV: ${{ vars.EXPO_PUBLIC_ENV || 'production' }}
+        run: |
+          if [ -n "$API_URL" ]; then
+            echo "EXPO_PUBLIC_API_URL=$API_URL" >> .env
+          fi
+          echo "EXPO_PUBLIC_ENV=$APP_ENV" >> .env
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile

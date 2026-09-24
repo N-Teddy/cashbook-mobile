@@ -2,7 +2,7 @@
   "expo": {
     "name": "Cashbook",
     "slug": "cashbook",
-    "version": "1.0.0",
+    "version": "0.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "cashbook",
@@ -50,19 +50,21 @@
       "policy": "appVersion"
     },
     "updates": {
-      "url": "https://u.expo.dev/YOUR_EAS_PROJECT_ID",
+      "url": "https://u.expo.dev/cdcb01a9-ff64-4dfc-b33b-9f4cef8dea57",
       "enabled": true,
       "checkAutomatically": "ON_LOAD",
       "fallbackToCacheTimeout": 0
     },
-    "extra": {
-      "eas": {
-        "projectId": "YOUR_EAS_PROJECT_ID"
-      }
-    },
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "cdcb01a9-ff64-4dfc-b33b-9f4cef8dea57"
+      }
+    },
+    "owner": "n-teddy"
   }
 }

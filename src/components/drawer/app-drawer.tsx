@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useQueryClient } from '@tanstack/react-query';
+import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import {
@@ -32,6 +33,7 @@ const DRAWER_WIDTH = Math.min(SCREEN_WIDTH * 0.82, 380);
 export function AppDrawer() {
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
+  const appVersion = Constants.expoConfig?.version ?? '0.0.0';
   const { user, activeProfileId, switchProfile, signOut } = useAuth();
   const {
     isOpen,
@@ -287,6 +289,11 @@ export function AppDrawer() {
                     </TouchableOpacity>
                   </View>
                 </ScrollView>
+
+                {/* App Version Footer */}
+                <View style={styles.versionFooter}>
+                  <Text style={styles.versionText}>Version {appVersion}</Text>
+                </View>
               </View>
             ) : (
               <View style={styles.contentWrapper}>
@@ -466,5 +473,17 @@ const styles = StyleSheet.create({
     height: StyleSheet.hairlineWidth || 1,
     backgroundColor: 'rgba(235, 224, 214, 0.7)',
     marginLeft: 46,
+  },
+  versionFooter: {
+    paddingTop: Spacing.two,
+    paddingBottom: Spacing.one,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  versionText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: Palette.textSecondary,
+    letterSpacing: 0.3,
   },
 });
