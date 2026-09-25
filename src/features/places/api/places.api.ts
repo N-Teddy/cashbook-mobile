@@ -2,6 +2,7 @@ import { apiClient } from '@/api/client/api-client';
 import type {
   CreatePlacePayload,
   Place,
+  PlaceSummary,
   QueryPlacesParams,
   UpdatePlacePayload,
 } from '@/features/places/types/places.types';
@@ -19,6 +20,11 @@ export const placesApi = {
     return response.data;
   },
 
+  async getPlaceSummary(id: string): Promise<PlaceSummary> {
+    const response = await apiClient.get<PlaceSummary>(`/places/${id}/summary`);
+    return response.data;
+  },
+
   async createPlace(payload: CreatePlacePayload, idempotencyKey?: string): Promise<Place> {
     const response = await apiClient.post<Place>('/places', payload, { idempotencyKey });
     return response.data;
@@ -29,18 +35,32 @@ export const placesApi = {
     return response.data;
   },
 
+  async archivePlace(id: string): Promise<Place> {
+    const response = await apiClient.post<Place>(`/places/${id}/archive`);
+    return response.data;
+  },
+
+  async unarchivePlace(id: string): Promise<Place> {
+    const response = await apiClient.post<Place>(`/places/${id}/unarchive`);
+    return response.data;
+  },
+
   async deletePlace(id: string): Promise<MessageResponse> {
     const response = await apiClient.delete<MessageResponse>(`/places/${id}`);
     return response.data;
   },
 
-  async uploadIcon(id: string, file: UploadableFile): Promise<Place> {
+  async uploadImage(id: string, file: UploadableFile): Promise<Place> {
     const formData = createUploadFormData(file);
-    const response = await apiClient.post<Place>(`/places/${id}/icon`, formData, {
+    const response = await apiClient.post<Place>(`/places/${id}/image`, formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
     });
     return response.data;
+  },
+
+  async uploadIcon(id: string, file: UploadableFile): Promise<Place> {
+    return this.uploadImage(id, file);
   },
 };

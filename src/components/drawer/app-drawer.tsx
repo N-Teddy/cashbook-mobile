@@ -239,12 +239,7 @@ export function AppDrawer() {
                     }}
                     onOpenPlaces={() => {
                       closeDrawer();
-                      appAlert({
-                        title: 'Places',
-                        message:
-                          'Track spending geographically by location (Home, Office, Church).',
-                        type: 'info',
-                      });
+                      router.push('/places' as any);
                     }}
                     onOpenTemplates={() => {
                       closeDrawer();
@@ -366,19 +361,11 @@ export function AppDrawer() {
                   onCreateNewSpace={handleCreateNewSpace}
                   onOpenCollections={() => {
                     closeDrawer();
-                    appAlert({
-                      title: 'Collections',
-                      message: 'Manage event-based spending for vacations, projects & weddings.',
-                      type: 'info',
-                    });
+                    router.push('/collections' as any);
                   }}
                   onOpenPlaces={() => {
                     closeDrawer();
-                    appAlert({
-                      title: 'Places',
-                      message: 'Track spending geographically by location (Home, Office, Church).',
-                      type: 'info',
-                    });
+                    router.push('/places' as any);
                   }}
                   onOpenTemplates={() => {
                     closeDrawer();
