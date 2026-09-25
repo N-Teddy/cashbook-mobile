@@ -73,5 +73,12 @@
       "biome check --write --no-errors-on-unmatched"
     ]
   },
+  "expo": {
+    "autolinking": {
+      "buildFromSource": [
+        "expo-modules-core"
+      ]
+    }
+  },
   "private": true
 }

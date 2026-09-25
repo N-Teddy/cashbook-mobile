@@ -3,7 +3,6 @@ import { ServerUrlModal } from '@/components/modals/server-url-modal';
 import {
   clearStoredApiUrl,
   getActiveApiUrl,
-  getStoredApiUrl,
   initApiUrl,
   setStoredApiUrl,
 } from '@/config/api-url.service';

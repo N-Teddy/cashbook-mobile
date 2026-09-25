@@ -1,5 +1,5 @@
 diff --git a/apple/Package.swift b/apple/Package.swift
-index 5798eafa2b4d575a2fdce03f18b6033982e90de4..9af3056e508d331a9eb35503087e5522f785159a 100644
+index 5798eafa2b4d575a2fdce03f18b6033982e90de4..d5505823fcc1838a882f545e8428d2e5c68d8667 100644
 --- a/apple/Package.swift
 +++ b/apple/Package.swift
 @@ -1,4 +1,4 @@
@@ -8,6 +8,75 @@ index 5798eafa2b4d575a2fdce03f18b6033982e90de4..9af3056e508d331a9eb35503087e5522
  // The swift-tools-version declares the minimum version of Swift required to build this package.
  
  import Foundation
+@@ -45,7 +45,7 @@ let headerSearchPaths = [
+   "\(podsRoot)/RCT-Folly",
+   "\(podsRoot)/fmt/include",
+   "\(podsRoot)/glog/src",
+-  "\(podsRoot)/DoubleConversion",
++  "\(podsRoot)/DoubleConversion"
+ ]
+ 
+ // Path to the generated module map for the `jsi` Clang module. The
+@@ -66,13 +66,13 @@ let package = Package(
+   platforms: [
+     .iOS("16.4"),
+     .tvOS("16.4"),
+-    .macOS("13.4"),
++    .macOS("13.4")
+   ],
+   products: [
+     .library(
+       name: "ExpoModulesJSI",
+       type: .dynamic,
+-      targets: ["ExpoModulesJSI"],
++      targets: ["ExpoModulesJSI"]
+     )
+   ],
+   dependencies: [],
+@@ -105,19 +105,19 @@ let package = Package(
+ 
+           // API Notes
+           "-Xcc", "-iapinotes-modules",
+-          "-Xcc", apiNotesPath,
++          "-Xcc", apiNotesPath
+         ]),
+ 
+-        .unsafeFlags(swiftIncludeFlags),
++        .unsafeFlags(swiftIncludeFlags)
+       ],
+       linkerSettings: [
+         // React, ReactCommon, hermes, and JSI symbols are provided by the host
+         // app at final link time. Defer their resolution so the xcframework
+         // builds without those static libs being available here.
+         .unsafeFlags([
+-          "-Xlinker", "-undefined", "-Xlinker", "dynamic_lookup",
++          "-Xlinker", "-undefined", "-Xlinker", "dynamic_lookup"
+         ])
+-      ],
++      ]
+     ),
+ 
+     // C++ target (internal)
+@@ -130,15 +130,15 @@ let package = Package(
+         // code include them by basename (e.g. `#include "NativeState.h"`), which also
+         // matches how external consumers import them via `<ExpoModulesJSI/NativeState.h>`.
+         .headerSearchPath("include/Public"),
+-        .unsafeFlags(cxxIncludeFlags),
+-      ],
++        .unsafeFlags(cxxIncludeFlags)
++      ]
+     ),
+ 
+     // Tests
+     .testTarget(
+       name: "Tests",
+-      dependencies: testFrameworks.dependencies,
+-    ),
++      dependencies: testFrameworks.dependencies
++    )
+   ] + testFrameworks.binaryTargets,
+   swiftLanguageModes: [.v6],
+   cxxLanguageStandard: .cxx20
 diff --git a/apple/Sources/ExpoModulesJSI/Contexts/HostFunctionContext.swift b/apple/Sources/ExpoModulesJSI/Contexts/HostFunctionContext.swift
 index 4e39ce1bab9461d6c33a421eb5822446723b22fd..8d832347bbf7bdca9859c0215bdd7e230a68e8eb 100644
 --- a/apple/Sources/ExpoModulesJSI/Contexts/HostFunctionContext.swift

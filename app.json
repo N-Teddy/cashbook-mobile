@@ -51,7 +51,10 @@
       "url": "https://u.expo.dev/cdcb01a9-ff64-4dfc-b33b-9f4cef8dea57",
       "enabled": true,
       "checkAutomatically": "ON_LOAD",
-      "fallbackToCacheTimeout": 0
+      "fallbackToCacheTimeout": 5000,
+      "requestHeaders": {
+        "expo-channel-name": "production"
+      }
     },
     "experiments": {
       "typedRoutes": true,

@@ -27,6 +27,7 @@ import { appAlert } from '@/providers/alert-provider';
 import { useApiConfig } from '@/providers/api-config-provider';
 import { useAuth } from '@/providers/auth-provider';
 import { useDrawer } from '@/providers/drawer-provider';
+import { checkForAppUpdate, reloadApp } from '@/utils/updates';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const DRAWER_WIDTH = Math.min(SCREEN_WIDTH * 0.82, 380);
@@ -145,6 +146,36 @@ export function AppDrawer() {
         },
       ],
     });
+  };
+
+  const handleCheckUpdate = async () => {
+    appAlert({
+      title: 'Checking for Updates',
+      message: 'Contacting update server...',
+      type: 'info',
+    });
+    const result = await checkForAppUpdate(true);
+    if (result.status === 'available') {
+      appAlert({
+        title: 'Update Downloaded',
+        message: 'A new version is ready. Restart now to apply?',
+        type: 'success',
+        buttons: [
+          { text: 'Later', style: 'cancel' },
+          {
+            text: 'Restart',
+            style: 'default',
+            onPress: () => reloadApp(),
+          },
+        ],
+      });
+    } else {
+      appAlert({
+        title: result.status === 'error' ? 'Update Check' : 'App Status',
+        message: result.message,
+        type: result.status === 'error' ? 'error' : 'info',
+      });
+    }
   };
 
   if (!isOpen) {
@@ -315,9 +346,14 @@ export function AppDrawer() {
                 </ScrollView>
 
                 {/* App Version Footer */}
-                <View style={styles.versionFooter}>
+                <TouchableOpacity
+                  style={styles.versionFooter}
+                  onPress={handleCheckUpdate}
+                  activeOpacity={0.7}
+                >
                   <Text style={styles.versionText}>Version {appVersion}</Text>
-                </View>
+                  <Text style={styles.checkUpdateText}>Tap to check updates</Text>
+                </TouchableOpacity>
               </View>
             ) : (
               <View style={styles.contentWrapper}>
@@ -509,5 +545,12 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: Palette.textSecondary,
     letterSpacing: 0.3,
+  },
+  checkUpdateText: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: Palette.forestGreen,
+    marginTop: 2,
+    letterSpacing: 0.2,
   },
 });

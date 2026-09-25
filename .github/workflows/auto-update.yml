@@ -66,6 +66,8 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Publish EAS Update
+        env:
+          CI: 1
         run: |
           CHANNEL="${{ inputs.channel }}"
           CHANNEL="${CHANNEL:-production}"
@@ -76,5 +78,7 @@ jobs:
           if [ -z "$UPDATE_MSG" ]; then
             UPDATE_MSG="Auto-update via GitHub Actions"
           fi
+          echo "Ensuring channel exists..."
+          eas channel:create "$CHANNEL" || true
           echo "Publishing OTA update to channel: $CHANNEL"
-          eas update --branch "$CHANNEL" --message "$UPDATE_MSG" --non-interactive
+          eas update --channel "$CHANNEL" --message "$UPDATE_MSG"

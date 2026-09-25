@@ -77,7 +77,7 @@ jobs:
           if [ -n "$JSI_SCRIPT" ] && [ -f "$JSI_SCRIPT" ]; then
             echo "Prebuilding ExpoModulesJSI using $JSI_SCRIPT..."
             chmod +x "$JSI_SCRIPT"
-            PODS_ROOT="$(pwd)/ios/Pods" bash "$JSI_SCRIPT" || echo "Prebuild completed with warnings, proceeding..."
+            PODS_ROOT="$(pwd)/ios/Pods" bash "$JSI_SCRIPT" --clean
           fi
 
       - name: Build iOS for Simulator
