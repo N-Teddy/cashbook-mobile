@@ -67,7 +67,14 @@ jobs:
 
       - name: Publish EAS Update
         run: |
-          CHANNEL="${{ inputs.channel || 'production' }}"
-          UPDATE_MSG="${{ inputs.message || github.event.head_commit.message || 'Auto-update via GitHub Actions' }}"
+          CHANNEL="${{ inputs.channel }}"
+          CHANNEL="${CHANNEL:-production}"
+          UPDATE_MSG="${{ inputs.message }}"
+          if [ -z "$UPDATE_MSG" ]; then
+            UPDATE_MSG="${{ github.event.head_commit.message }}"
+          fi
+          if [ -z "$UPDATE_MSG" ]; then
+            UPDATE_MSG="Auto-update via GitHub Actions"
+          fi
           echo "Publishing OTA update to channel: $CHANNEL"
           eas update --branch "$CHANNEL" --message "$UPDATE_MSG" --non-interactive
