@@ -2,7 +2,7 @@
   "expo": {
     "name": "Cashbook",
     "slug": "cashbook",
-    "version": "0.0.0",
+    "version": "0.0.1",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "cashbook",
@@ -46,9 +46,7 @@
       ],
       "./plugins/with-ndk-enforcement"
     ],
-    "runtimeVersion": {
-      "policy": "appVersion"
-    },
+    "runtimeVersion": "0.0.0",
     "updates": {
       "url": "https://u.expo.dev/cdcb01a9-ff64-4dfc-b33b-9f4cef8dea57",
       "enabled": true,

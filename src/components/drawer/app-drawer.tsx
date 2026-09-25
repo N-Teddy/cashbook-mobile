@@ -24,6 +24,7 @@ import { Palette, Spacing } from '@/constants/theme';
 import { useProfiles } from '@/features/profiles/hooks/use-profiles';
 import type { Profile } from '@/features/profiles/types/profiles.types';
 import { appAlert } from '@/providers/alert-provider';
+import { useApiConfig } from '@/providers/api-config-provider';
 import { useAuth } from '@/providers/auth-provider';
 import { useDrawer } from '@/providers/drawer-provider';
 
@@ -34,6 +35,7 @@ export function AppDrawer() {
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const appVersion = Constants.expoConfig?.version ?? '0.0.0';
+  const { apiUrl, isCustomUrl, openConfigModal } = useApiConfig();
   const { user, activeProfileId, switchProfile, signOut } = useAuth();
   const {
     isOpen,
@@ -268,6 +270,28 @@ export function AppDrawer() {
                       <View style={styles.prefTextWrap}>
                         <Text style={styles.prefTitle}>Security & Privacy</Text>
                         <Text style={styles.prefSubtitle}>PIN, Biometrics & Lockout</Text>
+                      </View>
+                      <Ionicons name="chevron-forward" size={16} color={Palette.textSecondary} />
+                    </TouchableOpacity>
+
+                    <View style={styles.divider} />
+
+                    <TouchableOpacity
+                      style={styles.prefRow}
+                      onPress={() => {
+                        closeDrawer();
+                        openConfigModal();
+                      }}
+                      activeOpacity={0.7}
+                    >
+                      <View style={[styles.prefIcon, { backgroundColor: Palette.warmCream }]}>
+                        <Ionicons name="server-outline" size={17} color={Palette.forestGreen} />
+                      </View>
+                      <View style={styles.prefTextWrap}>
+                        <Text style={styles.prefTitle}>Backend Server</Text>
+                        <Text style={styles.prefSubtitle} numberOfLines={1} ellipsizeMode="middle">
+                          {isCustomUrl ? apiUrl : 'Default (Localhost)'}
+                        </Text>
                       </View>
                       <Ionicons name="chevron-forward" size={16} color={Palette.textSecondary} />
                     </TouchableOpacity>

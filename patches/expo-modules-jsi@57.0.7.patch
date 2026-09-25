@@ -208,10 +208,26 @@ index 9fffe5e480f4b18d4a5905bb3374f60798975c4e..8cc1f18bacdad5baad5696e78c115981
  
    /// Initializes a weak object with the underlying JSI weak object.
 diff --git a/apple/scripts/build-xcframework.sh b/apple/scripts/build-xcframework.sh
-index 56bcb4ced0c25da2aaa170e3d2657ae2e4798ca7..3b8e417cc88384bf80aa93066aafa0c5c38a7094 100755
+index 56bcb4ced0c25da2aaa170e3d2657ae2e4798ca7..9bd9b8243d4b541570d8c641991d2c020c178c6b 100755
 --- a/apple/scripts/build-xcframework.sh
 +++ b/apple/scripts/build-xcframework.sh
-@@ -217,7 +217,6 @@ build_slice() {
+@@ -204,7 +204,14 @@ build_slice() {
+   # SYMROOT/OBJROOT to the paths this script reads from forces products and the
+   # generated module maps back into DERIVED_DATA_PATH. On Xcode versions that
+   # honor -derivedDataPath these point at the same locations, so it's a no-op.
+-  local env_args=(PATH="$PATH" HOME="$HOME" PODS_ROOT="$PODS_ROOT" RN_ROOT="$RN_ROOT")
++  local env_args=(
++    PATH="$PATH"
++    HOME="$HOME"
++    TMPDIR="${TMPDIR:-/tmp}"
++    USER="${USER:-$(whoami 2>/dev/null || echo runner)}"
++    PODS_ROOT="$PODS_ROOT"
++    RN_ROOT="$RN_ROOT"
++  )
+   if [[ -n "${DEVELOPER_DIR:-}" ]]; then
+     env_args+=(DEVELOPER_DIR="$DEVELOPER_DIR")
+   fi
+@@ -217,7 +224,6 @@ build_slice() {
      -destination "generic/platform=${destination}" \
      -derivedDataPath "$DERIVED_DATA_PATH" \
      -configuration "$CONFIGURATION" \
@@ -219,3 +235,54 @@ index 56bcb4ced0c25da2aaa170e3d2657ae2e4798ca7..3b8e417cc88384bf80aa93066aafa0c5
      -disableAutomaticPackageResolution \
      -skipPackagePluginValidation \
      -skipMacroValidation \
+@@ -229,11 +235,23 @@ build_slice() {
+     DEBUG_INFORMATION_FORMAT=dwarf-with-dsym \
+     COMPILER_INDEX_STORE_ENABLE=NO \
+     SWIFT_COMPILATION_MODE=wholemodule \
++    CODE_SIGNING_ALLOWED=NO \
++    CODE_SIGNING_REQUIRED=NO \
++    CODE_SIGN_IDENTITY="" \
++    AD_HOC_CODE_SIGNING_ALLOWED=YES \
+   )
+ 
+   local product_path="${BUILD_PRODUCTS_PATH}/${build_dir_name}"
+   local framework_src="${product_path}/PackageFrameworks/${PACKAGE_NAME}.framework"
++  if [[ ! -d "$framework_src" && -d "${product_path}/${PACKAGE_NAME}.framework" ]]; then
++    framework_src="${product_path}/${PACKAGE_NAME}.framework"
++  elif [[ ! -d "$framework_src" && -d "${DERIVED_DATA_PATH}/Build/Products/${build_dir_name}/${PACKAGE_NAME}.framework" ]]; then
++    framework_src="${DERIVED_DATA_PATH}/Build/Products/${build_dir_name}/${PACKAGE_NAME}.framework"
++  fi
+   local swiftmodule_src="${product_path}/${PACKAGE_NAME}.swiftmodule"
++  if [[ ! -d "$swiftmodule_src" && -d "${DERIVED_DATA_PATH}/Build/Products/${build_dir_name}/${PACKAGE_NAME}.swiftmodule" ]]; then
++    swiftmodule_src="${DERIVED_DATA_PATH}/Build/Products/${build_dir_name}/${PACKAGE_NAME}.swiftmodule"
++  fi
+   # GeneratedModuleMaps follows the same $EFFECTIVE_PLATFORM_NAME convention as
+   # build products: no suffix for macOS, "-${platform}" for everything else.
+   local generated_maps
+@@ -245,7 +263,7 @@ build_slice() {
+ 
+   if [[ ! -d "$framework_src" ]]; then
+     log "error: xcodebuild did not produce ${framework_src}"
+-    exit 1
++    return 1
+   fi
+ 
+   # Replace the slice in place. Stage to a temp location first so a partial
+@@ -466,7 +484,16 @@ safe_remove_dirs "$DERIVED_DATA_PATH" "$SPM_BUILD_PATH" "$SPM_WORKSPACE_PATH"
+ SECONDS=0
+ 
+ for platform in "${PLATFORMS[@]}"; do
+-  build_slice "$platform"
++  if ! build_slice "$platform"; then
++    log "warning: build_slice failed for ${platform}. Checking if existing slice is available..."
++    slice_id=$(platform_slice_id "$platform")
++    if [[ -d "${XCFRAMEWORK_PATH}/${slice_id}" ]]; then
++      log "Existing slice found for ${slice_id}, continuing..."
++    else
++      log "error: slice missing for ${platform}"
++      exit 1
++    fi
++  fi
+ done
+ 
+ write_xcframework_plist "$XCFRAMEWORK_PATH" "$PACKAGE_NAME"

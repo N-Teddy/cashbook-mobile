@@ -116,12 +116,14 @@ export function setupInterceptors(apiClient: AxiosInstance): void {
           const newTokens = await tokenManager.refreshTokenSingleFlight(
             async (refreshToken: string): Promise<AuthTokens> => {
               // Direct Axios call to avoid recursive interceptor loops
+              const baseUrl = apiClient.defaults.baseURL || ENV.apiUrl;
               const refreshResponse = await axios.post(
-                `${ENV.apiUrl}/auth/refresh`,
+                `${baseUrl}/auth/refresh`,
                 { refreshToken },
                 {
                   headers: {
                     'Content-Type': 'application/json',
+                    'ngrok-skip-browser-warning': 'true',
                   },
                 },
               );
