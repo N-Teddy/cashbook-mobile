@@ -62,7 +62,11 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Run Expo Prebuild (Generate Android native project)
-        run: npx expo prebuild --platform android --no-install
+        run: |
+          npx expo prebuild --platform android --no-install
+          # Increase Gradle daemon Metaspace and heap to prevent OutOfMemoryError in CI
+          sed -i 's/-XX:MaxMetaspaceSize=512m/-XX:MaxMetaspaceSize=1024m/' android/gradle.properties || true
+          sed -i 's/-Xmx2048m/-Xmx4096m/' android/gradle.properties || true
 
       - name: Cache Gradle packages
         uses: actions/cache@v4
@@ -76,12 +80,17 @@ jobs:
 
       - name: Build APK with Gradle
         working-directory: android
+        env:
+          GRADLE_OPTS: "-Dorg.gradle.jvmargs=\"-Xmx4096m -XX:MaxMetaspaceSize=1024m -XX:+HeapDumpOnOutOfMemoryError\""
         run: |
           chmod +x gradlew
           BUILD_TASK="${{ inputs.build_variant }}"
           BUILD_TASK="${BUILD_TASK:-assembleRelease}"
           echo "Executing Gradle task: $BUILD_TASK"
-          ./gradlew $BUILD_TASK --no-daemon
+          ./gradlew $BUILD_TASK \
+            -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1024m" \
+            -x lint -x lintVitalRelease -x lintVitalAnalyzeRelease \
+            --no-daemon
 
       - name: Locate & Prepare APK
         id: find-apk

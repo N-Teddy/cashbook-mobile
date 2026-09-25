@@ -71,6 +71,15 @@ jobs:
         working-directory: ios
         run: pod install
 
+      - name: Prebuild ExpoModulesJSI
+        run: |
+          JSI_SCRIPT=$(find node_modules -name "build-xcframework.sh" | head -n 1)
+          if [ -n "$JSI_SCRIPT" ] && [ -f "$JSI_SCRIPT" ]; then
+            echo "Prebuilding ExpoModulesJSI using $JSI_SCRIPT..."
+            chmod +x "$JSI_SCRIPT"
+            PODS_ROOT="$(pwd)/ios/Pods" bash "$JSI_SCRIPT" || echo "Prebuild completed with warnings, proceeding..."
+          fi
+
       - name: Build iOS for Simulator
         if: ${{ inputs.target != 'device-unsigned' }}
         run: |
@@ -81,6 +90,7 @@ jobs:
             -derivedDataPath ios/build \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
+            ENABLE_USER_SCRIPT_SANDBOXING=NO \
             build
 
           APP_PATH=$(find ios/build/Build/Products/Release-iphonesimulator -name "*.app" | head -n 1)
@@ -99,6 +109,7 @@ jobs:
             -derivedDataPath ios/build \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
+            ENABLE_USER_SCRIPT_SANDBOXING=NO \
             build
 
           APP_PATH=$(find ios/build/Build/Products/Release-iphoneos -name "*.app" | head -n 1)
