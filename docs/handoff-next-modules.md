@@ -13,6 +13,10 @@ The owner's instruction, verbatim:
 > the ones from the cashbook design, you can add some improuvement to the
 > design if needed
 
+and, added afterwards:
+
+> when it is done, it should refactor the code and structure it properly
+
 So:
 
 1. Build every remaining module of the mobile app, **one module at a time**,
@@ -21,6 +25,8 @@ So:
    app** (the old ones too) against `design/`, and fix what differs.
 3. Small improvements to the design are allowed where they clearly help.
    Do not restyle: the design's look is the look.
+4. Last, **refactor and structure the code properly** (see "The final step:
+   refactor"), without changing what any screen looks like or does.
 
 Nothing can be tested on a phone here. The owner tests on the phone tomorrow,
 so everything stays on the `next-modules` branch (never push to `staging`),
@@ -78,6 +84,7 @@ them with `design/people.js` / `design/people.css` to see the level.
 | 8 | Templates | `templates.js/.css` | `templates` | Tools grid, Home quick access |
 | 9 | Reports and review | `review.js` and whatever `home.js` links to | `reports` | Tools grid |
 | 10 | Design review pass | all of `design/` | – | every screen: onboarding, auth, profiles, home, menu, accounts, people, and 1–9 |
+| 11 | Refactor and structure | – | both repos | the whole `src/` of the app, and the API code touched on this branch |
 
 Find every remaining placeholder with `grep -rn "soon" src`. When the last
 module is done nothing should open `/soon` any more, unless the design itself
@@ -219,7 +226,16 @@ pnpm -s test <name>                # Jest
 - Commit and push to `next-modules` on the API repo, one commit per change,
   before the mobile commit that depends on it.
 
-## The last step: design review pass
+## Resuming
+
+Another session may have started this work. Before anything else, read the
+"Progress" list at the top of `docs/untested.md` (create the file with that
+list if it does not exist: one line per module of the table above, marked
+`todo`, `in progress` or `done` with the commit hash) and `git log`. Continue
+with the first module not marked done. Keep the list current in every commit,
+and push after every module so the next session can take over.
+
+## Step 10: design review pass
 
 After module 9, go through `design/*.js` screen id by screen id and open the
 matching mobile screen's code next to the design's markup and CSS. For each:
@@ -232,11 +248,56 @@ Write the result as a table in `docs/untested.md`: screen id, mobile file,
 "matches" or what was changed, and any deliberate improvement with its reason.
 Commit that pass on its own.
 
+## The final step: refactor
+
+Only after step 10 is committed and pushed. The goal is code that the owner
+can read and extend: same behaviour, same pixels, better structure.
+
+Look for, across the whole app (not only this branch's modules):
+
+- **Shared components living in a module.** Several kits grew inside the
+  first module that needed them (`features/accounts/ui.tsx`,
+  `features/people/ui.tsx`, `features/home/ui.tsx`) and are imported by other
+  modules. Move what is used by two or more modules to a shared place
+  (`src/components/ui/` for base components, a `src/features/shared/` or
+  similar for app-level pieces such as money cards, option rows, confirm
+  trays, amount cards, chips, entry lists), and leave module folders with
+  only what is theirs. Merge near-duplicates into one component (for example
+  the sheet option rows, the label/value lines, the confirm sheets).
+- **Shared logic in the wrong place**: date ranges, recent days, account
+  pickers, list-loading hooks that repeat the same `useFocusEffect` + load +
+  failed pattern, sign and label reading of transactions.
+- **Screens that are too long**: split a screen file when it holds several
+  steps or sheets that can be named (form, review, receipt, picker), keeping
+  the state in the route file.
+- **Consistent module shape**: each `features/<module>/` has the same layout
+  (data and hooks, UI, tests), each route folder the same naming, each i18n
+  block the same ordering in `en.ts` and `fr.ts`.
+- **Dead code**: unused exports, components, icons, strings (keys used
+  nowhere), the `/soon` placeholder if nothing opens it, stale comments.
+- **Types**: one definition per API shape in `src/api/index.ts`, no `as never`
+  or `any` where the generated types can express the body.
+- In the API: only tidy what this branch added or changed.
+
+How:
+
+- No behaviour or visual change. If you find a bug while refactoring, fix it
+  in a separate commit and list it in `docs/untested.md`.
+- Small steps: one kind of move per commit (for example "move shared sheet
+  components", "split record screen"), with the three checks clean on every
+  commit, and the unit tests updated to the new paths.
+- Do not rename routes (their paths are used across the app and by the
+  owner's test notes) and do not change i18n key names that are still used.
+- Update `docs/architecture.md` to describe the final structure (folders,
+  where shared pieces live, how a module is laid out), and add the list of
+  moves to `docs/untested.md` so the owner knows what to re-check.
+
 ## Do not
 
 - Push to `staging` or `main`, force-push, or rewrite history.
 - Touch `android/`, `eas.json`, signing, CI, or anything holding secrets.
 - Add real personal data, credentials or tokens to the repo.
-- Stop after one module to ask what is next: the order above is the plan.
+- Stop after one module or step to ask what is next: the order above is the
+  plan, through step 11.
   If something blocks a module (API unreachable, design ambiguous), write the
   blocker in `docs/untested.md`, make the most reasonable choice, and go on.
