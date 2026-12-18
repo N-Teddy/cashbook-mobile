@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
+import { api } from '@/api';
 import { AccountArt, FundArt, SceneArt } from '@/art';
 import { Icon } from '@/components/icon';
 import { ICON_PATHS, type IconName } from '@/components/icon-paths';
@@ -24,6 +25,7 @@ import {
   Toggle,
   TopBar,
 } from '@/components/ui';
+import { showToast, useSubmit } from '@/feedback';
 import { useTheme } from '@/theme';
 
 // Development-only gallery of the base components (open /kit). Not linked from the app.
@@ -42,6 +44,7 @@ export default function Kit() {
   const [sheet, setSheet] = useState(false);
   const [picker, setPicker] = useState(false);
   const [country, setCountry] = useState('CM');
+  const { submit, busy, fieldError } = useSubmit();
   return (
     <Screen footer={<Button label="Primary action" icon="check" />}>
       <TopBar
@@ -77,6 +80,7 @@ export default function Kit() {
         placeholder="you@example.com"
         icon="mail"
         hint="We send a code to this address."
+        error={fieldError('email')}
       />
       <TextField label="Password" password error="Use at least 8 characters." />
       <View style={{ marginTop: 16 }}>
@@ -113,6 +117,20 @@ export default function Kit() {
         action={<Button kind="secondary" label="Add a person" icon="addFriend" />}
       />
       <View style={{ gap: 14, marginTop: 14 }}>
+        <Button
+          label="Send an invalid login"
+          loading={busy}
+          onPress={() =>
+            submit(() =>
+              api.post('/auth/login', { body: { email: 'bad', password: '' }, auth: false }),
+            )
+          }
+        />
+        <Button
+          kind="secondary"
+          label="Show a toast"
+          onPress={() => showToast('Account created')}
+        />
         <Button kind="secondary" label="Open sheet" onPress={() => setSheet(true)} />
         <Button kind="outline" label={`Country: ${country}`} onPress={() => setPicker(true)} />
         <Button kind="link" label="A link action" />

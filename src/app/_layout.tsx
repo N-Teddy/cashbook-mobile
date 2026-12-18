@@ -2,6 +2,7 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
+import { ToastHost } from '@/feedback';
 import { I18nProvider } from '@/i18n';
 import { useSession } from '@/session';
 import { ThemeProvider, useTheme } from '@/theme';
@@ -49,6 +50,7 @@ export default function RootLayout() {
     <I18nProvider>
       <ThemeProvider>
         <RootStack />
+        <ToastHost />
       </ThemeProvider>
     </I18nProvider>
   );

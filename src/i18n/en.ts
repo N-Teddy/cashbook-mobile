@@ -17,6 +17,7 @@ export const en = {
   errors: {
     network: 'No connection. Check your internet and try again.',
     unknown: 'Something went wrong. Try again.',
+    field: 'Check this field.',
   },
   settings: {
     language: 'Language',

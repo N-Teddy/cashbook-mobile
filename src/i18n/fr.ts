@@ -18,6 +18,7 @@ export const fr: Dictionary = {
   errors: {
     network: 'Pas de connexion. Vérifiez votre accès à internet et réessayez.',
     unknown: 'Une erreur est survenue. Réessayez.',
+    field: 'Vérifiez ce champ.',
   },
   settings: {
     language: 'Langue',
