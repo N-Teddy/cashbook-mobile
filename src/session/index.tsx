@@ -6,8 +6,12 @@ import { ApiError, request, setSessionHooks } from '@/api/client';
 export type Session = {
   accessToken: string | null;
   refreshToken: string | null;
+  /** Signed-in email, shown on the profile picker and PIN reset. */
+  email: string | null;
   /** Active profile, sent as X-Profile-Id. */
   profileId: string | null;
+  /** The active profile has no account yet: setup step 3 ("Add your first account") is still to do. */
+  needsAccount: boolean;
   /** The active profile has its PIN lock enabled. */
   profileLocked: boolean;
   /** From verify-pin, sent as X-Profile-Unlock. Memory only: a locked profile asks for its PIN on every app start. */
@@ -18,7 +22,7 @@ export type Session = {
   ended: boolean;
 };
 
-export type SessionStatus = 'signedOut' | 'needsProfile' | 'locked' | 'ready';
+export type SessionStatus = 'signedOut' | 'setup' | 'locked' | 'ready';
 
 export type Tokens = { accessToken: string; refreshToken: string };
 
@@ -26,7 +30,9 @@ const KEY = 'cashbook_session';
 const EMPTY: Session = {
   accessToken: null,
   refreshToken: null,
+  email: null,
   profileId: null,
+  needsAccount: false,
   profileLocked: false,
   unlockToken: null,
   locked: false,
@@ -35,8 +41,9 @@ const EMPTY: Session = {
 
 export function statusOf(s: Session): SessionStatus {
   if (!s.refreshToken) return 'signedOut';
-  if (!s.profileId) return 'needsProfile';
-  return s.locked ? 'locked' : 'ready';
+  if (!s.profileId) return 'setup';
+  if (s.locked) return 'locked';
+  return s.needsAccount ? 'setup' : 'ready';
 }
 
 function load(): Session {
@@ -59,12 +66,19 @@ export function getSession(): Session {
 
 function setSession(patch: Partial<Session>) {
   state = { ...state, ...patch };
-  const { accessToken, refreshToken, profileId, profileLocked } = state;
+  const { accessToken, refreshToken, email, profileId, needsAccount, profileLocked } = state;
   try {
     if (refreshToken)
       SecureStore.setItem(
         KEY,
-        JSON.stringify({ accessToken, refreshToken, profileId, profileLocked }),
+        JSON.stringify({
+          accessToken,
+          refreshToken,
+          email,
+          profileId,
+          needsAccount,
+          profileLocked,
+        }),
       );
     else SecureStore.deleteItemAsync(KEY);
   } catch {
@@ -74,13 +88,40 @@ function setSession(patch: Partial<Session>) {
 }
 
 /** After login, register, Google or email verification. */
-export function signIn(tokens: Tokens) {
-  setSession({ ...EMPTY, ...tokens });
+export function signIn(tokens: Tokens, email: string) {
+  setSession({ ...EMPTY, ...tokens, email });
 }
 
-/** After creating or picking a profile. A PIN-protected one starts locked. */
-export function selectProfile(profileId: string, lockEnabled: boolean) {
-  setSession({ profileId, profileLocked: lockEnabled, unlockToken: null, locked: lockEnabled });
+/** After creating or picking a profile. A PIN-protected one starts locked, unless already unlocked. */
+export function selectProfile(
+  profileId: string,
+  lockEnabled: boolean,
+  needsAccount = false,
+  unlockToken: string | null = null,
+) {
+  setSession({
+    profileId,
+    profileLocked: lockEnabled,
+    needsAccount,
+    unlockToken,
+    locked: lockEnabled && !unlockToken,
+  });
+}
+
+/** Back to the profile picker ("Switch profile", "Choose another profile"). */
+export function clearProfile() {
+  setSession({
+    profileId: null,
+    profileLocked: false,
+    needsAccount: false,
+    unlockToken: null,
+    locked: false,
+  });
+}
+
+/** Setup finished: the profile has its first account. */
+export function setNeedsAccount(needsAccount: boolean) {
+  setSession({ needsAccount });
 }
 
 /** The "Sign in again" screen was shown. */
@@ -89,8 +130,8 @@ export function acknowledgeEnded() {
 }
 
 /** After POST /profiles/:id/verify-pin succeeds. */
-export function unlock(unlockToken: string) {
-  setSession({ unlockToken, locked: false });
+export function unlock(unlockToken: string, needsAccount = state.needsAccount) {
+  setSession({ unlockToken, locked: false, needsAccount });
 }
 
 /** Forget the session locally; `remote` also revokes the refresh token on the API (best effort). */

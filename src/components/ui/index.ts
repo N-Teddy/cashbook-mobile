@@ -2,7 +2,7 @@ export { AmountInput } from './amount';
 export { Badge } from './badge';
 export { BackButton, Button } from './button';
 export { CodeInput } from './code';
-export { SearchField, TextField } from './field';
+export { SearchField, SelectField, TextField } from './field';
 export { EmptyState, Notice } from './notice';
 export { PinDots, PinPad } from './pin';
 export { Dots, PromptLink } from './prompt';

@@ -19,14 +19,22 @@ export const CODE_ERRORS = [
 /** Store the session from an auth response; the route guard then leaves the auth screens. */
 export function finishSignIn(data: AuthResponse): boolean {
   if (!data.tokens) return false;
-  signIn(data.tokens);
+  signIn(data.tokens, data.user.email);
   return true;
 }
 
 /** A translated sentence with the email in bold (the design's <b>alex@example.com</b>). */
-export function WithEmail({ k, email }: { k: TKey; email: string }) {
+export function WithEmail({
+  k,
+  email,
+  vars,
+}: {
+  k: TKey;
+  email: string;
+  vars?: Record<string, string>;
+}) {
   const { t } = useI18n();
-  const [before, after] = t(k, { email: '\u0000' }).split('\u0000');
+  const [before, after] = t(k, { ...vars, email: '\u0000' }).split('\u0000');
   return (
     <Fragment>
       {before}

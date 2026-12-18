@@ -23,11 +23,11 @@ function RootStack() {
       <Stack.Protected guard={status === 'signedOut'}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
-      <Stack.Protected guard={status === 'needsProfile'}>
+      <Stack.Protected guard={status === 'setup'}>
         <Stack.Screen name="(setup)" />
       </Stack.Protected>
       <Stack.Protected guard={status === 'locked'}>
-        <Stack.Screen name="unlock" />
+        <Stack.Screen name="(locked)" />
       </Stack.Protected>
       <Stack.Protected guard={__DEV__}>
         <Stack.Screen name="kit" />

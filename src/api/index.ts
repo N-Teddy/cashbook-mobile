@@ -18,6 +18,17 @@ export interface ApiResponses {
   'post /auth/forgot-password': null;
   'post /auth/verify-reset-code': { resetToken: string };
   'post /auth/reset-password': null;
+  'get /profiles': Profile[];
+  'post /profiles': Profile;
+  'patch /profiles/{id}': Profile;
+  'post /profiles/{id}/avatar': Profile;
+  'post /profiles/{id}/verify-pin': { valid: boolean; unlockToken?: string };
+  'post /profiles/{id}/forgot-pin': null;
+  'post /profiles/{id}/reset-pin': null;
+  'get /reference/countries': Country[];
+  'get /reference/currencies': Currency[];
+  'get /accounts': Account[];
+  'post /accounts': Account;
 }
 
 /** api/src/modules/auth/auth-response.util.ts. `tokens` is missing when `requiresOtp` (a code was emailed). */
@@ -33,6 +44,50 @@ export type AuthResponse = {
   hasProfiles: boolean;
   defaultProfileId?: string;
   requiresOtp?: boolean;
+};
+
+/** database/entities/profile.entity.ts (pin fields are never sent). */
+export type Profile = {
+  id: string;
+  name: string;
+  avatarUrl: string | null;
+  country: string;
+  currency: string;
+  isDefault: boolean;
+  isLockEnabled: boolean;
+  isBiometricEnabled: boolean;
+};
+
+/** modules/reference: countries.data.ts */
+export type Country = {
+  code: string;
+  name: string;
+  defaultCurrency: string;
+  allowedCurrencies: string[];
+  callingCode: string;
+  flagEmoji: string;
+};
+
+/** modules/reference: currencies.data.ts */
+export type Currency = { code: string; name: string; symbol: string; decimals: number };
+
+export type AccountType =
+  | 'wallet'
+  | 'momo'
+  | 'bank'
+  | 'cash'
+  | 'savings'
+  | 'credit_card'
+  | 'investment';
+
+/** database/entities/account.entity.ts (amounts are decimals, sent as strings). */
+export type Account = {
+  id: string;
+  name: string;
+  type: AccountType;
+  currency: string;
+  balance: string | number;
+  isDefault: boolean;
 };
 
 type Method = 'get' | 'post' | 'patch' | 'put' | 'delete';
@@ -65,6 +120,7 @@ export type CallOptions<O> = {
   body?: BodyOf<O> | FormData;
   auth?: boolean;
   signal?: AbortSignal;
+  headers?: Record<string, string>;
 } & ([PathParams<O>] extends [never] ? { params?: undefined } : { params: PathParams<O> });
 
 /** Options are required only when the path has {placeholders}. */
@@ -85,12 +141,13 @@ function caller<M extends Method>(method: M) {
     path: P,
     ...[options]: Args<Op<M, P>>
   ): Promise<ApiResult<ResponseOf<M, P>>> => {
-    const { params, query, body, auth, signal } = (options ?? {}) as CallOptions<unknown> & {
+    const { params, query, body, auth, signal, headers } = (options ??
+      {}) as CallOptions<unknown> & {
       params?: Record<string, unknown>;
       query?: Record<string, string | number | boolean | null | undefined | (string | number)[]>;
     };
     const verb = method.toUpperCase() as Uppercase<M>;
-    return request(fillPath(path, params), { method: verb, query, body, auth, signal });
+    return request(fillPath(path, params), { method: verb, query, body, auth, signal, headers });
   };
 }
 

@@ -42,14 +42,21 @@ describe('session', () => {
   });
 
   it('maps each state to one route group', () => {
-    signIn({ accessToken: 'A', refreshToken: 'R' });
-    expect(statusOf(getSession())).toBe('needsProfile');
+    signIn({ accessToken: 'A', refreshToken: 'R' }, 'a@b.c');
+    expect(statusOf(getSession())).toBe('setup');
+    selectProfile('P', false, true);
+    expect(statusOf(getSession())).toBe('setup');
     selectProfile('P', false);
     expect(statusOf(getSession())).toBe('ready');
+    // A new PIN profile arrives already unlocked: setup continues without the PIN screen.
+    selectProfile('P', true, true, 'U');
+    expect(statusOf(getSession())).toBe('setup');
+    selectProfile('P', true);
+    expect(statusOf(getSession())).toBe('locked');
   });
 
   it('refreshes once for concurrent 401s, then replays each call with the new token', async () => {
-    signIn({ accessToken: 'old', refreshToken: 'R' });
+    signIn({ accessToken: 'old', refreshToken: 'R' }, 'a@b.c');
     selectProfile('P', false);
     const fetchMock = vi.fn(async (url: string, init: RequestInit) => {
       const auth = (init.headers as Record<string, string>).Authorization;
@@ -77,7 +84,7 @@ describe('session', () => {
   });
 
   it('signs out when the refresh token is rejected, but not when offline', async () => {
-    signIn({ accessToken: 'A', refreshToken: 'R' });
+    signIn({ accessToken: 'A', refreshToken: 'R' }, 'a@b.c');
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('offline')));
     await expect(request('/accounts')).rejects.toMatchObject({ code: 'ERR_NETWORK' });
     expect(getSession().refreshToken).toBe('R');
@@ -92,7 +99,7 @@ describe('session', () => {
   });
 
   it('signOut revokes on the API and clears storage', async () => {
-    signIn({ accessToken: 'A', refreshToken: 'R' });
+    signIn({ accessToken: 'A', refreshToken: 'R' }, 'a@b.c');
     const fetchMock = vi.fn(async (_url: string) => ok(null));
     vi.stubGlobal('fetch', fetchMock);
     await signOut();

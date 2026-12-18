@@ -112,3 +112,55 @@ export function SearchField(props: TextInputProps) {
     </View>
   );
 }
+
+/** A field-looking button that opens a picker (design field() with data-go): value, then a suffix or chevron. */
+export function SelectField({
+  label,
+  value,
+  leading,
+  suffix,
+  onPress,
+}: {
+  label: string;
+  value: string;
+  leading?: ReactNode;
+  suffix?: string;
+  onPress?: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View style={{ marginTop: space.fieldGap }}>
+      <AppText variant="label">{label}</AppText>
+      <Pressable
+        accessibilityRole={onPress ? 'button' : undefined}
+        accessibilityLabel={`${label}: ${value}`}
+        disabled={!onPress}
+        onPress={onPress}
+        style={({ pressed }) => ({
+          marginTop: 9,
+          height: 57,
+          borderRadius: radius.field,
+          borderWidth: 1,
+          borderColor: pressed ? colors.pressedBorder : colors.line,
+          backgroundColor: pressed ? colors.pressedBg : colors.paper,
+          paddingHorizontal: 16,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 11,
+        })}
+      >
+        {leading}
+        <AppText variant="body" style={{ flex: 1, color: colors.fieldText }} numberOfLines={1}>
+          {value}
+        </AppText>
+        {suffix ? (
+          <AppText variant="label" tone="muted">
+            {suffix}
+          </AppText>
+        ) : onPress ? (
+          <Icon name="down" color={colors.muted} size={18} />
+        ) : null}
+      </Pressable>
+    </View>
+  );
+}

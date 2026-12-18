@@ -20,6 +20,8 @@ export function OtpScreen<T>({
   resend,
   onVerified,
   onExpired,
+  vars,
+  backLabel = 'auth.changeEmail',
 }: {
   email: string;
   title: TKey;
@@ -30,6 +32,9 @@ export function OtpScreen<T>({
   onVerified: (data: T) => void;
   /** Called instead of showing the inline error when the code expired. */
   onExpired?: () => void;
+  /** Extra values for `lead`, besides the email. */
+  vars?: Record<string, string>;
+  backLabel?: TKey;
 }) {
   const { t } = useI18n();
   const { submit, busy } = useSubmit();
@@ -59,13 +64,13 @@ export function OtpScreen<T>({
             disabled={code.length !== 6}
             onPress={() => check()}
           />
-          <Button kind="link" label={t('auth.changeEmail')} onPress={() => router.back()} />
+          <Button kind="link" label={t(backLabel)} onPress={() => router.back()} />
         </>
       }
     >
       <TopBar back />
       <Badge icon="mail" />
-      <Heading title={t(title)} lead={<WithEmail k={lead} email={email} />} />
+      <Heading title={t(title)} lead={<WithEmail k={lead} email={email} vars={vars} />} />
       <CodeInput
         label={t('auth.code')}
         value={code}

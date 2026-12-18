@@ -58,6 +58,13 @@ export function setSessionHooks(next: SessionHooks) {
   hooks = next;
 }
 
+/** 401 codes that mean the access token itself is bad (JwtAuthGuard), so a refresh can help. */
+const TOKEN_ERRORS = new Set([
+  'ERR_UNAUTHORIZED',
+  'ERR_AUTH_TOKEN_EXPIRED',
+  'ERR_AUTH_SESSION_INVALID',
+]);
+
 type Query = Record<string, string | number | boolean | null | undefined | (string | number)[]>;
 
 export type RequestOptions = {
@@ -68,6 +75,8 @@ export type RequestOptions = {
   /** Send Authorization / X-Profile-* headers (default true). */
   auth?: boolean;
   signal?: AbortSignal;
+  /** Extra headers, e.g. X-Profile-Id for a profile that is not active yet. */
+  headers?: Record<string, string>;
   /** Internal: set on the single retry after a token refresh. */
   retried?: boolean;
 };
@@ -98,7 +107,7 @@ export async function request<T>(
   path: string,
   options: RequestOptions = {},
 ): Promise<ApiResult<T>> {
-  const { method = 'GET', body, query, auth = true, signal, retried } = options;
+  const { method = 'GET', body, query, auth = true, signal, retried, headers: extra } = options;
   const lang = currentLang();
   const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': lang };
   if (auth) {
@@ -107,6 +116,7 @@ export async function request<T>(
     if (c.profileId) headers['X-Profile-Id'] = c.profileId;
     if (c.unlockToken) headers['X-Profile-Unlock'] = c.unlockToken;
   }
+  Object.assign(headers, extra);
   const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
   if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
 
@@ -123,13 +133,20 @@ export async function request<T>(
     throw new ApiError(0, 'ERR_NETWORK', translate(lang, 'errors.network'));
   }
 
-  // Expired access token: refresh once, then replay the same call.
-  if (res.status === 401 && auth && !retried && (await hooks.refresh())) {
+  const json = await res.json().catch(() => null);
+
+  // Expired or rejected access token: refresh once, then replay. Other 401s (wrong PIN, wrong code) are answers.
+  if (
+    res.status === 401 &&
+    auth &&
+    !retried &&
+    TOKEN_ERRORS.has(json?.errorCode) &&
+    (await hooks.refresh())
+  ) {
     return request<T>(path, { ...options, retried: true });
   }
   if (res.status === 423) hooks.onLocked();
 
-  const json = await res.json().catch(() => null);
   if (!json || typeof json !== 'object') {
     throw new ApiError(res.status, 'ERR_UNKNOWN', translate(lang, 'errors.unknown'));
   }
