@@ -1,0 +1,57 @@
+// Generated from cashbook-design/screens.js (24x24 line icons, stroke 1.85). Edit there, then re-copy.
+export const ICON_PATHS = {
+  search: 'M16 16l5 5M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0',
+  camera:
+    'M4 7h3l2-3h6l2 3h3q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+  back: 'M14 5l-7 7 7 7',
+  arrow: 'M4 12h16m-7-7 7 7-7 7',
+  next: 'M10 5l7 7-7 7',
+  down: 'M5 9l7 7 7-7',
+  play: 'M6 4l13 8-13 8Z',
+  expand: 'M14 4h6v6m0-6-7 7m-3 9H4v-6m0 6 7-7',
+  close: 'M6 6l12 12M6 18 18 6',
+  menu: 'M3 6h18M3 12h18M3 18h18',
+  user: 'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a8 6 0 0 1 16 0v2Z',
+  mail: 'M5 4h14q3 0 3 3v10q0 3-3 3H5q-3 0-3-3V7q0-3 3-3ZM3 6l9 7 9-7',
+  lock: 'M6 10h12q2 0 2 2v7q0 2-2 2H6q-2 0-2-2v-7q0-2 2-2ZM7 10V7a5 5 0 0 1 10 0v3M12 14v3',
+  eye: 'M2 12Q12-4 22 12Q12 28 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  check: 'M4 12l5 5L20 6',
+  plus: 'M5 12h14M12 5v14',
+  delete: 'M9 5h11q2 0 2 2v10q0 2-2 2H9l-7-7ZM12 9l6 6m-6 0 6-6',
+  shield: 'M12 2l8 3v6q0 7-8 11-8-4-8-11V5ZM9 12l2 2 4-5',
+  finger:
+    'M4 6Q12-2 20 6M2 14C2 2 22 2 22 14M4 18C6 15 3 9 12 9Q18 9 18 14Q18 18 21 19M7 20C10 16 6 12 12 12C17 12 13 19 18 21M12 15Q12 18 10 22M13 20l1 2',
+  wallet: 'M19 9V6H5a2 2 0 0 0 0 4h15v10H5a2 2 0 0 1-2-2V8M5 6l12-3v3M20 13h-4a2 2 0 0 0 0 4h4',
+  home: 'M3 10l9-8 9 8v11h-6v-7H9v7H3Z',
+  bag: 'M4 7H20q2 0 2 2v10H2V9q0-2 2-2ZM8 7V4h8v3M2 11q10 5 20 0M12 12v3',
+  bank: 'M2 9l10-6 10 6ZM5 12v6m7 0v-6m7 0v6M2 21h20',
+  cash: 'M2 5h20v14H2ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0M5 12h.2M19 12h.2',
+  mobile: 'M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2ZM11 18h2M10 5h4',
+  card: 'M4 5h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2ZM2 10h20M6 15h3',
+  grow: 'M3 17l6-6 4 4 8-10m-7 0h7v7',
+  clock: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',
+  key: 'M13 14a6 6 0 1 0-3-3L3 18v3h4v-3h3ZM16 8h.1',
+  open: 'M6 10h12q2 0 2 2v7q0 2-2 2H6q-2 0-2-2v-7q0-2 2-2ZM7 10V7a5 5 0 0 1 10-1M12 14v3',
+  gear: 'M9 3h6l1 3 3-.3 3 5-2 2 1 3-4 4-3-1-2 3-5-2v-3l-4-1-1-5 3-2V6l4-1ZM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+  list: 'M7 4h13v16H4V4ZM8 9h8M8 13h8M8 17h4',
+  out: 'M10 3H4v18h6M9 12h12l-5-5m5 5-5 5',
+  grid: 'M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z',
+  people:
+    'M16 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM17 8a3 3 0 0 1 0 6M21 20v-1a4 4 0 0 0-3-3',
+  shared: 'M7 17a5 5 0 1 1 0-10h10a5 5 0 1 1 0 10H7ZM7 12h10M12 7v10',
+  ledger: 'M5 3h14v18H5ZM8 7h8M8 11h8M8 15h5',
+  repeatCopy: 'M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3',
+  archive: 'M4 4h16v16H4ZM3 4h18v4H3ZM9 12h6',
+  warn: 'M12 3 2 21h20L12 3ZM12 9v5M12 18h.1',
+  folder: 'M3 6h7l2 2h9v10H3Z',
+  sliders: 'M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4',
+  addFriend:
+    'M15 20v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M8.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM19 8v6M16 11h6',
+  address: 'M4 4h16v16H4ZM8 8h8M8 12h8M8 16h5',
+  hashtag: 'M10 3 8 21M16 3l-2 18M4 9h16M3 15h16',
+  palette:
+    'M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 0-4h-1a2 2 0 0 1 0-4h5a4 4 0 0 0 0-8h-5ZM7 10h.1M10 7h.1M15 7h.1M18 10h.1',
+  bin: 'M5 7h14M10 11v6M14 11v6M8 7l1-3h6l1 3M6 7l1 14h10l1-14',
+} as const;
+
+export type IconName = keyof typeof ICON_PATHS;

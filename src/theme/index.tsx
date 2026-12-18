@@ -5,6 +5,7 @@ import { useColorScheme } from 'react-native';
 import { type Prefs, readPrefs, writePrefs } from '@/lib/prefs';
 import { dark, light, type Palette } from './tokens';
 
+export * from './fonts';
 export * from './tokens';
 
 type Ctx = {
