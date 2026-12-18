@@ -1,0 +1,85 @@
+import { type ApiResult, request } from './client';
+import type { paths } from './schema';
+
+export { API_URL, ApiError, type ApiResult } from './client';
+
+/**
+ * Response `data` per endpoint. The OpenAPI document has no response schemas, so these are
+ * written by hand as each screen is built, from the API's controllers. Unlisted endpoints give `unknown`.
+ */
+export interface ApiResponses {
+  'post /auth/refresh': { accessToken: string; refreshToken: string };
+  'post /auth/logout': null;
+}
+
+type Method = 'get' | 'post' | 'patch' | 'put' | 'delete';
+
+/** Paths as the app writes them: without /api/v1, which API_URL already ends with. */
+export type ApiPath = keyof paths extends infer K
+  ? K extends `/api/v1${infer R}`
+    ? R
+    : never
+  : never;
+
+/** Paths that accept the given method. */
+export type PathFor<M extends Method> = {
+  [P in ApiPath]: [paths[`/api/v1${P}`][M]] extends [undefined] ? never : P;
+}[ApiPath];
+
+type Op<M extends Method, P extends ApiPath> = NonNullable<paths[`/api/v1${P}`][M]>;
+type PathParams<O> = O extends { parameters: { path: infer T } } ? T : never;
+type QueryOf<O> = O extends { parameters: { query?: infer Q } } ? NonNullable<Q> : never;
+type BodyOf<O> = O extends { requestBody?: { content: { 'application/json': infer B } } }
+  ? B
+  : never;
+type ResponseOf<M extends Method, P extends ApiPath> = `${M} ${P}` extends keyof ApiResponses
+  ? ApiResponses[`${M} ${P}`]
+  : unknown;
+
+export type CallOptions<O> = {
+  query?: QueryOf<O>;
+  /** JSON body from the DTO, or FormData for photo and avatar uploads. */
+  body?: BodyOf<O> | FormData;
+  auth?: boolean;
+  signal?: AbortSignal;
+} & ([PathParams<O>] extends [never] ? { params?: undefined } : { params: PathParams<O> });
+
+/** Options are required only when the path has {placeholders}. */
+type Args<O> = [PathParams<O>] extends [never]
+  ? [options?: CallOptions<O>]
+  : [options: CallOptions<O>];
+
+/** '/accounts/{id}' + { id: 'a b' } -> '/accounts/a%20b' */
+export function fillPath(path: string, params?: Record<string, unknown>): string {
+  return path.replace(/\{(\w+)\}/g, (_, key: string) => {
+    if (params?.[key] == null) throw new Error(`Missing path parameter "${key}" for ${path}`);
+    return encodeURIComponent(String(params[key]));
+  });
+}
+
+function caller<M extends Method>(method: M) {
+  return <P extends PathFor<M>>(
+    path: P,
+    ...[options]: Args<Op<M, P>>
+  ): Promise<ApiResult<ResponseOf<M, P>>> => {
+    const { params, query, body, auth, signal } = (options ?? {}) as CallOptions<unknown> & {
+      params?: Record<string, unknown>;
+      query?: Record<string, string | number | boolean | null | undefined | (string | number)[]>;
+    };
+    const verb = method.toUpperCase() as Uppercase<M>;
+    return request(fillPath(path, params), { method: verb, query, body, auth, signal });
+  };
+}
+
+/**
+ * Typed API: paths, path params, query and body come from the generated OpenAPI types
+ * (`pnpm api:types`), the response type from ApiResponses.
+ *   const { data } = await api.get('/accounts/{id}', { params: { id } });
+ */
+export const api = {
+  get: caller('get'),
+  post: caller('post'),
+  patch: caller('patch'),
+  put: caller('put'),
+  delete: caller('delete'),
+};

@@ -42,6 +42,7 @@
     "@types/react": "~19.2.2",
     "husky": "^9.1.7",
     "lint-staged": "^17.4.1",
+    "openapi-typescript": "^7.13.0",
     "typescript": "~6.0.3",
     "vitest": "^5.0.0"
   },
@@ -65,7 +66,8 @@
     "update": "eas update",
     "update:prod": "eas update --branch production",
     "update:preview": "eas update --branch preview",
-    "release": "node ./scripts/release.js"
+    "release": "node ./scripts/release.js",
+    "api:types": "openapi-typescript http://localhost:4000/docs/swagger-json -o src/api/schema.d.ts && biome format --write src/api/schema.d.ts"
   },
   "lint-staged": {
     "*.{ts,tsx}": [
