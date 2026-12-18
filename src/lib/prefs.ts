@@ -4,10 +4,12 @@ import * as SecureStore from 'expo-secure-store';
 export type Prefs = {
   language: 'system' | 'en' | 'fr';
   appearance: 'system' | 'light' | 'dark';
+  /** The intro slides were seen (or skipped) once. */
+  onboarded: boolean;
 };
 
 const KEY = 'cashbook_prefs';
-const DEFAULTS: Prefs = { language: 'system', appearance: 'system' };
+const DEFAULTS: Prefs = { language: 'system', appearance: 'system', onboarded: false };
 
 export function readPrefs(): Prefs {
   try {

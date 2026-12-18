@@ -9,6 +9,7 @@ export function Button({
   label,
   kind = 'primary',
   icon,
+  iconAfter,
   loading,
   disabled,
   ...rest
@@ -16,6 +17,8 @@ export function Button({
   label: string;
   kind?: Kind;
   icon?: IconName;
+  /** Put the icon after the label (the design's arrow actions). */
+  iconAfter?: boolean;
   loading?: boolean;
 }) {
   const { colors } = useTheme();
@@ -29,7 +32,7 @@ export function Button({
       hitSlop={kind === 'link' ? 8 : undefined}
       style={({ pressed }) => [
         kind === 'link'
-          ? { minHeight: 36, justifyContent: 'center', alignSelf: 'center' }
+          ? { minHeight: 36, justifyContent: 'center' }
           : {
               height: 58,
               borderRadius: radius.button,
@@ -63,11 +66,12 @@ export function Button({
         {loading ? (
           <ActivityIndicator color={fg} />
         ) : (
-          icon && <Icon name={icon} color={fg} size={20} />
+          icon && !iconAfter && <Icon name={icon} color={fg} size={20} />
         )}
         <AppText variant={kind === 'link' ? 'link' : 'button'} style={{ color: fg }}>
           {label}
         </AppText>
+        {!loading && icon && iconAfter && <Icon name={icon} color={fg} size={20} />}
       </View>
     </Pressable>
   );

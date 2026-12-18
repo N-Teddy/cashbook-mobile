@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useI18n } from '@/i18n';
 import { space, useTheme } from '@/theme';
@@ -46,7 +46,8 @@ export function Screen({
   const pad = { paddingHorizontal: space.screenX };
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      // Android is edge-to-edge (SDK 57), so the window no longer resizes for the keyboard: pad on both.
+      behavior="padding"
       style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + space.screenTop }}
     >
       {scroll ? (
@@ -74,13 +75,26 @@ export function Screen({
 }
 
 /** h1 + optional lead paragraph, the opening of most design screens. */
-export function Heading({ title, lead }: { title: string; lead?: string }) {
+export function Heading({
+  title,
+  lead,
+  center,
+}: {
+  title: string;
+  /** Text, or text with nested <AppText> (e.g. a bold email). */
+  lead?: ReactNode;
+  center?: boolean;
+}) {
   return (
     <View>
-      <AppText variant="title" accessibilityRole="header">
+      <AppText variant="title" accessibilityRole="header" center={center}>
         {title}
       </AppText>
-      {lead && <AppText style={{ marginTop: 12 }}>{lead}</AppText>}
+      {lead ? (
+        <AppText center={center} style={{ marginTop: 12 }}>
+          {lead}
+        </AppText>
+      ) : null}
     </View>
   );
 }

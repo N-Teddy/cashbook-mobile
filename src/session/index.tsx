@@ -14,6 +14,8 @@ export type Session = {
   unlockToken: string | null;
   /** True until the PIN is entered, or after the API answers 423. */
   locked: boolean;
+  /** The API rejected the refresh token (session revoked or expired): show "Sign in again". Memory only. */
+  ended: boolean;
 };
 
 export type SessionStatus = 'signedOut' | 'needsProfile' | 'locked' | 'ready';
@@ -28,6 +30,7 @@ const EMPTY: Session = {
   profileLocked: false,
   unlockToken: null,
   locked: false,
+  ended: false,
 };
 
 export function statusOf(s: Session): SessionStatus {
@@ -80,6 +83,11 @@ export function selectProfile(profileId: string, lockEnabled: boolean) {
   setSession({ profileId, profileLocked: lockEnabled, unlockToken: null, locked: lockEnabled });
 }
 
+/** The "Sign in again" screen was shown. */
+export function acknowledgeEnded() {
+  if (state.ended) setSession({ ended: false });
+}
+
 /** After POST /profiles/:id/verify-pin succeeds. */
 export function unlock(unlockToken: string) {
   setSession({ unlockToken, locked: false });
@@ -108,7 +116,7 @@ async function refreshTokens(): Promise<boolean> {
     return true;
   } catch (e) {
     // Rejected refresh token = the session is over. A network failure keeps it for a later retry.
-    if (e instanceof ApiError && e.status !== 0) setSession(EMPTY);
+    if (e instanceof ApiError && e.status !== 0) setSession({ ...EMPTY, ended: true });
     return false;
   }
 }

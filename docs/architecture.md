@@ -17,6 +17,7 @@ The app is online only: there is no local database or offline queue.
 | `src/app/` | Routes. Groups: `(auth)`, `(setup)`, `(app)`, plus `unlock` and the dev-only `kit`. |
 | `src/session/` | Signed-in state, persistence, token refresh, PIN lock. |
 | `src/api/` | HTTP client (`client.ts`), typed endpoints (`index.ts`), generated `schema.d.ts`. |
+| `src/features/` | Code shared by the screens of one flow (e.g. `auth`: validation rules, code screen, resend timer). |
 | `src/feedback/` | Toasts and form submission (`useSubmit`). |
 | `src/components/ui/` | Base components from the design (buttons, fields, rows, sheets, PIN pad...). |
 | `src/components/` | `Icon` (52 design icons), `Logo`. |

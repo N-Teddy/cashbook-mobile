@@ -10,7 +10,30 @@ export { API_URL, ApiError, type ApiResult } from './client';
 export interface ApiResponses {
   'post /auth/refresh': { accessToken: string; refreshToken: string };
   'post /auth/logout': null;
+  'post /auth/register': AuthResponse;
+  'post /auth/login': AuthResponse;
+  'post /auth/verify-email': AuthResponse;
+  'post /auth/link-account': AuthResponse;
+  'post /auth/resend-otp': null;
+  'post /auth/forgot-password': null;
+  'post /auth/verify-reset-code': { resetToken: string };
+  'post /auth/reset-password': null;
 }
+
+/** api/src/modules/auth/auth-response.util.ts. `tokens` is missing when `requiresOtp` (a code was emailed). */
+export type AuthResponse = {
+  user: {
+    id: string;
+    email: string;
+    providers: string[];
+    emailVerified: boolean;
+    profileCompleted: boolean;
+  };
+  tokens?: { accessToken: string; refreshToken: string };
+  hasProfiles: boolean;
+  defaultProfileId?: string;
+  requiresOtp?: boolean;
+};
 
 type Method = 'get' | 'post' | 'patch' | 'put' | 'delete';
 

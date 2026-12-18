@@ -45,6 +45,16 @@ export function report(error: unknown): Record<string, string[]> {
   return {};
 }
 
+export type SubmitOptions = {
+  /** API error codes the screen handles itself, without a toast. */
+  inline?: string[];
+  /** Skip the success toast (the next screen already says what happened). */
+  quiet?: boolean;
+};
+
+/** The API error code of a failed submit, if it was an API error. */
+export const errorCode = (error: unknown) => (error instanceof ApiError ? error.code : undefined);
+
 /**
  * Form submission: busy flag for the button, toast on success or failure, and field errors.
  *   const { submit, busy, fieldError } = useSubmit();
@@ -60,16 +70,19 @@ export function useSubmit() {
   const submit = useCallback(
     async <T,>(
       call: () => Promise<ApiResult<T>>,
-    ): Promise<{ ok: true; data: T } | { ok: false }> => {
+      options: SubmitOptions = {},
+    ): Promise<{ ok: true; data: T } | { ok: false; error: unknown }> => {
       setBusy(true);
       setFields({});
       try {
         const result = await call();
-        notify(result);
+        if (!options.quiet) notify(result);
         return { ok: true, data: result.data };
       } catch (e) {
-        setFields(report(e));
-        return { ok: false };
+        // The screen shows these errors itself (inline message or another screen): no toast.
+        if (e instanceof ApiError && options.inline?.includes(e.code)) setFields(e.fields);
+        else setFields(report(e));
+        return { ok: false, error: e };
       } finally {
         setBusy(false);
       }

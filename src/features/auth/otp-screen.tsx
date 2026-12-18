@@ -1,0 +1,87 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import type { ApiResult } from '@/api';
+import { AppText, Badge, Button, CodeInput, Heading, Screen, TopBar } from '@/components/ui';
+import { errorCode, useSubmit } from '@/feedback';
+import { useI18n } from '@/i18n';
+import type { TKey } from '@/i18n/translate';
+import { CODE_ERRORS, CodeHint, WithEmail } from './index';
+
+/**
+ * Six-digit code screen shared by email verification and password reset (design "verify", "resetcode",
+ * "wrongcode"): badge, title, code boxes, expiry + resend, main action and a way back.
+ */
+export function OtpScreen<T>({
+  email,
+  title,
+  lead,
+  action,
+  verify,
+  resend,
+  onVerified,
+  onExpired,
+}: {
+  email: string;
+  title: TKey;
+  lead: TKey;
+  action: TKey;
+  verify: (code: string) => Promise<ApiResult<T>>;
+  resend: () => Promise<ApiResult<unknown>>;
+  onVerified: (data: T) => void;
+  /** Called instead of showing the inline error when the code expired. */
+  onExpired?: () => void;
+}) {
+  const { t } = useI18n();
+  const { submit, busy } = useSubmit();
+  const [code, setCode] = useState('');
+  const [error, setError] = useState<string>();
+
+  const check = async (value = code) => {
+    if (value.length !== 6) return;
+    setError(undefined);
+    const r = await submit(() => verify(value), { inline: CODE_ERRORS });
+    if (r.ok) return onVerified(r.data);
+    const failure = errorCode(r.error);
+    if (failure === 'ERR_AUTH_OTP_EXPIRED' && onExpired) return onExpired();
+    if (failure && CODE_ERRORS.includes(failure)) {
+      setError((r.error as Error).message);
+      setCode('');
+    }
+  };
+
+  return (
+    <Screen
+      footer={
+        <>
+          <Button
+            label={t(action)}
+            loading={busy}
+            disabled={code.length !== 6}
+            onPress={() => check()}
+          />
+          <Button kind="link" label={t('auth.changeEmail')} onPress={() => router.back()} />
+        </>
+      }
+    >
+      <TopBar back />
+      <Badge icon="mail" />
+      <Heading title={t(title)} lead={<WithEmail k={lead} email={email} />} />
+      <CodeInput
+        label={t('auth.code')}
+        value={code}
+        error={!!error}
+        onChange={(v) => {
+          setCode(v);
+          setError(undefined);
+          if (v.length === 6) check(v);
+        }}
+      />
+      {error && (
+        <AppText variant="small" tone="warn" style={{ marginTop: 9 }} accessibilityRole="alert">
+          {error}
+        </AppText>
+      )}
+      <CodeHint onResend={async () => (await submit(resend)).ok} />
+    </Screen>
+  );
+}
