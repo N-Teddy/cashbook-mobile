@@ -2,6 +2,7 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { ToastHost } from '@/feedback';
 import { I18nProvider } from '@/i18n';
 import { useSession } from '@/session';
@@ -47,11 +48,13 @@ export default function RootLayout() {
   if (!ready) return null;
 
   return (
-    <I18nProvider>
-      <ThemeProvider>
-        <RootStack />
-        <ToastHost />
-      </ThemeProvider>
-    </I18nProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <I18nProvider>
+        <ThemeProvider>
+          <RootStack />
+          <ToastHost />
+        </ThemeProvider>
+      </I18nProvider>
+    </GestureHandlerRootView>
   );
 }

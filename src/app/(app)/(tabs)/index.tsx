@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, type Dashboard } from '@/api';
 import { AppText, Button, EmptyState } from '@/components/ui';
 import { MODULES, openModule, setHomePrefs, useHomePrefs } from '@/features/home';
-import { Drawer } from '@/features/home/drawer';
+import { openMenu } from '@/features/home/menu';
 import {
   AccountCard,
   BalanceCard,
@@ -32,7 +32,6 @@ export default function Home() {
   const [data, setData] = useState<Dashboard>();
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [menu, setMenu] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -71,7 +70,7 @@ export default function Home() {
           paddingBottom: 12,
         }}
       >
-        <RoundButton icon="menu" label={t('home.openMenu')} onPress={() => setMenu(true)} />
+        <RoundButton icon="menu" label={t('home.openMenu')} onPress={() => openMenu()} />
         <View style={{ flex: 1 }}>
           <AppText variant="heading" numberOfLines={1} style={{ fontSize: 21 }}>
             {profile?.name ?? ' '}
@@ -171,7 +170,6 @@ export default function Home() {
           </>
         )}
       </ScrollView>
-      <Drawer visible={menu} onClose={() => setMenu(false)} />
     </View>
   );
 }
