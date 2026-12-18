@@ -36,6 +36,7 @@ export interface ApiResponses {
   'post /accounts/{id}/archive': Account;
   'post /accounts/{id}/unarchive': Account;
   'post /accounts/transfer': {
+    feeTransaction: Transaction | null;
     fromAccount: { id: string; name: string; newBalance: number };
     toAccount: { id: string; name: string; newBalance: number };
   };
@@ -114,6 +115,8 @@ export type Account = {
   archivedAt: string | null;
   createdAt?: string;
   currentBalance?: number;
+  /** Part of currentBalance set aside in funds. */
+  allocatedBalance?: number;
 };
 
 /** `meta` of a paginated list (the list itself is `data`). */

@@ -6,7 +6,14 @@ import type { AccountType } from '@/api';
 import { Icon } from '@/components/icon';
 import { AppText, BottomSheet, Button, EmptyState, ListRow } from '@/components/ui';
 import { sumBalances, useAccounts } from '@/features/accounts';
-import { AccountCard, Fab, MoneyCard, onCard, SheetOption } from '@/features/accounts/ui';
+import {
+  AccountCard,
+  AllocationBar,
+  Fab,
+  MoneyCard,
+  onCard,
+  SheetOption,
+} from '@/features/accounts/ui';
 import { setHomePrefs, useHomePrefs } from '@/features/home';
 import { RoundButton, SectionLine } from '@/features/home/ui';
 import { useActiveProfile } from '@/features/profiles';
@@ -35,6 +42,7 @@ export default function MyMoney() {
   const shown = accounts?.filter((a) => !type || a.type === type) ?? [];
   const types = [...new Set(accounts?.map((a) => a.type))];
   const currency = profile?.currency ?? accounts?.[0]?.currency ?? '';
+  const allocated = accounts?.reduce((sum, a) => sum + (a.allocatedBalance ?? 0), 0) ?? 0;
   const fromTools = (go: () => void) => {
     setTools(false);
     go();
@@ -108,6 +116,13 @@ export default function MyMoney() {
                   ? t('accounts.countOne')
                   : t('accounts.countMany', { count: accounts.length })}
               </AppText>
+              {allocated > 0 && !hidden ? (
+                <AllocationBar
+                  total={sumBalances(accounts)}
+                  allocated={allocated}
+                  label={(v) => formatMoney(v, currency, lang)}
+                />
+              ) : null}
             </MoneyCard>
             <Segments />
             {accounts.length ? (

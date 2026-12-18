@@ -49,6 +49,8 @@ const OPENING = 'Starting Balance';
 const RECONCILED = 'Balance Reconciliation';
 // …and this one on the entry that undoes another: "Reversal of transaction <id>".
 const REVERSAL = 'Reversal of transaction';
+// The expense a transfer fee creates (api TRANSFER_FEE_DESCRIPTION).
+const TRANSFER_FEE = 'Transfer fee';
 
 export type TxLook = { icon: IconName; tint: Tint; sign: 1 | -1 | 0; title: string };
 
@@ -64,7 +66,9 @@ export function txLook(tx: Transaction, t: (k: TKey) => string): TxLook {
         ? t('tx.adjustment')
         : tx.description?.startsWith(REVERSAL)
           ? t('tx.reversal')
-          : tx.description || tx.category?.name || '';
+          : tx.description === TRANSFER_FEE
+            ? t('tx.transferFee')
+            : tx.description || tx.category?.name || '';
   switch (tx.type) {
     case 'income':
       return { icon: 'incoming', tint: 'mint', sign: 1, title: title || t('quickAdd.income') };
@@ -81,7 +85,8 @@ export function txLook(tx: Transaction, t: (k: TKey) => string): TxLook {
         title: title || t('tx.adjustment'),
       };
     case 'contribution':
-      return { icon: 'coin', tint: 'gold', sign: 0, title };
+      // A fund deposit brings money into the account (the ledger counts it as an inflow).
+      return { icon: 'coin', tint: 'gold', sign: 1, title };
     case 'debt':
     case 'gift':
       return { icon: 'user', tint: 'lilac', sign: 0, title };

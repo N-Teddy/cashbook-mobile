@@ -8,6 +8,7 @@ import { ACCOUNT_TINT, type Tint } from '@/features/home';
 import { artFor } from '@/features/profiles';
 import { report } from '@/feedback';
 import type { TKey } from '@/i18n/translate';
+import { toIsoDate } from '@/lib/format';
 
 export const TINTS: Tint[] = ['mint', 'gold', 'sky', 'rose', 'lilac', 'stone'];
 
@@ -119,4 +120,21 @@ export function useStepBack(active: boolean, back: () => void) {
       return () => sub.remove();
     }, [active, back]),
   );
+}
+
+export const PERIODS = ['all', 'month', 'lastMonth', 'quarter'] as const;
+export type Period = (typeof PERIODS)[number];
+
+/** Statement date filter: inclusive local dates, the shape GET /transactions takes. */
+export function periodRange(
+  period: Period,
+  now = new Date(),
+): { startDate?: string; endDate?: string } {
+  const y = now.getFullYear();
+  const m = now.getMonth();
+  if (period === 'month') return { startDate: toIsoDate(new Date(y, m, 1)) };
+  if (period === 'lastMonth')
+    return { startDate: toIsoDate(new Date(y, m - 1, 1)), endDate: toIsoDate(new Date(y, m, 0)) };
+  if (period === 'quarter') return { startDate: toIsoDate(new Date(y, m - 2, 1)) };
+  return {};
 }

@@ -5,6 +5,7 @@ import { type Account, api } from '@/api';
 import { Icon } from '@/components/icon';
 import {
   AppText,
+  BottomSheet,
   Button,
   EmptyState,
   Heading,
@@ -50,7 +51,9 @@ export default function Transfer() {
   const [amount, setAmount] = useState(amountParam ?? '');
   const [day, setDay] = useState(toIsoDate(new Date()));
   const [note, setNote] = useState('');
-  const [pick, setPick] = useState<'from' | 'to' | 'day' | null>(null);
+  const [fee, setFee] = useState('');
+  const [feeDraft, setFeeDraft] = useState('');
+  const [pick, setPick] = useState<'from' | 'to' | 'day' | 'fee' | null>(null);
   const [step, setStep] = useState<'form' | 'review' | 'sent'>('form');
   const days = useMemo(() => recentDays(), []);
   const toForm = useCallback(() => setStep('form'), []);
@@ -69,8 +72,13 @@ export default function Transfer() {
   const currency = from?.currency ?? '';
   const decimals = currencies?.find((c) => c.code === currency)?.decimals ?? 2;
   const value = toAmount(amount || '0');
+  const feeValue = toAmount(fee || '0');
+  const out = value + feeValue;
   const available = Number(from?.currentBalance ?? 0);
-  const low = value > available;
+  const free = available - Number(from?.allocatedBalance ?? 0);
+  const low = out > available;
+  // Allowed, but the money was promised to a fund (design aReserved).
+  const reserved = !low && value > 0 && out > free;
   const money = (v: number) => formatMoney(v, currency, lang);
   const dayLabel = (d: string) =>
     d === days[0]
@@ -106,6 +114,7 @@ export default function Transfer() {
             fromAccountId: from.id,
             toAccountId: to.id,
             amount: value,
+            ...(feeValue > 0 ? { fee: feeValue } : {}),
             ...(day === days[0] ? {} : { date: day }),
             ...(note.trim() ? { description: note.trim() } : {}),
           },
@@ -156,13 +165,17 @@ export default function Transfer() {
           <InfoLine first label={t('accounts.from')} value={from.name} />
           <InfoLine label={t('accounts.to')} value={to.name} />
           <InfoLine label={t('accounts.date')} value={dayLabel(day)} />
+          {feeValue > 0 ? <InfoLine label={t('accounts.fee')} value={money(feeValue)} /> : null}
+          {feeValue > 0 ? (
+            <InfoLine label={t('accounts.totalOut', { name: from.name })} value={money(out)} />
+          ) : null}
           {note.trim() ? <InfoLine label={t('accounts.note')} value={note.trim()} /> : null}
         </Panel>
         <AppText variant="label" style={{ marginTop: 22, marginBottom: 4 }}>
           {t('accounts.after')}
         </AppText>
         <Panel style={{ paddingHorizontal: 18 }}>
-          <InfoLine first label={from.name} value={money(available - value)} />
+          <InfoLine first label={from.name} value={money(available - out)} />
           <InfoLine label={to.name} value={money(Number(to.currentBalance ?? 0) + value)} />
         </Panel>
         <View style={{ marginTop: 16 }}>
@@ -214,6 +227,25 @@ export default function Transfer() {
           {t('accounts.available', { amount: money(available) })}
         </AppText>
       ) : null}
+      {reserved && from ? (
+        <View style={{ marginTop: 10 }}>
+          <Notice
+            icon="coin"
+            text={t('accounts.reservedText', {
+              amount: money(Number(from.allocatedBalance ?? 0)),
+              name: from.name,
+            })}
+          />
+        </View>
+      ) : null}
+      <SelectField
+        label={t('accounts.fee')}
+        value={feeValue > 0 ? money(feeValue) : t('accounts.addFee')}
+        onPress={() => {
+          setFeeDraft(fee);
+          setPick('fee');
+        }}
+      />
       <SelectField
         label={t('accounts.date')}
         value={dayLabel(day)}
@@ -238,6 +270,39 @@ export default function Transfer() {
         selected={pick === 'to' ? toId : fromId}
         onPick={(a) => (pick === 'to' ? setToId(a.id) : setFromId(a.id))}
       />
+      <BottomSheet visible={pick === 'fee'} onClose={() => setPick(null)} title={t('accounts.fee')}>
+        <TextField
+          label={`${t('accounts.amount')} · ${currency}`}
+          value={feeDraft}
+          onChangeText={(v) => setFeeDraft(sanitizeAmount(v, decimals))}
+          placeholder="0"
+          keyboardType="decimal-pad"
+          autoFocus
+        />
+        <AppText variant="small" style={{ marginTop: 8, marginBottom: 20 }}>
+          {t('accounts.feeHint', { name: from?.name ?? '' })}
+        </AppText>
+        <View style={{ gap: 10 }}>
+          <Button
+            label={t('accounts.applyFee')}
+            disabled={!toAmount(feeDraft || '0')}
+            onPress={() => {
+              setFee(feeDraft);
+              setPick(null);
+            }}
+          />
+          {fee ? (
+            <Button
+              kind="secondary"
+              label={t('accounts.removeFee')}
+              onPress={() => {
+                setFee('');
+                setPick(null);
+              }}
+            />
+          ) : null}
+        </View>
+      </BottomSheet>
       <PickerSheet<string>
         visible={pick === 'day'}
         onClose={() => setPick(null)}

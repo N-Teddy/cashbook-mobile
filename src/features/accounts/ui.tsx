@@ -64,7 +64,7 @@ export function AccountCard({
   hidden: boolean;
   onPress: () => void;
 }) {
-  const { lang } = useI18n();
+  const { t, lang } = useI18n();
   const { colors } = useTheme();
   return (
     <Pressable
@@ -96,6 +96,13 @@ export function AccountCard({
       >
         {formatMoney(Number(account.currentBalance ?? 0), account.currency, lang, { hidden })}
       </AppText>
+      {account.allocatedBalance ? (
+        <AppText variant="small" style={{ marginTop: 2 }}>
+          {t('accounts.allocated', {
+            amount: formatMoney(account.allocatedBalance, account.currency, lang, { hidden }),
+          })}
+        </AppText>
+      ) : null}
     </Pressable>
   );
 }
@@ -257,5 +264,49 @@ export function Fab({ label, onPress }: { label: string; onPress: () => void }) 
     >
       <Icon name="plus" color={colors.onGreen} size={26} />
     </Pressable>
+  );
+}
+
+/** Share of the total set aside in funds (design aBalance allocation bar and legend). */
+export function AllocationBar({
+  total,
+  allocated,
+  label,
+}: {
+  total: number;
+  allocated: number;
+  label: (v: number) => string;
+}) {
+  const { t } = useI18n();
+  const share = total > 0 ? Math.min(1, Math.max(0, allocated / total)) : 0;
+  const dot = (color: string) => ({ width: 8, height: 8, borderRadius: 4, backgroundColor: color });
+  return (
+    <View style={{ marginTop: 16 }}>
+      <View
+        style={{
+          height: 8,
+          borderRadius: 4,
+          overflow: 'hidden',
+          flexDirection: 'row',
+          backgroundColor: 'rgba(255,255,255,0.18)',
+        }}
+      >
+        <View style={{ width: `${share * 100}%`, backgroundColor: '#ffbc56' }} />
+      </View>
+      <View style={{ flexDirection: 'row', gap: 16, marginTop: 10 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <View style={dot('#ffbc56')} />
+          <AppText variant="small" style={{ color: onCard.soft }}>
+            {t('accounts.inFunds')} · {label(allocated)}
+          </AppText>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <View style={dot('rgba(255,255,255,0.5)')} />
+          <AppText variant="small" style={{ color: onCard.soft }}>
+            {t('accounts.freeToUse')} · {label(total - allocated)}
+          </AppText>
+        </View>
+      </View>
+    </View>
   );
 }

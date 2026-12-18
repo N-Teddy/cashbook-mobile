@@ -1,5 +1,5 @@
 import { type ReactNode, useMemo, useState } from 'react';
-import { FlatList, Modal, Pressable, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useI18n } from '@/i18n';
 import { radius, useTheme } from '@/theme';
@@ -31,7 +31,8 @@ export function BottomSheet({
       statusBarTranslucent
       navigationBarTranslucent
     >
-      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+      {/* A modal window is not resized by the keyboard: lift the tray above it ourselves. */}
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('common.close')}
@@ -71,7 +72,7 @@ export function BottomSheet({
           )}
           {children}
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

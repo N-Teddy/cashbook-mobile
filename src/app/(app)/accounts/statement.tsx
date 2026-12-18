@@ -1,10 +1,9 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import { api, type PageMeta, type Transaction } from '@/api';
-import { Icon } from '@/components/icon';
-import { AppText, BottomSheet, Button, EmptyState, ListRow } from '@/components/ui';
-import { useAccount } from '@/features/accounts';
+import { AppText, BottomSheet, Button, EmptyState } from '@/components/ui';
+import { PERIODS, type Period, periodRange, useAccount } from '@/features/accounts';
 import { useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
 import { RoundButton, TransactionDays } from '@/features/home/ui';
@@ -23,6 +22,7 @@ export default function Statement() {
   const { colors } = useTheme();
   const { hidden } = useHomePrefs();
   const [filter, setFilter] = useState<Filter>('all');
+  const [period, setPeriod] = useState<Period>('all');
   const [picking, setPicking] = useState(false);
   const { account } = useAccount(id);
   const [page, setPage] = useState<PageMeta>();
@@ -35,7 +35,12 @@ export default function Statement() {
       try {
         const r = await api.get('/accounts/{id}/statement', {
           params: { id },
-          query: { page: n, limit: 30, ...(filter === 'all' ? {} : { type: filter }) },
+          query: {
+            page: n,
+            limit: 30,
+            ...(filter === 'all' ? {} : { type: filter }),
+            ...periodRange(period),
+          },
         });
         const meta = r.meta as PageMeta | undefined;
         setPage(meta ?? { totalItems: r.data.length, totalPages: 1, currentPage: n });
@@ -46,7 +51,7 @@ export default function Statement() {
         setLoading(false);
       }
     },
-    [id, filter],
+    [id, filter, period],
   );
 
   useFocusEffect(
@@ -75,9 +80,14 @@ export default function Statement() {
               hidden,
             })}
           </AppText>
-          {filter !== 'all' && (
+          {(filter !== 'all' || period !== 'all') && (
             <AppText variant="label" tone="link" style={{ marginTop: 6 }}>
-              {t(`accounts.types.${filter}`)}
+              {[
+                filter !== 'all' && t(`accounts.types.${filter}`),
+                period !== 'all' && t(`accounts.periods.${period}`),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </AppText>
           )}
         </View>
@@ -105,20 +115,74 @@ export default function Statement() {
         onClose={() => setPicking(false)}
         title={t('accounts.filtersTitle')}
       >
-        {TYPES.map((k) => (
-          <ListRow
-            key={k}
-            title={t(`accounts.types.${k}`)}
-            trailing={
-              k === filter ? <Icon name="check" color={colors.credit} size={20} /> : <View />
-            }
-            onPress={() => {
-              setFilter(k);
-              setPicking(false);
-            }}
-          />
-        ))}
+        <AppText variant="label" style={{ marginBottom: 10 }}>
+          {t('accounts.typeTitle')}
+        </AppText>
+        <Chips
+          items={TYPES}
+          value={filter}
+          label={(k) => t(`accounts.types.${k}`)}
+          onChange={setFilter}
+        />
+        <AppText variant="label" style={{ marginTop: 22, marginBottom: 10 }}>
+          {t('accounts.periodTitle')}
+        </AppText>
+        <Chips
+          items={PERIODS}
+          value={period}
+          label={(k) => t(`accounts.periods.${k}`)}
+          onChange={setPeriod}
+        />
+        <View style={{ marginTop: 24 }}>
+          <Button label={t('common.done')} onPress={() => setPicking(false)} />
+        </View>
       </BottomSheet>
     </Desk>
+  );
+}
+
+/** One-choice pill group (design oSegment chips). */
+function Chips<K extends string>({
+  items,
+  value,
+  label,
+  onChange,
+}: {
+  items: readonly K[];
+  value: K;
+  label: (k: K) => string;
+  onChange: (k: K) => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      {items.map((k) => {
+        const on = k === value;
+        return (
+          <Pressable
+            key={k}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on }}
+            onPress={() => onChange(k)}
+            style={{
+              paddingHorizontal: 14,
+              height: 38,
+              borderRadius: 19,
+              justifyContent: 'center',
+              borderWidth: 1,
+              borderColor: on ? colors.green : colors.line,
+              backgroundColor: on ? colors.green : colors.paper,
+            }}
+          >
+            <AppText
+              variant="label"
+              style={{ fontSize: 13, color: on ? colors.onGreen : colors.ink }}
+            >
+              {label(k)}
+            </AppText>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }

@@ -8,7 +8,9 @@ vi.mock('@/feedback', () => ({ report: () => ({}) }));
 vi.mock('@/features/profiles', () => ({
   artFor: (t: string) => (t === 'momo' ? 'mobile' : 'wallet'),
 }));
-const { blockedReason, kindLine, lookOf, matches } = await import('@/features/accounts');
+const { blockedReason, kindLine, lookOf, matches, periodRange } = await import(
+  '@/features/accounts'
+);
 
 const account = (patch: Partial<Account> = {}): Account => ({
   id: 'a',
@@ -56,5 +58,16 @@ describe('accounts', () => {
     expect(matches(a, '482')).toBe(true);
     expect(matches(a, 'every')).toBe(true);
     expect(matches(a, 'orange')).toBe(false);
+  });
+
+  it('turns a period into inclusive dates', () => {
+    const now = new Date(2026, 0, 15); // 15 January 2026
+    expect(periodRange('all', now)).toEqual({});
+    expect(periodRange('month', now)).toEqual({ startDate: '2026-01-01' });
+    expect(periodRange('lastMonth', now)).toEqual({
+      startDate: '2025-12-01',
+      endDate: '2025-12-31',
+    });
+    expect(periodRange('quarter', now)).toEqual({ startDate: '2025-11-01' });
   });
 });

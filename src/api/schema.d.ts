@@ -2190,6 +2190,11 @@ export interface components {
        * @example 5000
        */
       amount: number;
+      /**
+       * @description Fee charged on the source account, recorded as a separate expense
+       * @example 150
+       */
+      fee?: number;
       /** @description ISO date, defaults to now */
       date?: string;
       description?: string;
