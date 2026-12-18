@@ -9,6 +9,11 @@ export const fr: Dictionary = {
     retry: 'Réessayer',
     close: 'Fermer',
     done: 'Terminé',
+    showPassword: 'Afficher le mot de passe',
+    hidePassword: 'Masquer le mot de passe',
+    search: 'Rechercher',
+    delete: 'Effacer',
+    useBiometrics: 'Utiliser l’empreinte ou le visage',
   },
   errors: {
     network: 'Pas de connexion. Vérifiez votre accès à internet et réessayez.',

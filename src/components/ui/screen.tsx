@@ -1,0 +1,86 @@
+import { router } from 'expo-router';
+import type { ReactNode } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useI18n } from '@/i18n';
+import { space, useTheme } from '@/theme';
+import { Logo } from '../logo';
+import { BackButton } from './button';
+import { AppText } from './text';
+
+/** Top bar: back button (or the logo) on the left, optional content on the right. 44px tall, 31px gap below. */
+export function TopBar({ back, right }: { back?: boolean | (() => void); right?: ReactNode }) {
+  const { t } = useI18n();
+  const onBack = typeof back === 'function' ? back : () => router.back();
+  return (
+    <View
+      style={{
+        height: space.barHeight,
+        marginBottom: space.barGap,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+      }}
+    >
+      {back ? <BackButton onPress={onBack} label={t('common.back')} /> : <Logo size={18} />}
+      {right}
+    </View>
+  );
+}
+
+/**
+ * Screen frame from the design: safe areas, 27px side padding, scrolling body, and a footer pinned to the
+ * bottom for the main actions. Lifts above the keyboard.
+ */
+export function Screen({
+  children,
+  footer,
+  scroll = true,
+}: {
+  children: ReactNode;
+  footer?: ReactNode;
+  scroll?: boolean;
+}) {
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const pad = { paddingHorizontal: space.screenX };
+  return (
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + space.screenTop }}
+    >
+      {scroll ? (
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={[pad, { flexGrow: 1, paddingBottom: 18 }]}
+        >
+          {children}
+        </ScrollView>
+      ) : (
+        <View style={[pad, { flex: 1 }]}>{children}</View>
+      )}
+      {footer && (
+        <View
+          style={[
+            pad,
+            { gap: 14, paddingTop: 12, paddingBottom: insets.bottom + space.screenBottom },
+          ]}
+        >
+          {footer}
+        </View>
+      )}
+    </KeyboardAvoidingView>
+  );
+}
+
+/** h1 + optional lead paragraph, the opening of most design screens. */
+export function Heading({ title, lead }: { title: string; lead?: string }) {
+  return (
+    <View>
+      <AppText variant="title" accessibilityRole="header">
+        {title}
+      </AppText>
+      {lead && <AppText style={{ marginTop: 12 }}>{lead}</AppText>}
+    </View>
+  );
+}

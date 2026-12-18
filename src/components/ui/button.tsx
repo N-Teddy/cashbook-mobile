@@ -1,0 +1,98 @@
+import { ActivityIndicator, Pressable, type PressableProps, View } from 'react-native';
+import { radius, useTheme } from '@/theme';
+import { Icon, type IconName } from '../icon';
+import { AppText } from './text';
+
+type Kind = 'primary' | 'secondary' | 'outline' | 'link';
+
+export function Button({
+  label,
+  kind = 'primary',
+  icon,
+  loading,
+  disabled,
+  ...rest
+}: Omit<PressableProps, 'children'> & {
+  label: string;
+  kind?: Kind;
+  icon?: IconName;
+  loading?: boolean;
+}) {
+  const { colors } = useTheme();
+  const fg = kind === 'primary' ? colors.onGreen : kind === 'link' ? colors.link : colors.ink;
+  const off = disabled || loading;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!off, busy: !!loading }}
+      disabled={off}
+      hitSlop={kind === 'link' ? 8 : undefined}
+      style={({ pressed }) => [
+        kind === 'link'
+          ? { minHeight: 36, justifyContent: 'center', alignSelf: 'center' }
+          : {
+              height: 58,
+              borderRadius: radius.button,
+              justifyContent: 'center',
+              backgroundColor:
+                kind === 'primary'
+                  ? pressed
+                    ? colors.greenPressed
+                    : colors.green
+                  : kind === 'secondary'
+                    ? pressed
+                      ? colors.pressedBg
+                      : colors.paper
+                    : 'transparent',
+              borderWidth: kind === 'primary' ? 0 : 1,
+              borderStyle: kind === 'outline' ? 'dashed' : 'solid',
+              borderColor:
+                kind === 'outline'
+                  ? colors.pressedBorder
+                  : pressed
+                    ? colors.pressedBorder
+                    : colors.secondaryBorder,
+            },
+        { opacity: off ? 0.55 : pressed && kind === 'link' ? 0.6 : 1 },
+      ]}
+      {...rest}
+    >
+      <View
+        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 }}
+      >
+        {loading ? (
+          <ActivityIndicator color={fg} />
+        ) : (
+          icon && <Icon name={icon} color={fg} size={20} />
+        )}
+        <AppText variant={kind === 'link' ? 'link' : 'button'} style={{ color: fg }}>
+          {label}
+        </AppText>
+      </View>
+    </Pressable>
+  );
+}
+
+/** Round 44px back button used at the left of the top bar. */
+export function BackButton({ onPress, label }: { onPress: () => void; label: string }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        width: 44,
+        height: 44,
+        borderRadius: 22,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderWidth: 1,
+        borderColor: pressed ? colors.pressedBorder : colors.line,
+        backgroundColor: pressed ? colors.pressedBg : colors.paper,
+      })}
+    >
+      <Icon name="back" color={colors.ink} />
+    </Pressable>
+  );
+}

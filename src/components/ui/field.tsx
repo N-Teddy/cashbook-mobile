@@ -1,0 +1,114 @@
+import { forwardRef, type ReactNode, useState } from 'react';
+import { Pressable, TextInput, type TextInputProps, View } from 'react-native';
+import { useI18n } from '@/i18n';
+import { radius, space, textStyle, useTheme } from '@/theme';
+import { Icon, type IconName } from '../icon';
+import { AppText } from './text';
+
+type Props = TextInputProps & {
+  label?: string;
+  hint?: string;
+  error?: string;
+  icon?: IconName;
+  right?: ReactNode;
+  /** Adds the eye toggle and hides the text. */
+  password?: boolean;
+};
+
+/** Label + 57px box + hint or error, as in the design's forms. */
+export const TextField = forwardRef<TextInput, Props>(function TextField(
+  { label, hint, error, icon, right, password, style, onFocus, onBlur, ...input },
+  ref,
+) {
+  const { colors } = useTheme();
+  const { t } = useI18n();
+  const [focused, setFocused] = useState(false);
+  const [hidden, setHidden] = useState(true);
+  const border = error ? colors.warn : focused ? colors.pressedBorder : colors.line;
+  return (
+    <View style={{ marginTop: space.fieldGap }}>
+      {label && <AppText variant="label">{label}</AppText>}
+      <View
+        style={{
+          marginTop: label ? 9 : 0,
+          height: 57,
+          borderRadius: radius.field,
+          borderWidth: focused || error ? 1.5 : 1,
+          borderColor: border,
+          backgroundColor: colors.paper,
+          paddingHorizontal: 16,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 11,
+        }}
+      >
+        {icon && <Icon name={icon} color={colors.muted} size={20} />}
+        <TextInput
+          ref={ref}
+          accessibilityLabel={label}
+          placeholderTextColor={colors.placeholder}
+          secureTextEntry={password && hidden}
+          onFocus={(e) => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
+          style={[
+            textStyle('body'),
+            { flex: 1, color: colors.fieldText, height: '100%', paddingVertical: 0 },
+            style,
+          ]}
+          {...input}
+        />
+        {password && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t(hidden ? 'common.showPassword' : 'common.hidePassword')}
+            hitSlop={10}
+            onPress={() => setHidden(!hidden)}
+          >
+            <Icon name="eye" color={colors.muted} size={20} />
+          </Pressable>
+        )}
+        {right}
+      </View>
+      {(error || hint) && (
+        <AppText variant="small" tone={error ? 'warn' : 'muted'} style={{ marginTop: 9 }}>
+          {error || hint}
+        </AppText>
+      )}
+    </View>
+  );
+});
+
+/** Rounded search box used above lists. */
+export function SearchField(props: TextInputProps) {
+  const { colors } = useTheme();
+  return (
+    <View
+      style={{
+        height: 50,
+        borderRadius: radius.field,
+        borderWidth: 1,
+        borderColor: colors.line,
+        backgroundColor: colors.paper,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 11,
+        paddingHorizontal: 15,
+      }}
+    >
+      <Icon name="search" color={colors.muted} size={20} />
+      <TextInput
+        accessibilityRole="search"
+        placeholderTextColor={colors.placeholder}
+        autoCorrect={false}
+        style={[textStyle('body'), { flex: 1, color: colors.fieldText, paddingVertical: 0 }]}
+        {...props}
+      />
+    </View>
+  );
+}

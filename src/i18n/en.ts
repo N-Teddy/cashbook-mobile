@@ -8,6 +8,11 @@ export const en = {
     retry: 'Try again',
     close: 'Close',
     done: 'Done',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
+    search: 'Search',
+    delete: 'Delete',
+    useBiometrics: 'Use fingerprint or face',
   },
   errors: {
     network: 'No connection. Check your internet and try again.',
