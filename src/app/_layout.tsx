@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { I18nProvider } from '@/i18n';
+import { SessionProvider, useSession } from '@/session';
 import { ThemeProvider, useTheme } from '@/theme';
 import { FONT_ASSETS } from '@/theme/font-assets';
 
@@ -11,8 +12,26 @@ SplashScreen.preventAutoHideAsync();
 
 function RootStack() {
   const { colors } = useTheme();
+  const { status } = useSession();
+  // Exactly one group is reachable per session status; expo-router redirects away from the rest.
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }} />
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+      <Stack.Protected guard={status === 'ready'}>
+        <Stack.Screen name="(app)" />
+      </Stack.Protected>
+      <Stack.Protected guard={status === 'signedOut'}>
+        <Stack.Screen name="(auth)" />
+      </Stack.Protected>
+      <Stack.Protected guard={status === 'needsProfile'}>
+        <Stack.Screen name="(setup)" />
+      </Stack.Protected>
+      <Stack.Protected guard={status === 'locked'}>
+        <Stack.Screen name="unlock" />
+      </Stack.Protected>
+      <Stack.Protected guard={__DEV__}>
+        <Stack.Screen name="kit" />
+      </Stack.Protected>
+    </Stack>
   );
 }
 
@@ -29,7 +48,9 @@ export default function RootLayout() {
   return (
     <I18nProvider>
       <ThemeProvider>
-        <RootStack />
+        <SessionProvider>
+          <RootStack />
+        </SessionProvider>
       </ThemeProvider>
     </I18nProvider>
   );
