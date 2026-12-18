@@ -29,6 +29,7 @@ export interface ApiResponses {
   'get /reference/currencies': Currency[];
   'get /accounts': Account[];
   'post /accounts': Account;
+  'get /dashboard': Dashboard;
 }
 
 /** api/src/modules/auth/auth-response.util.ts. `tokens` is missing when `requiresOtp` (a code was emailed). */
@@ -88,6 +89,38 @@ export type Account = {
   currency: string;
   balance: string | number;
   isDefault: boolean;
+};
+
+export type TransactionType =
+  | 'expense'
+  | 'income'
+  | 'transfer'
+  | 'debt'
+  | 'gift'
+  | 'contribution'
+  | 'adjustment'
+  | 'write_off';
+
+/** database/entities/transaction.entity.ts, with the relations the dashboard loads. */
+export type Transaction = {
+  id: string;
+  type: TransactionType;
+  amount: string;
+  currency: string;
+  date: string;
+  description: string | null;
+  accountId: string | null;
+  account: Pick<Account, 'id' | 'name' | 'type'> | null;
+  category: { slug: string; name: string; icon?: string | null } | null;
+};
+
+/** modules/dashboard: dashboard.service.ts getSummary(). */
+export type Dashboard = {
+  cashAvailable: number;
+  netWorth: number;
+  monthlySummary: { income: number; expense: number; net: number };
+  accounts: (Account & { currentBalance: number })[];
+  recentTransactions: Transaction[];
 };
 
 type Method = 'get' | 'post' | 'patch' | 'put' | 'delete';

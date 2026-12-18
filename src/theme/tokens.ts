@@ -30,6 +30,22 @@ export const light = {
   dotOff: '#d1dcd1',
   scrim: 'rgba(10, 38, 30, 0.35)',
   handle: '#dbdfdc',
+  // Home tints (design .gold/.mint/…): token backgrounds and icons, same in both themes.
+  tints: {
+    gold: { bg: '#ffebc4', fg: '#95570f' },
+    mint: { bg: '#d9efdf', fg: '#206248' },
+    sky: { bg: '#ddecf7', fg: '#2a6486' },
+    lilac: { bg: '#eae4fa', fg: '#654794' },
+    rose: { bg: '#fbe1d5', fg: '#a24a31' },
+    stone: { bg: '#e6eae5', fg: '#304f47' },
+  },
+  compose: '#ffbc56', // the round + in the tab bar
+  balance: ['#123f33', '#226347'] as const, // total balance card gradient
+  drawerCard: '#e4efdf', // active profile card in the menu
+  exit: { bg: '#fbe4de', fg: '#9c3527' }, // sign out row
+  // Toast: a floating capsule in the brand green; errors in a deep rust.
+  toast: { bg: '#174c3c', fg: '#ffffff', iconBg: '#ffbc56', iconFg: '#174c3c' },
+  toastError: { bg: '#8f3a26', fg: '#ffffff', iconBg: '#ffd9cb', iconFg: '#8f3a26' },
 };
 
 export type Palette = typeof light;
@@ -65,6 +81,13 @@ export const dark: Palette = {
   dotOff: '#3d5a4d',
   scrim: 'rgba(6, 16, 12, 0.67)',
   handle: '#3d5a4d',
+  tints: light.tints,
+  compose: '#ffbc56',
+  balance: ['#123f33', '#226347'] as const,
+  drawerCard: '#253f36',
+  exit: { bg: '#552a29', fg: '#ffd0c2' },
+  toast: { bg: '#e7f5e8', fg: '#153d33', iconBg: '#174c3c', iconFg: '#b5e8c5' },
+  toastError: { bg: '#ffd5c6', fg: '#5a2014', iconBg: '#8f3a26', iconFg: '#ffd5c6' },
 };
 
 export const radius = {

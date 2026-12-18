@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Badge, Button, Heading, Screen, TopBar } from '@/components/ui';

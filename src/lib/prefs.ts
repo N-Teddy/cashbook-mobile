@@ -6,10 +6,20 @@ export type Prefs = {
   appearance: 'system' | 'light' | 'dark';
   /** The intro slides were seen (or skipped) once. */
   onboarded: boolean;
+  /** Home: amounts shown as dots. */
+  hideBalances: boolean;
+  /** Home: the five Quick access shortcuts, in order. */
+  shortcuts: string[];
 };
 
 const KEY = 'cashbook_prefs';
-const DEFAULTS: Prefs = { language: 'system', appearance: 'system', onboarded: false };
+const DEFAULTS: Prefs = {
+  language: 'system',
+  appearance: 'system',
+  onboarded: false,
+  hideBalances: false,
+  shortcuts: ['funds', 'collections', 'reports', 'templates', 'shared'],
+};
 
 export function readPrefs(): Prefs {
   try {

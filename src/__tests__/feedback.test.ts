@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0 }) }));
-vi.mock('@/components/ui', () => ({ Notice: () => null }));
+vi.mock('@/components/ui', () => ({ AppText: () => null }));
+vi.mock('@/components/icon', () => ({ Icon: () => null }));
+vi.mock('@/theme', () => ({ useTheme: () => ({}) }));
 vi.mock('@/i18n', () => ({ currentLang: () => 'fr', useI18n: () => ({ t: (k: string) => k }) }));
 
 const { currentToast, notify, report } = await import('@/feedback');

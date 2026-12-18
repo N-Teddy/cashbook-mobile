@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Animated, Pressable } from 'react-native';
+import { Animated, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ApiError, type ApiResult } from '@/api/client';
-import { Notice } from '@/components/ui';
+import { Icon } from '@/components/icon';
+import { AppText } from '@/components/ui';
 import { currentLang, useI18n } from '@/i18n';
 import { translate } from '@/i18n/translate';
+import { useTheme } from '@/theme';
 
 export type Toast = { id: number; text: string; kind: 'info' | 'error' };
 
@@ -104,6 +106,7 @@ function subscribe(l: () => void) {
 export function ToastHost() {
   const current = useSyncExternalStore(subscribe, currentToast);
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const { t } = useI18n();
 
   const shown = useRef(new Animated.Value(0)).current;
@@ -117,17 +120,21 @@ export function ToastHost() {
   }, [current, shown]);
 
   if (!current) return null;
+  const c = current.kind === 'error' ? colors.toastError : colors.toast;
   return (
     <Animated.View
       pointerEvents="box-none"
       style={{
         position: 'absolute',
-        top: insets.top,
-        left: 18,
-        right: 18,
+        // Above the tab bar and a screen's main button, below the thumb's reach of the keypad.
+        bottom: insets.bottom + 96,
+        left: 20,
+        right: 20,
+        alignItems: 'center',
         opacity: shown,
         transform: [
-          { translateY: shown.interpolate({ inputRange: [0, 1], outputRange: [-12, 0] }) },
+          { translateY: shown.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) },
+          { scale: shown.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) },
         ],
       }}
     >
@@ -136,12 +143,38 @@ export function ToastHost() {
         accessibilityRole="button"
         accessibilityLabel={`${current.text}. ${t('common.close')}`}
         accessibilityLiveRegion="polite"
+        style={{
+          maxWidth: 420,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 12,
+          paddingVertical: 11,
+          paddingLeft: 11,
+          paddingRight: 18,
+          borderRadius: 22,
+          backgroundColor: c.bg,
+          shadowColor: '#06140f',
+          shadowOpacity: 0.28,
+          shadowRadius: 18,
+          shadowOffset: { width: 0, height: 10 },
+          elevation: 10,
+        }}
       >
-        <Notice
-          text={current.text}
-          kind={current.kind}
-          icon={current.kind === 'info' ? 'check' : undefined}
-        />
+        <View
+          style={{
+            width: 30,
+            height: 30,
+            borderRadius: 15,
+            backgroundColor: c.iconBg,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Icon name={current.kind === 'error' ? 'warn' : 'check'} color={c.iconFg} size={17} />
+        </View>
+        <AppText variant="bodyStrong" style={{ color: c.fg, flexShrink: 1 }}>
+          {current.text}
+        </AppText>
       </Pressable>
     </Animated.View>
   );

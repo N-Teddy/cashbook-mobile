@@ -52,6 +52,21 @@ export const ICON_PATHS = {
   palette:
     'M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 0-4h-1a2 2 0 0 1 0-4h5a4 4 0 0 0 0-8h-5ZM7 10h.1M10 7h.1M15 7h.1M18 10h.1',
   bin: 'M5 7h14M10 11v6M14 11v6M8 7l1-3h6l1 3M6 7l1 14h10l1-14',
+  // Home module (cashbook-design/home.js)
+  globe: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2Q4 12 12 22Q20 12 12 2',
+  theme: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 2v20M16 4v16M19 6v12',
+  help: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2q-2 1-2 3M12 17v.3',
+  hide: 'M3 3l18 18M9 5Q17 3 22 12l-3 4M6 7l-4 5q6 10 15 6M9 10q-2 6 5 5',
+  chart: 'M3 20h18M5 16v-5m7 5V4m7 12V8',
+  coin: 'M16 8a7 7 0 1 1-14 0 7 7 0 1 1 14 0M18 9a7 7 0 1 1-9 9M11 6H8a1 1 0 0 0 0 2h2a1 1 0 0 1 0 2H7M9 5v1m0 4v1',
+  cart: 'M2 3h3l3 13h11l3-9H6M10 20a1 1 0 1 1-2 0 1 1 0 0 1 2 0M19 20a1 1 0 1 1-2 0 1 1 0 0 1 2 0',
+  incoming: 'M18 6 6 18M6 8v10h10',
+  outgoing: 'M6 18 18 6M8 6h10v10',
+  swap: 'M3 7h17l-4-4m5 14H4l4 4',
+  tag: 'M3 3h8l11 11-8 8L3 11ZM8 8h.1',
+  place: 'M12 22Q4 14 4 10a8 8 0 0 1 16 0q0 4-8 12M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',
+  moon: 'M21 14A9 9 0 0 1 10 3a9.5 9.5 0 1 0 11 11',
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;

@@ -1,0 +1,126 @@
+import { router } from 'expo-router';
+import { useSyncExternalStore } from 'react';
+import type { Transaction } from '@/api';
+import type { IconName } from '@/components/icon';
+import type { TKey } from '@/i18n/translate';
+import { toDate } from '@/lib/format';
+import { type Prefs, readPrefs, writePrefs } from '@/lib/prefs';
+
+export type Tint = 'gold' | 'mint' | 'sky' | 'lilac' | 'rose' | 'stone';
+
+/** Tools that can sit in Quick access (design home.js `modules`). */
+export const MODULES = {
+  funds: { icon: 'coin', tint: 'gold' },
+  collections: { icon: 'folder', tint: 'sky' },
+  reports: { icon: 'chart', tint: 'mint' },
+  templates: { icon: 'list', tint: 'lilac' },
+  shared: { icon: 'shared', tint: 'rose' },
+  accounts: { icon: 'wallet', tint: 'mint' },
+  categories: { icon: 'grid', tint: 'sky' },
+  tags: { icon: 'tag', tint: 'gold' },
+  places: { icon: 'place', tint: 'rose' },
+} satisfies Record<string, { icon: IconName; tint: Tint }>;
+export type ModuleId = keyof typeof MODULES;
+export const TOOL_GROUPS: { title: TKey; ids: ModuleId[] }[] = [
+  { title: 'tools.money', ids: ['accounts', 'funds', 'shared', 'reports'] },
+  {
+    title: 'tools.organization',
+    ids: ['collections', 'templates', 'categories', 'tags', 'places'],
+  },
+];
+export const isModule = (id: string): id is ModuleId => id in MODULES;
+
+/** Tint per account type for the cards on Home (design rail). */
+export const ACCOUNT_TINT: Record<string, Tint> = {
+  momo: 'gold',
+  cash: 'mint',
+  bank: 'sky',
+  wallet: 'mint',
+  savings: 'lilac',
+  credit_card: 'rose',
+  investment: 'stone',
+};
+
+/* ---------- Transactions on Home ---------- */
+
+// The API writes this description on the opening-balance entry of a new account.
+const OPENING = 'Starting Balance';
+
+export type TxLook = { icon: IconName; tint: Tint; sign: 1 | -1 | 0; title: string };
+
+/**
+ * Icon, tint, sign and title for a row. shortcut: the sign comes from the type alone (adjustments
+ * count as money in); replace with the ledger direction once the transactions module exposes it.
+ */
+export function txLook(tx: Transaction, t: (k: TKey) => string): TxLook {
+  const title =
+    tx.description === OPENING ? t('tx.openingBalance') : tx.description || tx.category?.name || '';
+  switch (tx.type) {
+    case 'income':
+      return { icon: 'incoming', tint: 'mint', sign: 1, title: title || t('quickAdd.income') };
+    case 'expense':
+      return { icon: 'outgoing', tint: 'rose', sign: -1, title: title || t('quickAdd.expense') };
+    case 'transfer':
+      return { icon: 'swap', tint: 'sky', sign: 0, title: title || t('tx.transfer') };
+    case 'adjustment':
+      return { icon: 'wallet', tint: 'mint', sign: 1, title: title || t('tx.adjustment') };
+    case 'contribution':
+      return { icon: 'coin', tint: 'gold', sign: 0, title };
+    case 'debt':
+    case 'gift':
+      return { icon: 'user', tint: 'lilac', sign: 0, title };
+    default:
+      return { icon: 'bin', tint: 'stone', sign: 0, title };
+  }
+}
+
+/** Group by local day, newest first: "today", "yesterday", or the date. */
+export function groupByDay<T extends { date: string }>(items: T[], now = new Date()) {
+  const key = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  const today = key(now);
+  const yesterday = key(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+  const days: { key: string; when: 'today' | 'yesterday' | Date; items: T[] }[] = [];
+  for (const item of items) {
+    const d = toDate(item.date);
+    const k = key(d);
+    let day = days.find((x) => x.key === k);
+    if (!day) {
+      day = { key: k, when: k === today ? 'today' : k === yesterday ? 'yesterday' : d, items: [] };
+      days.push(day);
+    }
+    day.items.push(item);
+  }
+  return days;
+}
+
+/* ---------- Home prefs (hide balances, shortcuts), shared by Home and the menu ---------- */
+
+let prefs = readPrefs();
+const listeners = new Set<() => void>();
+
+export function setHomePrefs(patch: Partial<Pick<Prefs, 'hideBalances' | 'shortcuts'>>) {
+  try {
+    prefs = writePrefs(patch);
+  } catch {
+    prefs = { ...prefs, ...patch }; // keep it for this run if storage fails
+  }
+  for (const l of listeners) l();
+}
+
+export function useHomePrefs() {
+  const p = useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => listeners.delete(l);
+    },
+    () => prefs,
+  );
+  return { hidden: p.hideBalances, shortcuts: p.shortcuts.filter(isModule).slice(0, 5) };
+}
+
+/** Where a tool shortcut goes: a built screen, or "coming soon" until its module lands. */
+export function openModule(id: ModuleId | 'tools') {
+  if (id === 'tools') router.push('/tools');
+  else if (id === 'accounts') router.navigate('/accounts');
+  else router.push({ pathname: '/soon', params: { title: `modules.${id}` } });
+}
