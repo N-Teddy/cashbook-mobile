@@ -45,7 +45,21 @@
         }
       ],
       "./plugins/with-ndk-enforcement",
-      "expo-localization"
+      "expo-localization",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow Cashbook to use your photos for profile pictures, people, places and receipts.",
+          "cameraPermission": "Allow Cashbook to use the camera to take profile pictures and receipt photos.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow Cashbook to use Face ID to unlock your profiles."
+        }
+      ]
     ],
     "runtimeVersion": "0.0.0",
     "updates": {
