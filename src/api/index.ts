@@ -49,7 +49,44 @@ export interface ApiResponses {
   'get /transactions/{id}': Transaction;
   'post /transactions/{id}/reverse': unknown;
   'get /dashboard': Dashboard;
+  'get /people': Person[];
+  'post /people': Person;
+  'get /people/{id}': Person;
+  'patch /people/{id}': Person;
+  'delete /people/{id}': null;
+  'post /people/{id}/archive': Person;
+  'post /people/{id}/unarchive': Person;
+  'post /people/{id}/image': Person;
+  'get /people/{id}/debt-summary': DebtSummary;
+  'get /people/{id}/transactions': Transaction[];
+  'post /people/{id}/lend': Transaction;
+  'post /people/{id}/borrow': Transaction;
+  'post /people/{id}/repay': Transaction;
+  'post /people/{id}/gift': Transaction;
+  'post /people/{id}/write-off': Transaction;
 }
+
+/** database/entities/person.entity.ts. The API adds `netBalance` (positive: they owe you) and `transactionCount` on reads. */
+export type Person = {
+  id: string;
+  name: string;
+  image: string | null;
+  relationship: string | null;
+  phone: string | null;
+  notes: string | null;
+  archivedAt: string | null;
+  netBalance?: number;
+  transactionCount?: number;
+};
+
+/** modules/ledger: getPersonDebtSummary(). */
+export type DebtSummary = {
+  totalLent: number;
+  totalBorrowed: number;
+  totalRepaid: number;
+  totalWrittenOff: number;
+  netBalance: number;
+};
 
 /** api/src/modules/auth/auth-response.util.ts. `tokens` is missing when `requiresOtp` (a code was emailed). */
 export type AuthResponse = {

@@ -15,7 +15,7 @@ import {
   SelectField,
   TextField,
 } from '@/components/ui';
-import { lookOf, useAccounts, useStepBack } from '@/features/accounts';
+import { lookOf, recentDays, useAccounts, useStepBack } from '@/features/accounts';
 import { InfoLine } from '@/features/accounts/ui';
 import { Desk } from '@/features/home/desk';
 import { Panel, Token } from '@/features/home/ui';
@@ -25,15 +25,6 @@ import { useI18n } from '@/i18n';
 import { formatDate, formatMoney, toAmount, toIsoDate } from '@/lib/format';
 import { sanitizeAmount } from '@/lib/money';
 import { useTheme } from '@/theme';
-
-/** The last 30 days, today first, for the date picker. */
-function recentDays(now = new Date()) {
-  return Array.from({ length: 30 }, (_, i) => {
-    const d = new Date(now);
-    d.setDate(now.getDate() - i);
-    return toIsoDate(d);
-  });
-}
 
 /** Transfer between two accounts (design aTransfer / aSource / aDestination / aReview / aSent / aLow / aOnly). */
 export default function Transfer() {

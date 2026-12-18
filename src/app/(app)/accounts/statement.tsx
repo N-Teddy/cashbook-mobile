@@ -1,9 +1,10 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { api, type PageMeta, type Transaction } from '@/api';
 import { AppText, BottomSheet, Button, EmptyState } from '@/components/ui';
 import { PERIODS, type Period, periodRange, useAccount } from '@/features/accounts';
+import { Chips } from '@/features/accounts/ui';
 import { useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
 import { RoundButton, TransactionDays } from '@/features/home/ui';
@@ -138,51 +139,5 @@ export default function Statement() {
         </View>
       </BottomSheet>
     </Desk>
-  );
-}
-
-/** One-choice pill group (design oSegment chips). */
-function Chips<K extends string>({
-  items,
-  value,
-  label,
-  onChange,
-}: {
-  items: readonly K[];
-  value: K;
-  label: (k: K) => string;
-  onChange: (k: K) => void;
-}) {
-  const { colors } = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-      {items.map((k) => {
-        const on = k === value;
-        return (
-          <Pressable
-            key={k}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: on }}
-            onPress={() => onChange(k)}
-            style={{
-              paddingHorizontal: 14,
-              height: 38,
-              borderRadius: 19,
-              justifyContent: 'center',
-              borderWidth: 1,
-              borderColor: on ? colors.green : colors.line,
-              backgroundColor: on ? colors.green : colors.paper,
-            }}
-          >
-            <AppText
-              variant="label"
-              style={{ fontSize: 13, color: on ? colors.onGreen : colors.ink }}
-            >
-              {label(k)}
-            </AppText>
-          </Pressable>
-        );
-      })}
-    </View>
   );
 }

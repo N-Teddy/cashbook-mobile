@@ -241,7 +241,15 @@ export function InfoLine({
 }
 
 /** Round floating button above the tab bar (design .pAdd). */
-export function Fab({ label, onPress }: { label: string; onPress: () => void }) {
+export function Fab({
+  label,
+  onPress,
+  icon = 'plus',
+}: {
+  label: string;
+  onPress: () => void;
+  icon?: IconName;
+}) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   return (
@@ -262,7 +270,7 @@ export function Fab({ label, onPress }: { label: string; onPress: () => void }) 
         elevation: 4,
       })}
     >
-      <Icon name="plus" color={colors.onGreen} size={26} />
+      <Icon name={icon} color={colors.onGreen} size={26} />
     </Pressable>
   );
 }
@@ -307,6 +315,63 @@ export function AllocationBar({
           </AppText>
         </View>
       </View>
+    </View>
+  );
+}
+
+/** One-choice pill group (design oSegment chips). */
+export function Chips<K extends string>({
+  items,
+  value,
+  label,
+  onChange,
+  spread,
+}: {
+  items: readonly K[];
+  value: K;
+  label: (k: K) => string;
+  onChange: (k: K) => void;
+  /** One line across the width (design .pChips). */
+  spread?: boolean;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: spread ? 'nowrap' : 'wrap',
+        justifyContent: spread ? 'space-between' : 'flex-start',
+        gap: spread ? 7 : 8,
+      }}
+    >
+      {items.map((k) => {
+        const on = k === value;
+        return (
+          <Pressable
+            key={k}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on }}
+            onPress={() => onChange(k)}
+            style={{
+              paddingHorizontal: 14,
+              height: spread ? 35 : 38,
+              borderRadius: 19,
+              justifyContent: 'center',
+              borderWidth: 1,
+              borderColor: on ? colors.green : colors.line,
+              backgroundColor: on ? colors.green : colors.paper,
+            }}
+          >
+            <AppText
+              variant="label"
+              numberOfLines={1}
+              style={{ fontSize: spread ? 12.5 : 13, color: on ? colors.onGreen : colors.ink }}
+            >
+              {label(k)}
+            </AppText>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }

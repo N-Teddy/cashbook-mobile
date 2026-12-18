@@ -45,6 +45,7 @@ export const ICON_PATHS = {
   warn: 'M12 3 2 21h20L12 3ZM12 9v5M12 18h.1',
   folder: 'M3 6h7l2 2h9v10H3Z',
   sliders: 'M4 6h16M4 12h16M4 18h16M8 4v4M16 10v4M10 16v4',
+  gift: 'M3 8h18v4H3ZM5 12v9h14v-9M12 21V8Q6 0 5 5Q4 8 12 8Q20 8 19 5Q18 0 12 8',
   addFriend:
     'M15 20v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M8.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM19 8v6M16 11h6',
   address: 'M4 4h16v16H4ZM8 8h8M8 12h8M8 16h5',

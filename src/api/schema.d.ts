@@ -2686,6 +2686,11 @@ export interface components {
        */
       relationship?: string;
       /**
+       * @description Phone number
+       * @example +237 670 521 873
+       */
+      phone?: string;
+      /**
        * @description Additional notes or contact details
        * @example Met at tech conference 2025
        */
@@ -2707,6 +2712,11 @@ export interface components {
        * @example Colleague
        */
       relationship?: string;
+      /**
+       * @description Phone number
+       * @example +237 670 521 873
+       */
+      phone?: string;
       /**
        * @description Additional notes or contact details
        * @example Met at tech conference 2025

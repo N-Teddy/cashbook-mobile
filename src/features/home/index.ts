@@ -88,8 +88,15 @@ export function txLook(tx: Transaction, t: (k: TKey) => string): TxLook {
       // A fund deposit brings money into the account (the ledger counts it as an inflow).
       return { icon: 'coin', tint: 'gold', sign: 1, title };
     case 'debt':
+      // Lent is a positive amount (money out), borrowed a negative one (money in).
+      return Number(tx.amount) > 0
+        ? { icon: 'outgoing', tint: 'gold', sign: -1, title }
+        : { icon: 'incoming', tint: 'mint', sign: 1, title };
     case 'gift':
-      return { icon: 'user', tint: 'lilac', sign: 0, title };
+      // Given is positive (money out), received negative (money in).
+      return { icon: 'gift', tint: 'lilac', sign: Number(tx.amount) > 0 ? -1 : 1, title };
+    case 'write_off':
+      return { icon: 'edit', tint: 'stone', sign: 0, title };
     default:
       return { icon: 'bin', tint: 'stone', sign: 0, title };
   }
