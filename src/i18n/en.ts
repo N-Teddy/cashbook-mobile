@@ -19,6 +19,9 @@ export const en = {
     unknown: 'Something went wrong. Try again.',
     field: 'Check this field.',
   },
+  device: {
+    biometricPrompt: 'Unlock your profile',
+  },
   settings: {
     language: 'Language',
     languageSystem: 'Phone language',

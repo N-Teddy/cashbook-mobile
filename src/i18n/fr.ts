@@ -20,6 +20,9 @@ export const fr: Dictionary = {
     unknown: 'Une erreur est survenue. Réessayez.',
     field: 'Vérifiez ce champ.',
   },
+  device: {
+    biometricPrompt: 'Déverrouillez votre profil',
+  },
   settings: {
     language: 'Langue',
     languageSystem: 'Langue du téléphone',

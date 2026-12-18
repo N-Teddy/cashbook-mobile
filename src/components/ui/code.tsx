@@ -10,12 +10,15 @@ export function CodeInput({
   length = 6,
   error,
   label,
+  autoFocus = true,
 }: {
   value: string;
   onChange: (v: string) => void;
   length?: number;
   error?: boolean;
   label: string;
+  /** Focus on mount, as on the design's amount and code screens (default true). */
+  autoFocus?: boolean;
 }) {
   const { colors } = useTheme();
   const input = useRef<TextInput>(null);
@@ -53,7 +56,7 @@ export function CodeInput({
         textContentType="oneTimeCode"
         autoComplete="one-time-code"
         maxLength={length}
-        autoFocus
+        autoFocus={autoFocus}
         accessibilityLabel={label}
         caretHidden
         style={{ position: 'absolute', opacity: 0, width: 1, height: 1 }}

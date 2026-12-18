@@ -26,6 +26,7 @@ import {
   TopBar,
 } from '@/components/ui';
 import { showToast, useSubmit } from '@/feedback';
+import { biometricsAvailable, pickContact, pickPhoto, recallPin, rememberPin } from '@/lib/device';
 import { formatDate, formatMoney } from '@/lib/format';
 import { useTheme } from '@/theme';
 
@@ -46,6 +47,7 @@ export default function Kit() {
   const [picker, setPicker] = useState(false);
   const [country, setCountry] = useState('CM');
   const { submit, busy, fieldError } = useSubmit();
+  const [device, setDevice] = useState('device: idle');
   return (
     <Screen footer={<Button label="Primary action" icon="check" />}>
       <TopBar
@@ -101,6 +103,7 @@ export default function Kit() {
       <Notice text="Your PIN never leaves this phone." />
       <Notice kind="error" text="That code has expired. Request a new one." />
       <AmountInput
+        autoFocus={false}
         label="Amount"
         value={amount}
         onChange={setAmount}
@@ -108,7 +111,7 @@ export default function Kit() {
         decimals={0}
         tone="debit"
       />
-      <CodeInput label="Verification code" value={code} onChange={setCode} />
+      <CodeInput autoFocus={false} label="Verification code" value={code} onChange={setCode} />
       <PinDots length={4} filled={pin.length} />
       <PinPad value={pin} length={4} onChange={setPin} onBiometric={() => setPin('')} />
       <EmptyState
@@ -133,6 +136,30 @@ export default function Kit() {
           onPress={() => showToast('Account created')}
         />
         <Button kind="secondary" label="Open sheet" onPress={() => setSheet(true)} />
+        <Button
+          kind="secondary"
+          label="Pick a contact"
+          onPress={async () => setDevice(`device: ${JSON.stringify(await pickContact())}`)}
+        />
+        <Button
+          kind="secondary"
+          label="Pick a photo"
+          onPress={async () =>
+            setDevice(
+              `device: ${(await pickPhoto('library', { square: true }))?.mimeType ?? 'none'}`,
+            )
+          }
+        />
+        <Button
+          kind="secondary"
+          label="Biometric unlock"
+          onPress={async () => {
+            if (!(await biometricsAvailable())) return setDevice('device: no biometrics');
+            const saved = await rememberPin('kit', '1234');
+            setDevice(`device: saved=${saved} recalled=${await recallPin('kit')}`);
+          }}
+        />
+        <AppText variant="small">{device}</AppText>
         <Button kind="outline" label={`Country: ${country}`} onPress={() => setPicker(true)} />
         <Button kind="link" label="A link action" />
         <Button label="Loading" loading />

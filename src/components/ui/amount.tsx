@@ -11,6 +11,7 @@ export function AmountInput({
   decimals = 2,
   label,
   tone = 'ink',
+  autoFocus = true,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -18,6 +19,8 @@ export function AmountInput({
   decimals?: number;
   label: string;
   tone?: 'ink' | 'credit' | 'debit';
+  /** Focus on mount, as on the design's amount and code screens (default true). */
+  autoFocus?: boolean;
 }) {
   const { colors } = useTheme();
   return (
@@ -37,7 +40,7 @@ export function AmountInput({
         placeholder="0"
         placeholderTextColor={colors.placeholder}
         accessibilityLabel={label}
-        autoFocus
+        autoFocus={autoFocus}
         style={[
           textStyle('display'),
           {
