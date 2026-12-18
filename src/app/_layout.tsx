@@ -3,7 +3,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { I18nProvider } from '@/i18n';
-import { SessionProvider, useSession } from '@/session';
+import { useSession } from '@/session';
 import { ThemeProvider, useTheme } from '@/theme';
 import { FONT_ASSETS } from '@/theme/font-assets';
 
@@ -48,9 +48,7 @@ export default function RootLayout() {
   return (
     <I18nProvider>
       <ThemeProvider>
-        <SessionProvider>
-          <RootStack />
-        </SessionProvider>
+        <RootStack />
       </ThemeProvider>
     </I18nProvider>
   );

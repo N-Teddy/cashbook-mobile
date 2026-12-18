@@ -1,50 +1,140 @@
-import { createContext, type ReactNode, useContext, useMemo, useState } from 'react';
+import * as SecureStore from 'expo-secure-store';
+import { useSyncExternalStore } from 'react';
+import { ApiError, request, setSessionHooks } from '@/api/client';
 
-/** What the signed-in user has unlocked so far. Point 10 persists this in SecureStore. */
-export type SessionState = {
-  /** Refresh token present = signed in. */
-  signedIn: boolean;
-  /** Active profile (sent as X-Profile-Id); null until the user creates or picks one. */
+/** Signed-in state. Everything but the unlock fields survives restarts in SecureStore. */
+export type Session = {
+  accessToken: string | null;
+  refreshToken: string | null;
+  /** Active profile, sent as X-Profile-Id. */
   profileId: string | null;
-  /** True while the active profile's PIN has not been entered (API answers 423). */
+  /** The active profile has its PIN lock enabled. */
+  profileLocked: boolean;
+  /** From verify-pin, sent as X-Profile-Unlock. Memory only: a locked profile asks for its PIN on every app start. */
+  unlockToken: string | null;
+  /** True until the PIN is entered, or after the API answers 423. */
   locked: boolean;
 };
 
 export type SessionStatus = 'signedOut' | 'needsProfile' | 'locked' | 'ready';
 
-const SIGNED_OUT: SessionState = { signedIn: false, profileId: null, locked: false };
+export type Tokens = { accessToken: string; refreshToken: string };
 
-export function statusOf(s: SessionState): SessionStatus {
-  if (!s.signedIn) return 'signedOut';
+const KEY = 'cashbook_session';
+const EMPTY: Session = {
+  accessToken: null,
+  refreshToken: null,
+  profileId: null,
+  profileLocked: false,
+  unlockToken: null,
+  locked: false,
+};
+
+export function statusOf(s: Session): SessionStatus {
+  if (!s.refreshToken) return 'signedOut';
   if (!s.profileId) return 'needsProfile';
   return s.locked ? 'locked' : 'ready';
 }
 
-type SessionValue = {
-  state: SessionState;
-  status: SessionStatus;
-  update: (patch: Partial<SessionState>) => void;
-  signOut: () => void;
-};
-
-const SessionContext = createContext<SessionValue | null>(null);
-
-export function SessionProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<SessionState>(SIGNED_OUT);
-  const value = useMemo<SessionValue>(
-    () => ({
-      state,
-      status: statusOf(state),
-      update: (patch) => setState((s) => ({ ...s, ...patch })),
-      signOut: () => setState(SIGNED_OUT),
-    }),
-    [state],
-  );
-  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+function load(): Session {
+  try {
+    const saved = JSON.parse(SecureStore.getItem(KEY) ?? 'null');
+    if (saved?.refreshToken)
+      return { ...EMPTY, ...saved, unlockToken: null, locked: !!saved.profileLocked };
+  } catch {
+    // Unreadable store (e.g. keystore reset after a restore): start signed out.
+  }
+  return EMPTY;
 }
 
-export function useSession(): SessionValue {
-  const v = useContext(SessionContext);
-  if (!v) throw new Error('useSession must be used inside SessionProvider');
-  return v;
+let state: Session = load();
+const listeners = new Set<() => void>();
+
+export function getSession(): Session {
+  return state;
+}
+
+function setSession(patch: Partial<Session>) {
+  state = { ...state, ...patch };
+  const { accessToken, refreshToken, profileId, profileLocked } = state;
+  try {
+    if (refreshToken)
+      SecureStore.setItem(
+        KEY,
+        JSON.stringify({ accessToken, refreshToken, profileId, profileLocked }),
+      );
+    else SecureStore.deleteItemAsync(KEY);
+  } catch {
+    // Keep working in memory; the user signs in again next launch.
+  }
+  for (const l of listeners) l();
+}
+
+/** After login, register, Google or email verification. */
+export function signIn(tokens: Tokens) {
+  setSession({ ...EMPTY, ...tokens });
+}
+
+/** After creating or picking a profile. A PIN-protected one starts locked. */
+export function selectProfile(profileId: string, lockEnabled: boolean) {
+  setSession({ profileId, profileLocked: lockEnabled, unlockToken: null, locked: lockEnabled });
+}
+
+/** After POST /profiles/:id/verify-pin succeeds. */
+export function unlock(unlockToken: string) {
+  setSession({ unlockToken, locked: false });
+}
+
+/** Forget the session locally; `remote` also revokes the refresh token on the API (best effort). */
+export async function signOut(remote = true) {
+  if (remote && state.refreshToken) {
+    await request('/auth/logout', { method: 'POST' }).catch(() => undefined);
+  }
+  setSession(EMPTY);
+}
+
+let refreshing: Promise<boolean> | null = null;
+
+async function refreshTokens(): Promise<boolean> {
+  const refreshToken = state.refreshToken;
+  if (!refreshToken) return false;
+  try {
+    const { data } = await request<Tokens>('/auth/refresh', {
+      method: 'POST',
+      body: { refreshToken },
+      auth: false,
+    });
+    setSession({ accessToken: data.accessToken, refreshToken: data.refreshToken });
+    return true;
+  } catch (e) {
+    // Rejected refresh token = the session is over. A network failure keeps it for a later retry.
+    if (e instanceof ApiError && e.status !== 0) setSession(EMPTY);
+    return false;
+  }
+}
+
+setSessionHooks({
+  credentials: () => state,
+  // Several calls failing with 401 at once share one refresh.
+  refresh: () => {
+    if (!refreshing)
+      refreshing = refreshTokens().finally(() => {
+        refreshing = null;
+      });
+    return refreshing;
+  },
+  onLocked: () => {
+    if (state.profileId) setSession({ unlockToken: null, locked: true });
+  },
+});
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/** Current session and its routing status; re-renders on every change. */
+export function useSession() {
+  const session = useSyncExternalStore(subscribe, getSession);
+  return { session, status: statusOf(session) };
 }

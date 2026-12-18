@@ -40,10 +40,22 @@ export type Credentials = {
   unlockToken?: string | null;
 };
 
-let credentials: () => Credentials = () => ({});
-/** Called once by the session so the client can read the current tokens without React. */
-export function setCredentialsSource(source: () => Credentials) {
-  credentials = source;
+/** How the client reaches the session without importing it (src/session registers these). */
+export type SessionHooks = {
+  credentials: () => Credentials;
+  /** Get a new access token; resolves false when the user must sign in again. */
+  refresh: () => Promise<boolean>;
+  /** The API answered 423: the active profile needs its PIN. */
+  onLocked: () => void;
+};
+
+let hooks: SessionHooks = {
+  credentials: () => ({}),
+  refresh: async () => false,
+  onLocked: () => {},
+};
+export function setSessionHooks(next: SessionHooks) {
+  hooks = next;
 }
 
 type Query = Record<string, string | number | boolean | null | undefined | (string | number)[]>;
@@ -56,6 +68,8 @@ export type RequestOptions = {
   /** Send Authorization / X-Profile-* headers (default true). */
   auth?: boolean;
   signal?: AbortSignal;
+  /** Internal: set on the single retry after a token refresh. */
+  retried?: boolean;
 };
 
 export function buildUrl(path: string, query?: Query): string {
@@ -84,11 +98,11 @@ export async function request<T>(
   path: string,
   options: RequestOptions = {},
 ): Promise<ApiResult<T>> {
-  const { method = 'GET', body, query, auth = true, signal } = options;
+  const { method = 'GET', body, query, auth = true, signal, retried } = options;
   const lang = currentLang();
   const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': lang };
   if (auth) {
-    const c = credentials();
+    const c = hooks.credentials();
     if (c.accessToken) headers.Authorization = `Bearer ${c.accessToken}`;
     if (c.profileId) headers['X-Profile-Id'] = c.profileId;
     if (c.unlockToken) headers['X-Profile-Unlock'] = c.unlockToken;
@@ -108,6 +122,12 @@ export async function request<T>(
     if ((e as Error)?.name === 'AbortError') throw e;
     throw new ApiError(0, 'ERR_NETWORK', translate(lang, 'errors.network'));
   }
+
+  // Expired access token: refresh once, then replay the same call.
+  if (res.status === 401 && auth && !retried && (await hooks.refresh())) {
+    return request<T>(path, { ...options, retried: true });
+  }
+  if (res.status === 423) hooks.onLocked();
 
   const json = await res.json().catch(() => null);
   if (!json || typeof json !== 'object') {

@@ -2,9 +2,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/i18n', () => ({ currentLang: () => 'fr' }));
 
-const { ApiError, buildUrl, groupFields, request, setCredentialsSource } = await import(
-  '@/api/client'
-);
+const { ApiError, buildUrl, groupFields, request, setSessionHooks } = await import('@/api/client');
+
+const withCredentials = (c: Record<string, string>) =>
+  setSessionHooks({ credentials: () => c, refresh: async () => false, onLocked: () => {} });
 
 function reply(status: number, json: unknown) {
   const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(json), { status }));
@@ -14,12 +15,12 @@ function reply(status: number, json: unknown) {
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  setCredentialsSource(() => ({}));
+  withCredentials({});
 });
 
 describe('api client', () => {
   it('unwraps the success envelope and sends language and credentials', async () => {
-    setCredentialsSource(() => ({ accessToken: 'A', profileId: 'P', unlockToken: 'U' }));
+    withCredentials({ accessToken: 'A', profileId: 'P', unlockToken: 'U' });
     const f = reply(200, {
       success: true,
       statusCode: 200,
@@ -48,7 +49,7 @@ describe('api client', () => {
   });
 
   it('skips credentials when auth is false', async () => {
-    setCredentialsSource(() => ({ accessToken: 'A' }));
+    withCredentials({ accessToken: 'A' });
     const f = reply(200, { success: true, statusCode: 200, silent: true, data: null });
     await request('/auth/login', { method: 'POST', body: {}, auth: false });
     expect(f.mock.calls[0][1].headers.Authorization).toBeUndefined();
