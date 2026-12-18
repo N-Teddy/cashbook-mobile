@@ -1,0 +1,176 @@
+.day button.entry {
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+}
+.txFields {
+  text-align: left;
+}
+.txFields .oEntryField {
+  min-height: 53px;
+  padding: 8px 13px;
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+.txFields .oEntryField .oIcon {
+  height: 35px;
+  width: 35px;
+}
+.txFields .oCloud {
+  margin-top: 8px;
+  gap: 7px;
+}
+.txFields .oChip > span,
+.txFields .oMore {
+  min-height: 38px;
+  font-size: 13px;
+  padding: 8px 11px;
+}
+.txFields .oMore {
+  color: var(--green);
+  border-color: color-mix(in srgb, var(--green) 36%, var(--bg));
+}
+.txFields .oChip > span {
+  overflow-wrap: anywhere;
+}
+.txMini,
+.txChoice,
+.txFilter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.txMini {
+  margin-top: 6px;
+  gap: 4px;
+  color: var(--muted);
+  font-weight: 650;
+  font-size: 11px;
+}
+.txMini .oChip > span {
+  padding: 4px 7px;
+  min-height: 23px;
+  font-size: 11px;
+  gap: 1px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.txMini svg {
+  width: 12px;
+  height: 12px;
+}
+.txSummary .txMini {
+  margin: 0 0 0 auto;
+  justify-content: flex-end;
+  max-width: 74%;
+}
+.txSummary .oChip > span {
+  padding: 6px 9px;
+  font-size: 12px;
+}
+.txSummary .txChoice {
+  color: var(--ink);
+  max-width: 70%;
+  text-align: right;
+  justify-content: flex-end;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.txChoice .oIcon {
+  width: 29px;
+  height: 29px;
+  border-radius: 10px;
+}
+.txSummary + .txSummary {
+  padding-top: 10px;
+}
+.txEdit {
+  width: 100%;
+  padding: 11px 0 15px;
+  border-top: 1px solid var(--line);
+}
+.txFilter {
+  justify-content: space-between;
+  gap: 4px;
+  margin: 9px 0 13px;
+}
+.txFilter .link {
+  font-size: 13px;
+  background: var(--paper);
+  padding: 8px 12px;
+  min-height: 36px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.txFilter .link svg {
+  flex: none;
+}
+.txPicker .oPicker {
+  height: 619px;
+}
+.txScreen .aFilterChoice i {
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  width: 20px;
+  height: 20px;
+}
+.txScreen .aFilterChoice svg {
+  color: var(--credit);
+}
+.txScreen .fReceipt .oIcon {
+  width: 60px;
+  height: 60px;
+  border-radius: 20px;
+}
+.txScreen .pRow > .oIcon {
+  width: 39px;
+  height: 39px;
+  border-radius: 13px;
+}
+.txScreen .pRow > span:not(:last-child):not(.oIcon) {
+  min-width: 0;
+}
+.txScreen .pRow .pValue {
+  white-space: normal;
+}
+.txScreen .pMoney input {
+  font-size: min(32px, var(--valueSize, 32px));
+}
+.txScreen .aStatement b {
+  margin-left: auto;
+  max-width: 45%;
+  font-size: 13px;
+}
+.txScreen .aStatement small {
+  display: block;
+}
+.night .phone :is(.txMini, .txFields, .txSummary, .txScreen) :is(.oIcon, .oChip > span) {
+  background: color-mix(in srgb, var(--accent) 25%, #22362e);
+  color: color-mix(in srgb, var(--accent) 35%, white);
+}
+.txFields .oEntryField > svg:first-child {
+  margin-left: 0;
+}
+.txFields .field {
+  font-size: 14px;
+}
+.txFields + .pNotice {
+  margin-top: 14px;
+}
+.pRoot .pRow .txCategory {
+  margin-top: 2px;
+  font-weight: 600;
+}
+.pRoot .pRow:has(.txMini) {
+  align-items: flex-start;
+  padding: 14px 0;
+}
+.pRoot .pRow:has(.txMini) > .pValue {
+  margin-top: 2px;
+}
+.txMini .oChip {
+  max-width: 100%;
+}

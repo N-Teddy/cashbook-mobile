@@ -1,0 +1,130 @@
+/* Shared category and tag screens */
+.organize .pHead {margin-bottom:20px}
+.organize .pHead h1 {font-size:24px}
+.organize .pHead .round + h1 {letter-spacing:-1px}
+.organize .pBody:has(+.pAdd){ margin-bottom:101px; padding-bottom:18px; mask-image:linear-gradient(#000 calc(100% - 22px), transparent)}
+.organize .pAdd {bottom:40px}
+.organize .pAdd svg {stroke-width:2.3}
+.organize .pBody>.pHead+.pFind {margin-top:0}
+.organize .pBody>.pHead+.pFind input,.organize .oPicker input{font-size:15px}
+.oIcon,.oChip>span {
+  background:color-mix(in srgb,var(--accent) 14%,var(--paper));
+  color:color-mix(in srgb,var(--accent) 83%,#102922);
+}
+.night .organize :is(.oIcon,.oChip>span){background:color-mix(in srgb,var(--accent) 25%,#22362e);color:color-mix(in srgb,var(--accent) 35%,white)}
+.oIcon {flex:none;display:grid;place-items:center;width:45px;height:45px;border-radius:16px}
+.oSegment {background:color-mix(in srgb,var(--ink) 6%,var(--bg));padding:4px;border-radius:17px;display:flex;gap:3px}
+.oSegment button {font-size:13.5px;font-weight:650;min-height:38px;flex:1;color:var(--muted);border-radius:14px}
+.oSegment .selected {background:var(--green);color:var(--bg);font-weight:700;box-shadow:0 2px 6px #13372615}
+.oGroup {margin:23px 0 0}
+.oGroup h2,.oPeriod,.oIntro,.oPickHead,.oCopyItem,.oIconLine,.oEntryField {display:flex;align-items:center}
+.oGroup h2 {margin:0 0 13px;gap:9px;font-size:18px}
+.oGroup h2 small {padding:2px 8px;border-radius:16px;color:var(--green);background:color-mix(in srgb,var(--green) 9%,transparent);font-weight:700;font-size:12px}
+.oGroup .pRow {min-height:71px;gap:11px}
+.oGroup .pRow>svg:last-child {color:var(--muted)}
+.oGroup .pRow>:last-child {margin-left:0}
+.oGroup .pRow .oCount {margin-left:auto;font-size:12px;color:var(--muted);font-weight:550;white-space:nowrap}
+.oGroup .pRow small {font-size:12px}
+.oIntro,.oCopyItem {background:var(--paper);border-radius:20px;gap:13px;margin:20px 0;padding:15px;font-weight:700}
+.oIntro small,.oCopyItem small {margin-top:3px}
+.oIntro {background:#ffedcf;color:#75411e}
+.oIntro small {color:#785b37}
+.oIntro .token {background:#ffdc9e}
+.oCloud {display:flex;flex-wrap:wrap;gap:11px 9px}
+.oChip {max-width:100%;text-align:left;border-radius:25px}
+.oChip>span,.oMore {display:flex;align-items:center;gap:4px;min-height:41px;border-radius:25px;padding:9px 14px;font-size:14px;font-weight:700;letter-spacing:-.24px}
+.oChip>span svg {flex:none;stroke-width:2.2}
+.oChip>span svg:nth-child(2){margin-left:6px}
+.oChip:hover {box-shadow:0 0 0 2px #84a79266}
+.oGroup:has(.oChip){margin:24px 0 30px}
+.oGroup:has(.oChip) h2 {margin-bottom:16px}
+.oEmpty {padding:55px 15px 24px;text-align:center}
+.oEmpty .token,.oVerify>.token,.oReceipt>.token {width:68px;height:68px;border-radius:24px;margin-bottom:17px}
+.oEmpty svg,.oVerify>.token svg,.oReceipt>.token svg {width:31px;height:31px}
+.oEmpty h2 {font-size:21px}
+.oEmpty p {margin-bottom:0}
+.organize .oTray {padding:34px 21px 38px}
+.oTray h2 {margin:6px 0 19px}
+.oTray>.link {margin-top:14px}
+.oTray .pOption[data-go="org:remove"] {color:var(--debit)}
+.oTray .pOption span {flex:1}
+.oTray .pOption svg:last-child {flex:none}
+.oTray .pOption+.link {margin-top:15px}
+.oTray input,.oTray .field,.oForm {text-align:left}
+.oForm {margin-bottom:20px}
+.oPreview,.oBio,.oSuccess,.oVerify,.oReceipt {text-align:center}
+.oPreview {padding:16px 0 9px}
+.oPreview .oIcon,.oBio .oIcon {width:79px;height:79px;border-radius:27px;margin:0 auto 14px}
+.oPreview h2 {font-size:22px;margin:0}
+.oPreview .oChip {display:inline-flex}
+.oPreview .oChip>span {font-size:18px;min-height:49px;padding:10px 20px}
+.oPreview .oChip b {color:inherit}
+.oForm .oPreview {padding:4px 0 10px}
+.oError:not(:empty){color:var(--debit);margin-top:6px}
+.oIconLine,.oEntryField {width:100%;border:1px solid var(--line);margin:20px 0;background:var(--paper);padding:11px 14px;border-radius:16px;font-size:15px;font-weight:650;justify-content:flex-start}
+.oIconLine .oIcon,.oEntryField .oIcon {width:37px;height:37px;border-radius:12px}
+.oIconLine>svg,.oEntryField>svg {margin-left:auto;color:var(--muted);flex:none}
+.oPalette {display:grid;grid-template-columns:repeat(6,1fr);gap:17px 9px;margin:13px 0 24px;justify-items:center}
+.oPalette button {width:39px;height:39px;border-radius:50%;background:var(--accent);color:white}
+.oPalette .round {background:var(--paper);color:var(--ink)}
+.oPalette button[aria-pressed=true] {box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--accent)}
+.oPalette svg {stroke-width:2.3}
+.organize .field .oSegment {margin-top:10px}
+.organize .oHint {margin:18px 0 0}
+.oIcons {display:grid;grid-template-columns:repeat(5,1fr);gap:12px 10px;margin:20px 0 0;max-height:440px;overflow:auto}
+.oIcons button {background:var(--paper);border:1px solid var(--line);height:57px;border-radius:17px}
+.oIcons button[aria-pressed=true],.oIcons button:hover {background:var(--green);color:var(--bg)}
+.oIcons p {grid-column:1/-1}
+.oSpectrum {display:flex;align-items:center;justify-content:center;font-weight:650;font-size:14px;gap:11px;background:var(--paper);padding:12px;border-radius:16px;margin:18px 0;cursor:pointer}
+.oSpectrum input {border:none;background:none;height:42px;width:64px;cursor:pointer}
+.oSpectrum+.field {margin:14px 0;display:block}
+.oBio {padding:3px 0 11px}
+.oBio small {margin-top:6px;font-size:13px}
+.oBio.oCompact {display:flex;align-items:center;text-align:left;gap:12px}
+.oBio.oCompact h1 {font-size:19px;letter-spacing:-.6px}
+.oBio.oCompact .oIcon {width:50px;height:50px;border-radius:17px;margin:0}
+.oPeriod,.oPickHead {justify-content:space-between}
+.oPeriod {font-size:14px;margin:12px 0 8px}
+.oPeriod>span {color:var(--muted);font-size:13px}
+.oPeriod .link {gap:6px;font-size:13px}
+.oSummary {padding:18px 0;border-radius:22px;display:flex;color:#fff;background:repeating-radial-gradient(ellipse 155px 125px at 109% 170%,transparent 0 12px,#e2f8c916 13px,transparent 14px),linear-gradient(112deg,#123f33,#226347)}
+.oSummary>div {padding:0 19px;flex:1;min-width:0}
+.oSummary>div+div {border-left:1px solid #ffffff42}
+.oSummary span {font-size:13px;font-weight:550;color:#e2f2dd}
+.oSummary strong {margin-top:5px}
+.oSummary>div:only-child strong {font-size:29px!important}
+.organize .pRow .oIcon {height:41px;width:41px;border-radius:14px}
+.organize .pRow {font-size:14px}
+.organize .pRow .pValue {font-size:13px}
+.organize .pRow >span:nth-child(2) {min-width:0}
+.oPicker {display:flex;flex-direction:column;height:688px;text-align:left}
+.oPickHead h2 {margin:0}
+.oPicker .oResults {flex:1;overflow:auto;scrollbar-width:none;overscroll-behavior:contain;padding:0 2px 13px}
+.oPicker h3 {font-size:15px;letter-spacing:-.3px;margin:11px 0}
+.oPicker .oPeriod {margin:0}
+.oPicker .oPeriod+.oCloud {padding-bottom:17px;border-bottom:1px solid var(--line)}
+.oPicker .pFind {flex:none}
+.oPicker>.primary,.oPicker>.link {margin-top:11px;flex:none}
+.oGrid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px 6px;margin:0 0 15px}
+.oPicker .secondary {height:48px;min-height:48px;overflow-wrap:anywhere}
+.oChoice {position:relative;display:flex;flex-direction:column;justify-content:flex-start;text-align:center;gap:8px;font-weight:650;font-size:13px;letter-spacing:-.17px;overflow-wrap:anywhere}
+.oChoice .oIcon {width:48px;height:48px;border-radius:17px}
+.oChoice>svg {position:absolute;right:calc(50% - 32px);top:-3px;background:var(--green);color:var(--bg);border-radius:50%;width:20px;height:20px;padding:3px;box-shadow:0 0 0 2px var(--bg)}
+.oQuick {margin:14px auto;padding:15px 14px;justify-content:flex-start;background:var(--paper);border-radius:17px;font-weight:650;width:100%;overflow-wrap:anywhere}
+.oReceipt {padding:26px 0}
+.oReceipt strong {margin:10px auto;color:var(--green)}
+.oReceipt small {font-size:14px}
+.oEntryField {margin:10px 0 14px;overflow-wrap:anywhere}
+.oMore {border:1px dashed var(--line);background:var(--paper)}
+.oCopyItem {margin-top:24px}
+.organize .pBody .oCopyItem + p {margin:21px 0 14px}
+.organize .oSuccess .badge {margin:74px auto 26px}
+.oSuccess p {margin:12px 16px 32px}
+.oVerify {margin-top:40px}
+.oVerify .scan {margin:60px auto 10px;color:var(--green)}
+.oVerify .keys {margin-top:12px}
+.oVerify .pin {margin:20px auto}
+.organize .oTray:has(.oPicker) {padding-bottom:33px}
+.organize .oPicker .oEmpty {padding-top:26px}
+.organize .oTray .oPreview {padding-top:3px}
+.organize .oTray .oPreview + .oPalette {margin-top:25px}

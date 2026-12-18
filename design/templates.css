@@ -1,0 +1,400 @@
+.tpRoot .pHead {
+  gap: 9px;
+}
+.tpRoot .pHead h1 {
+  font-size: 21px;
+}
+.tpRoot .pChips {
+  justify-content: flex-start;
+  gap: 5px;
+  overflow: auto;
+  scrollbar-width: none;
+  margin-bottom: 16px;
+}
+.tpRoot .pChips button {
+  font-size: 12px;
+  padding: 0 10px;
+  flex: none;
+  min-height: 35px;
+}
+.tpRoot .pHead + .pChips button,
+.tpRoot .pFind + .pChips button {
+  padding: 0 9px;
+  flex: 1;
+}
+.tpRoot .sectionLine,
+.tpChooser .sectionLine {
+  margin: 20px 0 12px;
+  text-align: left;
+}
+.tpRoot .sectionLine h2,
+.tpChooser .sectionLine h2 {
+  font-size: 17px;
+  letter-spacing: -0.5px;
+  margin: 0;
+}
+.tpRail {
+  display: flex;
+  gap: 12px;
+  margin: 0 -20px;
+  padding: 1px 20px 4px;
+  overflow: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-left: 20px;
+  scrollbar-width: none;
+}
+.tpCard {
+  scroll-snap-align: start;
+  flex: 0 0 169px;
+  display: block;
+  text-align: left;
+  padding: 13px 15px 15px;
+  border-radius: 21px;
+  background: #fbe7c6;
+  color: #5d3919;
+}
+.tpCard:nth-child(even) {
+  background: #e1eee2;
+  color: #204b39;
+}
+.tpCard:nth-child(3n) {
+  background: #e5e4f7;
+  color: #3f3667;
+}
+.tpCard > div,
+.tpItem,
+.tpMain,
+.tpTitle,
+.tpToggle,
+.tpStar,
+.tpSaveLink {
+  display: flex;
+  align-items: center;
+}
+.tpCard > div {
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.tpCard > span,
+.tpCard > b,
+.tpCard > small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: inherit;
+}
+.tpCard > span {
+  font-size: 14px;
+  font-weight: 650;
+}
+.tpCard > b {
+  font-size: 17px;
+  letter-spacing: -0.5px;
+  margin-top: 4px;
+}
+.tpCard > small {
+  font-size: 12px;
+  margin-top: 3px;
+}
+.tpCard .oIcon {
+  background: #fffcf2c9;
+  border-radius: 14px;
+  width: 41px;
+  height: 41px;
+}
+.tpStar svg {
+  fill: #edaa37;
+  stroke: #a86613;
+}
+.night .tpCard {
+  background: #483729;
+  color: #ffdfba;
+}
+.night .tpCard:nth-child(even) {
+  background: #284c3b;
+  color: #d4f8dc;
+}
+.night .tpCard:nth-child(3n) {
+  background: #363554;
+  color: #eeeafa;
+}
+.tpItem + .tpItem {
+  border-top: 1px solid var(--line);
+}
+.tpItem .round {
+  height: 34px;
+  width: 32px;
+  background: none !important;
+  border: none;
+  color: var(--muted);
+  margin-right: -7px;
+}
+.tpMain,
+.tpTitle {
+  flex: 1;
+  min-width: 0;
+  gap: 10px;
+  text-align: left;
+  justify-content: flex-start;
+  font-size: 14px;
+  letter-spacing: -0.25px;
+  font-weight: 700;
+}
+.tpMain {
+  padding: 10px 0;
+  min-height: 70px;
+}
+.tpMain > span:not(.oIcon),
+.tpTitle > span:not(.oIcon),
+.tpToggle > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tpMain b {
+  font-size: 13px;
+  margin-left: auto;
+  flex: none;
+  max-width: 43%;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.tpMain small,
+.tpTitle small,
+.tpToggle small {
+  font-weight: 500;
+  font-size: 12px;
+  letter-spacing: 0;
+  line-height: 1.45;
+  margin: 3px 0 0;
+}
+.tpMain .oIcon,
+.tpRoot .pOption .oIcon {
+  height: 39px;
+  width: 39px;
+  border-radius: 13px;
+}
+.tpTitle {
+  font-size: 16px;
+  margin-bottom: 17px;
+  gap: 13px;
+}
+.tpTitle .oIcon {
+  height: 51px;
+  width: 51px;
+  border-radius: 17px;
+}
+.tpArt {
+  display: block;
+  margin: 41px auto 22px;
+  width: 245px;
+}
+.tpEmpty {
+  text-align: center;
+  padding: 0 7px;
+  margin-bottom: 33px;
+}
+.tpEmpty h1 {
+  font-size: 23px;
+}
+.tpEmpty p {
+  font-size: 14px;
+  margin-top: 12px;
+}
+.tpIdeas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 11px;
+}
+.tpIdea {
+  flex-direction: column;
+  border-radius: 18px;
+  background: var(--paper);
+  padding: 15px 3px;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.tpIdea .oIcon {
+  width: 43px;
+  height: 43px;
+}
+.tpRoot .pBody > .link,
+.tpRoot .tray > .link,
+.tpSaveLink {
+  width: 100%;
+  justify-content: center;
+}
+.tpRoot .pBody > .link {
+  margin: 12px 0;
+}
+.tpSaveLink {
+  padding: 10px 0 13px;
+  gap: 7px;
+}
+.txEdit + .tpSaveLink {
+  border-top: 1px solid var(--line);
+}
+.tpRoot .tpToggle {
+  width: 100%;
+  text-align: left;
+  font-weight: 700;
+  font-size: 14px;
+  border-radius: 17px;
+  padding: 14px;
+  background: var(--paper);
+  margin: 18px 0 6px;
+  justify-content: space-between;
+}
+.tpToggle .toggle {
+  flex: none;
+}
+.tpRoot label.field {
+  display: block;
+}
+.tpRoot .field > .pOption {
+  min-height: 58px;
+  margin-top: 8px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 9px 13px;
+}
+.tpRoot .field > .pOption .token {
+  width: 36px;
+  height: 36px;
+  border-radius: 13px;
+}
+.tpRoot .field > .pOption > span {
+  min-width: 0;
+}
+.tpRoot .field > .pOption > svg {
+  color: var(--muted);
+}
+.tpRoot .pTray .pOption {
+  min-height: 58px;
+}
+.tpRoot .pTray .pOption:has(.rose) {
+  color: var(--debit);
+}
+.phone .tpRoot .pTray > .pOption {
+  background: transparent;
+}
+.tpRoot .pTray .tpTitle {
+  margin: 8px 0 13px;
+}
+.tpRoot .pTray h3 {
+  text-align: left;
+  margin: 17px 0 9px;
+}
+.tpRoot .pTray .pChips {
+  gap: 7px;
+  overflow: visible;
+}
+.tpRoot .pTray .pChips button {
+  padding: 0 16px;
+}
+.tpRoot .pTray .pBox {
+  margin: 0;
+}
+.tpRoot .pOption .tpRemove {
+  font-size: 13px;
+  color: var(--debit);
+}
+.tpRoot .tpHint {
+  text-align: center;
+  font-size: 14px;
+  margin: 15px;
+}
+.tpRoot .fReceipt small {
+  margin-top: 6px;
+}
+.tpRoot .plSaved {
+  margin: 12px 0;
+}
+.tpConfirm {
+  margin-bottom: 20px;
+}
+.tpConfirm .oIcon {
+  height: 55px;
+  width: 55px;
+  border-radius: 19px;
+  margin: 0 auto 8px;
+}
+.tpConfirm h2 {
+  font-size: 18px;
+  margin: 3px 0;
+}
+.tpConfirm h1 {
+  font-size: 28px;
+  margin: 3px 0 0;
+}
+.tpRoot .pTray footer {
+  padding-top: 14px;
+}
+.tpRoot .pRow {
+  min-height: 68px;
+}
+.tpRoot .pOption > span {
+  overflow-wrap: anywhere;
+}
+.tpRoot .pBody > .oSegment {
+  margin: 12px 0;
+}
+.tpRoot .pBody > .pBox + .pBox {
+  margin-top: 16px;
+}
+.tpRoot .pBody .pNotice {
+  margin-top: 14px;
+}
+.tpRoot .field .pFace {
+  width: 39px;
+  height: 39px;
+}
+.tray:has(.tpChooser) {
+  padding: 32px 20px 38px;
+  max-height: 93%;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.tpChooser > h2 {
+  margin-bottom: 17px;
+}
+.tpChooser .shortcuts {
+  margin: 18px 0 24px;
+  row-gap: 13px;
+}
+.tpChooser .tpMain {
+  min-height: 63px;
+  padding: 9px 0;
+}
+.tpChooser .sectionLine .link {
+  font-size: 13px;
+}
+.tpChooser .pBox {
+  background: var(--paper, #fff);
+}
+.tpChooser .oIcon {
+  background: color-mix(in srgb, var(--accent) 14%, var(--paper, #fff));
+}
+.tpRoot footer .tpToggle {
+  margin: 0 0 6px;
+  background: none;
+  padding: 0 5px;
+  min-height: 36px;
+}
+.tpRoot footer .tpToggle small {
+  display: none;
+}
+.tpRoot .tpTab .pBox {
+  max-height: 385px;
+  overflow: auto;
+  scrollbar-width: none;
+}
+.tpRoot .tpTab > .link {
+  margin-top: 12px;
+}
+.night .phone :is(.tpRoot, .tpChooser) .oIcon {
+  color: color-mix(in srgb, var(--accent) 33%, white);
+  background: color-mix(in srgb, var(--accent) 29%, #253e36);
+}

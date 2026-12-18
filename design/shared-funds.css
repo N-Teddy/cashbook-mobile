@@ -1,0 +1,151 @@
+/* Shared funds extends the Accounts and Funds layouts. */
+.sf .sfBreakdown {
+  border-top: 1px solid #ffffff38;
+  padding: 12px 0;
+  display: grid;
+  gap: 9px;
+}
+.sf .aList .sfBreakdown {
+  padding: 9px 0;
+  gap: 6px;
+}
+.sf .aList .aBalance:has(.sfBreakdown) .aBar {
+  margin: 9px 0;
+}
+.sfBreakdown div,
+.sfRoster,
+.sfFaces,
+.sfPerson,
+.sfStyles {
+  display: flex;
+  align-items: center;
+}
+.sfBreakdown div {
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+}
+.sf .sfBreakdown b {
+  color: inherit;
+  text-align: right;
+}
+.sf .sfRoster {
+  background: var(--paper);
+  width: 100%;
+  padding: 12px 15px;
+  border-radius: 19px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.sfRoster svg {
+  margin-left: auto;
+}
+.sf .sfFaces > * {
+  width: 33px;
+  height: 33px;
+  border-radius: 50%;
+  border: 2px solid var(--paper);
+}
+.sf .sfFaces > * + * {
+  margin-left: -9px;
+}
+.sfFaces b {
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  font-size: 11px;
+}
+.sf .sfPerson {
+  gap: 8px;
+}
+.sf .sfPerson .pFace {
+  height: 30px;
+  width: 30px;
+}
+.sf .sfResults {
+  margin-top: 14px;
+}
+.sf .pRow:disabled,
+.sf .shortcut:disabled {
+  opacity: 0.5;
+}
+.sf .sfHint {
+  display: block;
+  margin: 10px 2px 17px;
+}
+.sf .sfStyles {
+  justify-content: space-between;
+  gap: 4px;
+}
+.sfStyles button {
+  border: 2px solid transparent;
+  border-radius: 16px;
+  padding: 3px;
+}
+.sfStyles [aria-pressed='true'] {
+  border-color: var(--credit);
+}
+.sf .sfStyles .token {
+  width: 41px;
+  height: 41px;
+  border-radius: 12px;
+}
+.sf .pLine b {
+  color: var(--ink);
+}
+.sf .pRow .pValue {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.sf .sfError {
+  font-size: 13px;
+  margin: 0 0 6px;
+}
+.sf .aList .pBody:has(.fFirst) .pArt {
+  margin: 32px auto 21px;
+}
+.sf .aCard .aTop > strong {
+  flex: none;
+}
+.sf .pMoney input {
+  font-size: min(32px, var(--valueSize, 32px));
+}
+.sf .aActions .shortcut {
+  font-size: 13px;
+}
+.sf .aStatement .fName small {
+  display: block;
+}
+.sf .fChips {
+  gap: 4px;
+}
+.sf .fChips button {
+  padding: 0 10px;
+}
+.sf .pBody:has(.sfRoster) {
+  padding-bottom: 38px;
+}
+.sf .aSwitch .toggle {
+  flex: none;
+}
+.sf button.aStatement {
+  width: 100%;
+}
+.sf .pArt .pFace:not(:nth-child(2)) {
+  width: 78px;
+  height: 78px;
+}
+.sf .pBio .pFace {
+  width: 62px;
+  height: 62px;
+}
+.sf .pBody > .pOption {
+  background: var(--paper);
+  border-radius: 18px;
+  padding: 12px;
+  min-height: 64px;
+}
+body.night .phone .sf .aSheet .pOption,
+body.night .phone .sf .aDetailName {
+  background-color: transparent;
+}

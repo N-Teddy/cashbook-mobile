@@ -1,0 +1,146 @@
+/* Preview-wide dark theme. The Home screen had its own dark rules already. */
+body.night {
+  --outer-bg: #0c1713;
+  --outer-dot: #274238;
+  background: var(--outer-bg) radial-gradient(var(--outer-dot) 0.78px, transparent 1px) 0 0 / 20px 20px;
+  color: #f3f7ef;
+}
+body.night header {
+  background: #10221c;
+  border-color: #2c493d;
+  color: #f3f7ef;
+}
+body.night .groupArrow {
+  background: #1c352b;
+  border-color: #3d5d4e;
+}
+body.night .groupArrow:hover:enabled {
+  background: #29493b;
+}
+body.night .tabs button,
+body.night .caption,
+body.night .caption span,
+body.night .controls select {
+  color: #c5d5ca;
+}
+body.night .tabs button.active,
+body.night .tabs button:hover {
+  color: #b5e8c5;
+}
+body.night .tabs .active:after {
+  background: #b5e8c5;
+}
+body.night .themeToggle {
+  background: #b5e8c5;
+  color: #163b2f;
+}
+body.night button.view {
+  background: #e3f0e3;
+  color: #173d31;
+}
+body.night .controls select,
+body.night .move,
+body.night .smallmove {
+  background: #1d352c;
+  border-color: #3b584b;
+  color: #f3f7ef;
+}
+body.night .phone {
+  --ink: #f3f7ef;
+  --green: #b5e8c5;
+  --muted: #b5c8bc;
+  --line: #3d5a4d;
+  --bg: #142b24;
+  --paper: #203b31;
+  --credit: #9fe7bd;
+  --debit: #ffbb97;
+  color: var(--ink);
+  color-scheme: dark;
+  box-shadow:
+    0 1px 2px #020b0820,
+    0 16px 36px -16px #020b0870,
+    0 0 0 1px #78a58a26;
+}
+body.night .phone .body,
+body.night .phone .pRoot,
+body.night .phone .pScreen,
+body.night .phone .desk,
+body.night .phone .surface {
+  background: var(--bg);
+}
+body.night .phone .status {
+  color: var(--ink);
+  background: var(--bg);
+}
+body.night .phone .handle {
+  background: var(--ink);
+}
+body.night .phone :is(.back, .row, .type, .sheet, .summary, .box, .option, .pBox, .pOption, .aCard, .aStyle, .aStatement, .aDetailName, .oSegment, .oIconLine, .oEntryField, .oSpectrum, .oQuick, .oMore, .oIntro, .oCopyItem, .profileCard, .day, .homeScroll > .shortcuts) {
+  background-color: var(--paper);
+  color: var(--ink);
+  border-color: var(--line);
+}
+body.night .phone :is(.field input, .field select, .pFind, .pMoney, .pAccountField, .fSplit input, .search input) {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--line);
+}
+body.night .phone :is(input, select, textarea)::placeholder {
+  color: #91aa9c;
+}
+body.night .phone :is(.row:not(:disabled):hover, .type:hover, .secondary:hover, .back:hover, .pRow:hover:enabled, .pOption:hover:enabled) {
+  background: #29483b;
+  border-color: #6eaa88;
+}
+body.night .phone .primary {
+  background: #b5e8c5;
+  color: #153d33;
+}
+body.night .phone :is(.secondary, .outline) {
+  background: #29483b;
+  color: #f3f7ef;
+}
+body.night .phone .link,
+body.night .phone .pGreen,
+body.night .phone .positive {
+  color: #9fe7bd;
+}
+body.night .phone .pRust,
+body.night .phone .pError,
+body.night .phone .aSheet [data-go='aDelete'] {
+  color: #ffbb97;
+}
+body.night .phone :is(.pNotice, .oIntro) {
+  background: #29483b;
+  color: #e7f5e8;
+}
+body.night .phone .pError {
+  background: #55372f;
+  color: #ffd5c6;
+}
+body.night .phone :is(.sheet, .tray, .drawer, .tip, .pUnder) {
+  color: var(--ink);
+}
+body.night .phone .scrim,
+body.night .phone .biometric:before {
+  background-color: #06100caa;
+}
+body.night .phone .aBalance,
+body.night .phone .fHero,
+body.night .phone .total,
+body.night .phone .pTotals {
+  color: #f3f7ef;
+}
+body.night .phone .oSegment .selected,
+body.night .phone .pAccountRow[aria-pressed='true'] .pRadio,
+body.night .phone .picked .pTick {
+  background: #b5e8c5;
+  color: #153d33;
+}
+body.night .phone .oSegment .selected {
+  color: #153d33;
+}
+body.night .phone .logo svg {
+  background: #e8efe5;
+  border-radius: 9px;
+}
