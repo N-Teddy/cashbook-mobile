@@ -3,7 +3,7 @@ import { radius, useTheme } from '@/theme';
 import { Icon, type IconName } from '../icon';
 import { AppText } from './text';
 
-type Kind = 'primary' | 'secondary' | 'outline' | 'link';
+type Kind = 'primary' | 'danger' | 'secondary' | 'outline' | 'link';
 
 export function Button({
   label,
@@ -22,7 +22,12 @@ export function Button({
   loading?: boolean;
 }) {
   const { colors } = useTheme();
-  const fg = kind === 'primary' ? colors.onGreen : kind === 'link' ? colors.link : colors.ink;
+  const fg =
+    kind === 'primary' || kind === 'danger'
+      ? colors.onGreen
+      : kind === 'link'
+        ? colors.link
+        : colors.ink;
   const off = disabled || loading;
   return (
     <Pressable
@@ -42,12 +47,14 @@ export function Button({
                   ? pressed
                     ? colors.greenPressed
                     : colors.green
-                  : kind === 'secondary'
-                    ? pressed
-                      ? colors.pressedBg
-                      : colors.paper
-                    : 'transparent',
-              borderWidth: kind === 'primary' ? 0 : 1,
+                  : kind === 'danger'
+                    ? colors.warn
+                    : kind === 'secondary'
+                      ? pressed
+                        ? colors.pressedBg
+                        : colors.paper
+                      : 'transparent',
+              borderWidth: kind === 'primary' || kind === 'danger' ? 0 : 1,
               borderStyle: kind === 'outline' ? 'dashed' : 'solid',
               borderColor:
                 kind === 'outline'

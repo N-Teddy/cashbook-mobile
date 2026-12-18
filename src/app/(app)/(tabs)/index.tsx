@@ -105,7 +105,7 @@ export default function Home() {
             <SectionLine
               title={t('home.myAccounts')}
               link={t('home.add')}
-              onLink={() => openModule('accounts')}
+              onLink={() => router.push('/accounts/new')}
             />
             <ScrollView
               horizontal
@@ -118,10 +118,10 @@ export default function Home() {
                   key={a.id}
                   account={a}
                   hidden={hidden}
-                  onPress={() => openModule('accounts')}
+                  onPress={() => router.push({ pathname: '/accounts/[id]', params: { id: a.id } })}
                 />
               ))}
-              <NewCard label={t('home.addAccount')} onPress={() => openModule('accounts')} />
+              <NewCard label={t('home.addAccount')} onPress={() => router.push('/accounts/new')} />
             </ScrollView>
             <SectionLine title={t('home.quickAccess')} />
             <Panel

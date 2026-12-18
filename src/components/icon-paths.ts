@@ -52,6 +52,14 @@ export const ICON_PATHS = {
   palette:
     'M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 0-4h-1a2 2 0 0 1 0-4h5a4 4 0 0 0 0-8h-5ZM7 10h.1M10 7h.1M15 7h.1M18 10h.1',
   bin: 'M5 7h14M10 11v6M14 11v6M8 7l1-3h6l1 3M6 7l1 14h10l1-14',
+  // Accounts module (cashbook-design/accounts.js)
+  star: 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8Z',
+  more: 'M6 12a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0M13.5 12a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0M21 12a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0',
+  edit: 'M4 20h4L19 9l-4-4L4 16ZM13 7l4 4',
+  filter: 'M3 5h18l-7 8v6l-4 2v-8Z',
+  restore: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5',
+  info: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v6M12 7.5v.1',
+  scale: 'M12 3v18M7 21h10M4 7h16M4 7l-2 7a3 3 0 0 0 6 0Zm16 0-2 7a3 3 0 0 0 6 0Z',
   // Home module (cashbook-design/home.js)
   globe: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2Q4 12 12 22Q20 12 12 2',
   theme: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 2v20M16 4v16M19 6v12',

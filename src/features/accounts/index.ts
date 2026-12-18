@@ -1,0 +1,122 @@
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { BackHandler } from 'react-native';
+import { type Account, type AccountType, api } from '@/api';
+import type { IconName } from '@/components/icon';
+import { ICON_PATHS } from '@/components/icon-paths';
+import { ACCOUNT_TINT, type Tint } from '@/features/home';
+import { artFor } from '@/features/profiles';
+import { report } from '@/feedback';
+import type { TKey } from '@/i18n/translate';
+
+export const TINTS: Tint[] = ['mint', 'gold', 'sky', 'rose', 'lilac', 'stone'];
+
+/** Icons offered in the appearance sheet (design aStyle / oIcons). */
+export const ACCOUNT_ICONS: IconName[] = [
+  'wallet',
+  'cash',
+  'mobile',
+  'bank',
+  'card',
+  'grow',
+  'bag',
+  'coin',
+  'cart',
+  'home',
+  'shield',
+  'globe',
+];
+
+/** Tint and icon of an account: its own choice when set, else the defaults for its type. */
+export function lookOf(a: Pick<Account, 'type' | 'icon' | 'color'>): {
+  tint: Tint;
+  icon: IconName;
+} {
+  const tint = TINTS.includes(a.color as Tint)
+    ? (a.color as Tint)
+    : (ACCOUNT_TINT[a.type] ?? 'mint');
+  const icon = a.icon && a.icon in ICON_PATHS ? (a.icon as IconName) : (artFor(a.type) as IconName);
+  return { tint, icon };
+}
+
+/** "Mobile money · •••• 4821" */
+export function kindLine(a: Pick<Account, 'type' | 'accountNumber'>, t: (k: TKey) => string) {
+  const digits = a.accountNumber?.replace(/\D/g, '').slice(-4);
+  return digits ? `${t(`accountTypes.${a.type}`)} · •••• ${digits}` : t(`accountTypes.${a.type}`);
+}
+
+/** Label of the optional provider field, per type (design: Mobile provider, Bank, …). */
+export const providerKey = (type: AccountType): TKey => `accounts.provider.${type}` as TKey;
+
+/** Why the API would refuse to archive or delete this account, checked before asking. */
+export function blockedReason(a: Account): 'default' | 'balance' | null {
+  if (a.isDefault) return 'default';
+  if (Number(a.currentBalance ?? 0) !== 0) return 'balance';
+  return null;
+}
+
+/** Matches name, provider or the last digits (design aSearch). */
+export function matches(a: Account, query: string) {
+  const q = query.trim().toLocaleLowerCase();
+  if (!q) return true;
+  return [a.name, a.institutionName ?? '', a.accountNumber ?? '']
+    .join(' ')
+    .toLocaleLowerCase()
+    .includes(q);
+}
+
+/** The profile's accounts, reloaded each time the screen comes into view. */
+export function useAccounts(includeArchived = false) {
+  const [accounts, setAccounts] = useState<Account[]>();
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(async () => {
+    try {
+      setAccounts((await api.get('/accounts', { query: { includeArchived } })).data);
+      setFailed(false);
+    } catch (e) {
+      report(e);
+      setFailed(true);
+    }
+  }, [includeArchived]);
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
+  return { accounts, failed, reload: load };
+}
+
+/** One account, reloaded on focus (after editing, reconciling, transferring). */
+export function useAccount(id: string) {
+  const [account, setAccount] = useState<Account>();
+  const load = useCallback(async () => {
+    try {
+      setAccount((await api.get('/accounts/{id}', { params: { id } })).data);
+    } catch (e) {
+      report(e);
+    }
+  }, [id]);
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
+  return { account, reload: load };
+}
+
+export const sumBalances = (list: Account[]) =>
+  list.reduce((s, a) => s + Number(a.currentBalance ?? 0), 0);
+
+/** Android back steps within a screen (review → form) instead of leaving it, while `active`. */
+export function useStepBack(active: boolean, back: () => void) {
+  useFocusEffect(
+    useCallback(() => {
+      if (!active) return;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        back();
+        return true;
+      });
+      return () => sub.remove();
+    }, [active, back]),
+  );
+}

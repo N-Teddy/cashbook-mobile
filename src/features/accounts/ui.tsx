@@ -1,0 +1,261 @@
+import { type ReactNode, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import type { Account } from '@/api';
+import { Icon, type IconName } from '@/components/icon';
+import { AppText, BottomSheet, Button } from '@/components/ui';
+import { Token } from '@/features/home/ui';
+import { useI18n } from '@/i18n';
+import { formatMoney } from '@/lib/format';
+import { useTheme } from '@/theme';
+import { kindLine, lookOf } from './index';
+
+/** Token, name and "Type · •••• 1234" (design .aIdentity). */
+export function Identity({ account, right }: { account: Account; right?: ReactNode }) {
+  const { t } = useI18n();
+  const look = lookOf(account);
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+      <Token icon={look.icon} tint={look.tint} size={43} iconSize={22} />
+      <View style={{ flex: 1 }}>
+        <AppText variant="bodyStrong" numberOfLines={1} style={{ fontSize: 15 }}>
+          {account.name}
+        </AppText>
+        <AppText variant="small" numberOfLines={1} style={{ fontSize: 12 }}>
+          {kindLine(account, t)}
+        </AppText>
+      </View>
+      {right}
+    </View>
+  );
+}
+
+/** Small green "Default" pill with a filled star (design .aDefault). */
+export function DefaultBadge() {
+  const { t } = useI18n();
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        backgroundColor: '#e5f3e5',
+        borderRadius: 12,
+        paddingVertical: 4,
+        paddingHorizontal: 8,
+      }}
+    >
+      <Icon name="star" color="#205840" size={12} fill />
+      <AppText style={{ fontSize: 10.5, fontWeight: '700', color: '#205840' }}>
+        {t('accounts.default')}
+      </AppText>
+    </View>
+  );
+}
+
+/** One account in the list (design .aCard): identity, default badge, balance. */
+export function AccountCard({
+  account,
+  hidden,
+  onPress,
+}: {
+  account: Account;
+  hidden: boolean;
+  onPress: () => void;
+}) {
+  const { lang } = useI18n();
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => ({
+        backgroundColor: pressed ? colors.pressedBg : colors.paper,
+        borderRadius: 22,
+        borderWidth: 1,
+        borderColor: colors.line,
+        paddingVertical: 13,
+        paddingHorizontal: 16,
+        marginBottom: 10,
+      })}
+    >
+      <Identity
+        account={account}
+        right={
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            {account.isDefault ? <DefaultBadge /> : null}
+            <Icon name="next" color={colors.muted} size={18} />
+          </View>
+        }
+      />
+      <AppText
+        variant="heading"
+        numberOfLines={1}
+        style={{ marginTop: 10, fontSize: 21, fontVariant: ['tabular-nums'] }}
+      >
+        {formatMoney(Number(account.currentBalance ?? 0), account.currency, lang, { hidden })}
+      </AppText>
+    </Pressable>
+  );
+}
+
+/** Dark green balance card (design .aBalance). Sized from layout: a % sized Svg keeps its first height. */
+export function MoneyCard({ children }: { children: ReactNode }) {
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  return (
+    <View
+      onLayout={(e) => setSize(e.nativeEvent.layout)}
+      style={{ borderRadius: 25, overflow: 'hidden', padding: 20, paddingTop: 18 }}
+    >
+      <Svg width={size.width} height={size.height} style={StyleSheet.absoluteFill}>
+        <Defs>
+          <LinearGradient id="acc" x1="0" y1="0" x2="1" y2="0.6">
+            <Stop offset="0" stopColor="#113e32" />
+            <Stop offset="1" stopColor="#236348" />
+          </LinearGradient>
+        </Defs>
+        <Rect width={size.width} height={size.height} fill="url(#acc)" />
+      </Svg>
+      {children}
+    </View>
+  );
+}
+
+/** Light text on the money card. */
+export const onCard = { soft: '#d7e8df', strong: '#ffffff' };
+
+/** Sheet row with an icon (design .pOption in aMenu / aOptions). */
+export function SheetOption({
+  icon,
+  label,
+  onPress,
+  danger,
+}: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  danger?: boolean;
+}) {
+  const { colors } = useTheme();
+  const color = danger ? colors.warn : colors.ink;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 14,
+        minHeight: 54,
+        paddingHorizontal: 6,
+        borderRadius: 16,
+        backgroundColor: pressed ? colors.pressedBg : 'transparent',
+      })}
+    >
+      <Icon name={icon} color={color} size={21} />
+      <AppText variant="bodyStrong" style={{ color, flex: 1 }}>
+        {label}
+      </AppText>
+    </Pressable>
+  );
+}
+
+export type ConfirmProps = {
+  visible: boolean;
+  title: string;
+  text: string;
+  action: string;
+  onConfirm: () => void;
+  onClose: () => void;
+  danger?: boolean;
+  busy?: boolean;
+  /** Label of the second button; defaults to Cancel. */
+  cancel?: string;
+};
+
+/** Question with a main and a cancel button, in a bottom sheet (design pNotice confirms). */
+export function ConfirmSheet({
+  visible,
+  title,
+  text,
+  action,
+  onConfirm,
+  onClose,
+  danger,
+  busy,
+  cancel,
+}: ConfirmProps) {
+  const { t } = useI18n();
+  return (
+    <BottomSheet visible={visible} onClose={onClose} title={title}>
+      <AppText style={{ marginBottom: 22 }}>{text}</AppText>
+      <View style={{ gap: 10 }}>
+        <Button
+          kind={danger ? 'danger' : 'primary'}
+          label={action}
+          loading={busy}
+          onPress={onConfirm}
+        />
+        <Button kind="secondary" label={cancel ?? t('common.cancel')} onPress={onClose} />
+      </View>
+    </BottomSheet>
+  );
+}
+
+/** Label / value pair in the info and summary panels. */
+export function InfoLine({
+  label,
+  value,
+  first,
+}: {
+  label: string;
+  value: string;
+  first?: boolean;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        gap: 16,
+        paddingVertical: 13,
+        borderTopWidth: first ? 0 : 1,
+        borderColor: colors.line,
+      }}
+    >
+      <AppText variant="small">{label}</AppText>
+      <AppText variant="label" style={{ flexShrink: 1, textAlign: 'right' }}>
+        {value}
+      </AppText>
+    </View>
+  );
+}
+
+/** Round floating button above the tab bar (design .pAdd). */
+export function Fab({ label, onPress }: { label: string; onPress: () => void }) {
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        position: 'absolute',
+        right: 20,
+        bottom: insets.bottom + 96,
+        width: 58,
+        height: 58,
+        borderRadius: 19,
+        backgroundColor: pressed ? colors.greenPressed : colors.green,
+        alignItems: 'center',
+        justifyContent: 'center',
+        elevation: 4,
+      })}
+    >
+      <Icon name="plus" color={colors.onGreen} size={26} />
+    </Pressable>
+  );
+}

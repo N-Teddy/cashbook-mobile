@@ -29,6 +29,24 @@ export interface ApiResponses {
   'get /reference/currencies': Currency[];
   'get /accounts': Account[];
   'post /accounts': Account;
+  'get /accounts/{id}': Account;
+  'patch /accounts/{id}': Account;
+  'delete /accounts/{id}': null;
+  'post /accounts/{id}/default': Account;
+  'post /accounts/{id}/archive': Account;
+  'post /accounts/{id}/unarchive': Account;
+  'post /accounts/transfer': {
+    fromAccount: { id: string; name: string; newBalance: number };
+    toAccount: { id: string; name: string; newBalance: number };
+  };
+  'post /accounts/{id}/reconcile': {
+    reconciledBalance: number;
+    previousBalance?: number;
+    adjustmentAmount?: number;
+  };
+  'get /accounts/{id}/statement': Transaction[];
+  'get /transactions/{id}': Transaction;
+  'post /transactions/{id}/reverse': unknown;
   'get /dashboard': Dashboard;
 }
 
@@ -81,15 +99,25 @@ export type AccountType =
   | 'credit_card'
   | 'investment';
 
-/** database/entities/account.entity.ts (amounts are decimals, sent as strings). */
+/** database/entities/account.entity.ts. The API adds `currentBalance` (ledger sum) on reads. */
 export type Account = {
   id: string;
   name: string;
   type: AccountType;
   currency: string;
-  balance: string | number;
+  accountNumber: string | null;
+  institutionName: string | null;
   isDefault: boolean;
+  icon: string | null;
+  color: string | null;
+  notes: string | null;
+  archivedAt: string | null;
+  createdAt?: string;
+  currentBalance?: number;
 };
+
+/** `meta` of a paginated list (the list itself is `data`). */
+export type PageMeta = { totalItems: number; totalPages: number; currentPage: number };
 
 export type TransactionType =
   | 'expense'
@@ -112,6 +140,10 @@ export type Transaction = {
   accountId: string | null;
   account: Pick<Account, 'id' | 'name' | 'type'> | null;
   category: { slug: string; name: string; icon?: string | null } | null;
+  isReversed?: boolean;
+  linkedTransactionId?: string | null;
+  reversesTransactionId?: string | null;
+  createdAt?: string;
 };
 
 /** modules/dashboard: dashboard.service.ts getSummary(). */

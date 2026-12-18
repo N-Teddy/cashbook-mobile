@@ -418,10 +418,15 @@ export function TransactionDays({
           </AppText>
           {day.items.map((tx, i) => {
             const look = txLook(tx, t);
-            const amount = formatMoney(Number(tx.amount) * (look.sign || 1), tx.currency, lang, {
-              hidden,
-              signed: look.sign !== 0,
-            });
+            const amount = formatMoney(
+              Math.abs(Number(tx.amount)) * (look.sign || 1),
+              tx.currency,
+              lang,
+              {
+                hidden,
+                signed: look.sign !== 0,
+              },
+            );
             return (
               <Pressable
                 key={tx.id}
@@ -444,7 +449,9 @@ export function TransactionDays({
                     {look.title}
                   </AppText>
                   <AppText variant="small" numberOfLines={1}>
-                    {tx.account?.name ?? ''}
+                    {tx.isReversed
+                      ? `${t('accounts.reversed')} · ${tx.account?.name ?? ''}`
+                      : (tx.account?.name ?? '')}
                   </AppText>
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>

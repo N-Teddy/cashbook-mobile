@@ -45,25 +45,41 @@ export const ACCOUNT_TINT: Record<string, Tint> = {
 
 // The API writes this description on the opening-balance entry of a new account.
 const OPENING = 'Starting Balance';
+// …and this prefix on reconciliation adjustments: "Balance Reconciliation (-500.00): note".
+const RECONCILED = 'Balance Reconciliation';
+// …and this one on the entry that undoes another: "Reversal of transaction <id>".
+const REVERSAL = 'Reversal of transaction';
 
 export type TxLook = { icon: IconName; tint: Tint; sign: 1 | -1 | 0; title: string };
 
 /**
- * Icon, tint, sign and title for a row. shortcut: the sign comes from the type alone (adjustments
- * count as money in); replace with the ledger direction once the transactions module exposes it.
+ * Icon, tint, sign and title for a row. A `transfer` row is the outgoing half (the API records the
+ * incoming half as income); adjustments carry their own sign in the amount.
  */
 export function txLook(tx: Transaction, t: (k: TKey) => string): TxLook {
   const title =
-    tx.description === OPENING ? t('tx.openingBalance') : tx.description || tx.category?.name || '';
+    tx.description === OPENING
+      ? t('tx.openingBalance')
+      : tx.description?.startsWith(RECONCILED)
+        ? t('tx.adjustment')
+        : tx.description?.startsWith(REVERSAL)
+          ? t('tx.reversal')
+          : tx.description || tx.category?.name || '';
   switch (tx.type) {
     case 'income':
       return { icon: 'incoming', tint: 'mint', sign: 1, title: title || t('quickAdd.income') };
     case 'expense':
       return { icon: 'outgoing', tint: 'rose', sign: -1, title: title || t('quickAdd.expense') };
     case 'transfer':
-      return { icon: 'swap', tint: 'sky', sign: 0, title: title || t('tx.transfer') };
+      return { icon: 'swap', tint: 'sky', sign: -1, title: title || t('tx.transfer') };
     case 'adjustment':
-      return { icon: 'wallet', tint: 'mint', sign: 1, title: title || t('tx.adjustment') };
+      if (tx.description === OPENING) return { icon: 'wallet', tint: 'mint', sign: 1, title };
+      return {
+        icon: 'sliders',
+        tint: 'stone',
+        sign: Number(tx.amount) < 0 ? -1 : 1,
+        title: title || t('tx.adjustment'),
+      };
     case 'contribution':
       return { icon: 'coin', tint: 'gold', sign: 0, title };
     case 'debt':

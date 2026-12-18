@@ -32,6 +32,13 @@ describe('home', () => {
     expect(txLook(tx('income'), t)).toMatchObject({ sign: 1, title: 'quickAdd.income' });
     expect(txLook(tx('expense', 'Rent'), t)).toMatchObject({ sign: -1, title: 'Rent' });
     expect(txLook(tx('adjustment', 'Starting Balance'), t).title).toBe('tx.openingBalance');
-    expect(txLook(tx('transfer'), t).sign).toBe(0);
+    expect(txLook(tx('transfer'), t).sign).toBe(-1);
+    const shortfall = {
+      type: 'adjustment',
+      description: 'Balance Reconciliation (-500.00)',
+      amount: '-500',
+      category: null,
+    } as never;
+    expect(txLook(shortfall, t)).toMatchObject({ sign: -1, title: 'tx.adjustment' });
   });
 });
