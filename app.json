@@ -44,7 +44,8 @@
           "resizeMode": "contain"
         }
       ],
-      "./plugins/with-ndk-enforcement"
+      "./plugins/with-ndk-enforcement",
+      "expo-localization"
     ],
     "runtimeVersion": "0.0.0",
     "updates": {
