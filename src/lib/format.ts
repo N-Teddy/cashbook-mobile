@@ -1,0 +1,83 @@
+import type { Lang } from '@/i18n/translate';
+
+const LOCALE: Record<Lang, string> = { en: 'en-GB', fr: 'fr-FR' };
+
+/** API amounts are Postgres decimals, so they arrive as strings ("25000.000") or numbers. */
+export function toAmount(value: number | string | null | undefined): number {
+  const n = typeof value === 'number' ? value : Number.parseFloat(value ?? '');
+  return Number.isFinite(n) ? n : 0;
+}
+
+/** Minor units of a currency (XAF 0, USD 2, TND 3). Prefer the API's reference `decimals` when you have it. */
+export function currencyDecimals(currency: string): number {
+  try {
+    return (
+      new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions()
+        .maximumFractionDigits ?? 2
+    );
+  } catch {
+    return 2;
+  }
+}
+
+export type MoneyOptions = {
+  /** Override the currency's minor units (from the API's currency reference). */
+  decimals?: number;
+  /** Privacy mode: the design replaces every amount with dots. */
+  hidden?: boolean;
+  /** Prefix + or − (the design usually shows the sign through colour instead). */
+  signed?: boolean;
+};
+
+/** "25,000 XAF" / "25 000 XAF", absolute by default, as in the design. */
+export function formatMoney(
+  value: number | string | null | undefined,
+  currency: string,
+  lang: Lang,
+  { decimals = currencyDecimals(currency), hidden, signed }: MoneyOptions = {},
+): string {
+  if (hidden) return '••••••';
+  const n = toAmount(value);
+  const digits = new Intl.NumberFormat(LOCALE[lang], {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(Math.abs(n));
+  const sign = signed && n !== 0 ? (n > 0 ? '+' : '−') : '';
+  return `${sign}${digits} ${currency}`;
+}
+
+const DATE_STYLES = {
+  /** 17 Dec · 17 déc. */
+  short: { day: 'numeric', month: 'short' },
+  /** 17 Dec 2026 · 17 déc. 2026 */
+  medium: { day: 'numeric', month: 'short', year: 'numeric' },
+  /** Thursday 17 December · jeudi 17 décembre */
+  full: { weekday: 'long', day: 'numeric', month: 'long' },
+  /** 14:05 */
+  time: { hour: '2-digit', minute: '2-digit' },
+} satisfies Record<string, Intl.DateTimeFormatOptions>;
+
+export type DateStyle = keyof typeof DATE_STYLES;
+
+/** Date-only strings ("2026-12-17") are read at local noon so no time zone shifts the day. */
+export function toDate(value: string | number | Date): Date {
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value))
+    return new Date(`${value}T12:00:00`);
+  return new Date(value);
+}
+
+export function formatDate(
+  value: string | number | Date,
+  lang: Lang,
+  style: DateStyle = 'medium',
+): string {
+  const date = toDate(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat(LOCALE[lang], DATE_STYLES[style]).format(date);
+}
+
+/** "2026-12-17" in local time, the shape the API takes for date-only fields. */
+export function toIsoDate(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}

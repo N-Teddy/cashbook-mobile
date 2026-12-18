@@ -26,6 +26,7 @@ import {
   TopBar,
 } from '@/components/ui';
 import { showToast, useSubmit } from '@/feedback';
+import { formatDate, formatMoney } from '@/lib/format';
 import { useTheme } from '@/theme';
 
 // Development-only gallery of the base components (open /kit). Not linked from the app.
@@ -136,6 +137,11 @@ export default function Kit() {
         <Button kind="link" label="A link action" />
         <Button label="Loading" loading />
       </View>
+      {(['en', 'fr'] as const).map((l) => (
+        <AppText key={l} variant="small" style={{ marginTop: 14 }}>
+          {`fmt-${l}: ${formatMoney('125000.000', 'XAF', l)} | ${formatMoney(-1234.5, 'TND', l, { signed: true })} | ${formatDate('2026-12-17', l, 'short')} | ${formatDate('2026-12-17', l, 'full')} | ${formatDate('2026-12-17T14:05:00', l, 'time')}`}
+        </AppText>
+      ))}
       <AppText variant="small" style={{ marginTop: 14 }}>
         Small print in the muted tone.
       </AppText>
