@@ -1,0 +1,105 @@
+// Values come from cashbook-design (style.css for light, theme.css for night). Keep names in step with it.
+
+export const light = {
+  bg: '#fbf9f3', // screen background
+  paper: '#ffffff', // cards, rows, fields, sheets
+  ink: '#153d33', // primary text
+  muted: '#616e67', // secondary text
+  fieldText: '#28463b',
+  placeholder: '#8a988f',
+  line: '#dfe4da', // borders, dividers
+  green: '#174c3c', // brand, primary button
+  onGreen: '#ffffff',
+  greenPressed: '#26604e',
+  link: '#1e694e',
+  secondaryBorder: '#d7ded5',
+  pressedBg: '#f2f8f2',
+  pressedBorder: '#7ba08a',
+  amber: '#e69942', // brand accent (coin)
+  focus: '#d89946',
+  credit: '#187351', // money in
+  debit: '#ab512e', // money out
+  warn: '#af482f',
+  tile: { bg: '#e1eee0', fg: '#24674e' },
+  tileWarm: { bg: '#ffebcf', fg: '#9d542a' },
+  tilePlain: { bg: '#f0f0ec', fg: '#5a685d' },
+  tileBlue: { bg: '#e6ecf0', fg: '#506881' },
+  notice: { bg: '#e5f1e4', fg: '#24533e' },
+  error: { bg: '#fbe5d8', fg: '#953522' },
+  toggleOff: '#d6dcd6',
+  dotOff: '#d1dcd1',
+  scrim: 'rgba(10, 38, 30, 0.35)',
+  handle: '#dbdfdc',
+};
+
+export type Palette = typeof light;
+
+export const dark: Palette = {
+  bg: '#142b24',
+  paper: '#203b31',
+  ink: '#f3f7ef',
+  muted: '#b5c8bc',
+  fieldText: '#f3f7ef',
+  placeholder: '#91aa9c',
+  line: '#3d5a4d',
+  green: '#b5e8c5',
+  onGreen: '#153d33',
+  greenPressed: '#9fd8b1',
+  link: '#9fe7bd',
+  secondaryBorder: '#3d5a4d',
+  pressedBg: '#29483b',
+  pressedBorder: '#6eaa88',
+  amber: '#f0a94f',
+  focus: '#d89946',
+  credit: '#9fe7bd',
+  debit: '#ffbb97',
+  warn: '#ffbb97',
+  // Night tiles are not drawn in the design; these keep the same hue on the night paper.
+  tile: { bg: '#29483b', fg: '#b5e8c5' },
+  tileWarm: { bg: '#4a3a26', fg: '#ffc98f' },
+  tilePlain: { bg: '#2a3d36', fg: '#c5d5ca' },
+  tileBlue: { bg: '#2a3b45', fg: '#b9cde0' },
+  notice: { bg: '#29483b', fg: '#e7f5e8' },
+  error: { bg: '#55372f', fg: '#ffd5c6' },
+  toggleOff: '#3d5a4d',
+  dotOff: '#3d5a4d',
+  scrim: 'rgba(6, 16, 12, 0.67)',
+  handle: '#3d5a4d',
+};
+
+export const radius = {
+  button: 18,
+  field: 15,
+  row: 21,
+  tile: 16,
+  code: 14,
+  key: 22,
+  tray: 28,
+  sheet: 35,
+  pill: 999,
+};
+
+export const space = {
+  screenX: 27,
+  screenTop: 9,
+  screenBottom: 22,
+  barHeight: 44,
+  barGap: 31,
+  fieldGap: 21,
+  rowGap: 14,
+};
+
+// size / weight / line height / letter spacing, from the design's h1, h2, p, small, buttons.
+export const typeScale = {
+  display: { fontSize: 39, weight: 800, lineHeight: 44, letterSpacing: -1.9 },
+  title: { fontSize: 32, weight: 800, lineHeight: 38, letterSpacing: -1.42 },
+  heading: { fontSize: 20, weight: 700, lineHeight: 26, letterSpacing: -0.65 },
+  body: { fontSize: 16, weight: 500, lineHeight: 25, letterSpacing: -0.25 },
+  bodyStrong: { fontSize: 16, weight: 700, lineHeight: 22, letterSpacing: -0.25 },
+  label: { fontSize: 14, weight: 700, lineHeight: 20, letterSpacing: 0 },
+  link: { fontSize: 15, weight: 700, lineHeight: 20, letterSpacing: -0.15 },
+  small: { fontSize: 13, weight: 500, lineHeight: 20, letterSpacing: 0 },
+  button: { fontSize: 16, weight: 700, lineHeight: 20, letterSpacing: -0.2 },
+} as const;
+
+export type TypeVariant = keyof typeof typeScale;
