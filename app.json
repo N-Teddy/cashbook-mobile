@@ -61,7 +61,9 @@
         }
       ]
     ],
-    "runtimeVersion": "0.0.0",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
     "updates": {
       "url": "https://u.expo.dev/cdcb01a9-ff64-4dfc-b33b-9f4cef8dea57",
       "enabled": true,

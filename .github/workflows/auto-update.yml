@@ -1,16 +1,9 @@
 name: EAS Over-The-Air (OTA) Auto Update
 
+# Automatic publish on push to master is paused during the reimplementation:
+# an update built from unfinished code must never reach installed production apps.
+# Restore the `push:` trigger (see git history) once the new app is released.
 on:
-  push:
-    branches: [ master ]
-    paths:
-      - 'src/**'
-      - 'assets/**'
-      - 'app.json'
-      - 'package.json'
-      - '!android/**'
-      - '!ios/**'
-      - '!.github/**'
   workflow_dispatch:
     inputs:
       channel:
