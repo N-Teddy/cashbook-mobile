@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { type Account, api, type Fund, type FundBreakdown, type FundType } from '@/api';
 import type { IconName } from '@/components/icon';
 import { ICON_PATHS } from '@/components/icon-paths';
@@ -140,4 +140,37 @@ export function useFund(id: string) {
     }, [load]),
   );
   return { fund, parts, reload: load };
+}
+
+/**
+ * Active funds and what each holds in every account (fundId -> accountId -> amount).
+ * shortcut: one breakdown call per fund, fine for a handful; add an API route if profiles keep many funds.
+ */
+export function useFundShares() {
+  const { funds } = useFunds();
+  const [shares, setShares] = useState<Record<string, Record<string, number>>>();
+  useEffect(() => {
+    if (!funds) return;
+    let live = true;
+    Promise.all(funds.map((f) => api.get('/funds/{id}/breakdown', { params: { id: f.id } }))).then(
+      (rs) => {
+        if (!live) return;
+        setShares(
+          Object.fromEntries(
+            funds.map((f, i) => [
+              f.id,
+              Object.fromEntries(
+                rs[i].data.accountBreakdown.map((p) => [p.accountId, p.allocatedAmount]),
+              ),
+            ]),
+          ),
+        );
+      },
+      report,
+    );
+    return () => {
+      live = false;
+    };
+  }, [funds]);
+  return { funds, shares };
 }

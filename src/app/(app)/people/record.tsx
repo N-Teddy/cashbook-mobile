@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { type Account, api } from '@/api';
 import { Icon } from '@/components/icon';
@@ -15,6 +15,8 @@ import {
   TextField,
 } from '@/components/ui';
 import { lookOf, recentDays, useAccounts, useStepBack } from '@/features/accounts';
+import { freeIn, useFundShares } from '@/features/funds';
+import { FundMark } from '@/features/funds/ui';
 import { Desk } from '@/features/home/desk';
 import { Panel, Token } from '@/features/home/ui';
 import {
@@ -52,7 +54,6 @@ type Step = 'form' | 'review' | 'saved';
 export default function RecordEntry() {
   const { id, kind } = useLocalSearchParams<{ id: string; kind: Kind }>();
   const { t, lang } = useI18n();
-  const { colors } = useTheme();
   const { person } = usePerson(id);
   const { accounts } = useAccounts();
   const { profile } = useActiveProfile();
@@ -64,7 +65,9 @@ export default function RecordEntry() {
   const [day, setDay] = useState(toIsoDate(new Date()));
   const [note, setNote] = useState('');
   const [overpayment, setOverpayment] = useState<Overpayment>();
-  const [pick, setPick] = useState<'account' | 'day' | 'excess' | null>(null);
+  const [fundId, setFundId] = useState<string>();
+  const { funds, shares } = useFundShares();
+  const [pick, setPick] = useState<'account' | 'fund' | 'day' | 'excess' | null>(null);
   const [step, setStep] = useState<Step>('form');
   const [error, setError] = useState<string>();
   // Balance before saving, so the success screen can show the new one.
@@ -111,6 +114,12 @@ export default function RecordEntry() {
       ? t(incoming ? 'people.repaidInTitle' : 'people.repaidOutTitle')
       : t(`people.kinds.${kind}`);
   const low = (a?: Account) => !write && !incoming && value > balanceOf(a);
+  // Funds only matter once the profile has some (design fundField / fundPicker).
+  const useFund = !write && !!funds?.length;
+  const fund = funds?.find((f) => f.id === fundId);
+  const heldBy = (fid?: string) =>
+    fid ? (shares?.[fid]?.[accountId ?? ''] ?? 0) : account ? freeIn(account) : 0;
+  const fundLow = (fid?: string) => useFund && !incoming && !!shares && value > heldBy(fid);
 
   if (!person)
     return (
@@ -150,6 +159,7 @@ export default function RecordEntry() {
     if (write && value > Math.abs(net)) return setError(t('people.errors.writeMax'));
     if (write && !note.trim()) return setError(t('people.errors.reason'));
     if (low(account)) return setError(lowText);
+    if (fundLow(fundId)) return setError(t('people.fundLow', { amount: money(heldBy(fundId)) }));
     if (excess > 0) return setPick('excess');
     setStep('review');
   };
@@ -158,7 +168,13 @@ export default function RecordEntry() {
     const date = day === days[0] ? {} : { date: day };
     const notes = note.trim() ? { notes: note.trim() } : {};
     const params = { id };
-    const base = { accountId: accountId as string, amount: value, ...date, ...notes };
+    const base = {
+      accountId: accountId as string,
+      amount: value,
+      ...date,
+      ...notes,
+      ...(useFund && fundId ? { fundId } : {}),
+    };
     const r = await submit(
       () =>
         kind === 'lend'
@@ -204,6 +220,7 @@ export default function RecordEntry() {
       {!write && account ? (
         <Line label={t(incoming ? 'people.receivedIn' : 'people.paidFrom')} value={account.name} />
       ) : null}
+      {useFund && fund ? <Line label={t('people.fund')} value={fund.name} /> : null}
       <Line label={t('accounts.date')} value={formatDate(day, lang, 'medium')} />
       {note.trim() ? (
         <Line label={t(write ? 'people.reason' : 'accounts.note')} value={note.trim()} />
@@ -346,6 +363,23 @@ export default function RecordEntry() {
           onPress={many ? () => setPick('account') : undefined}
         />
       ) : null}
+      {useFund ? (
+        <SelectField
+          label={t('accounts.optional', {
+            label: t(incoming ? 'people.allocateTo' : 'people.moneySource'),
+          })}
+          value={fund?.name ?? t('people.unallocated')}
+          suffix={shares ? money(heldBy(fundId)) : undefined}
+          leading={
+            fund ? (
+              <FundMark fund={fund} size={36} />
+            ) : (
+              <Token icon="coin" tint="stone" size={36} iconSize={20} />
+            )
+          }
+          onPress={() => setPick('fund')}
+        />
+      ) : null}
       {error ? <Notice kind="error" icon="warn" text={error} /> : null}
       <SelectField
         label={t('accounts.date')}
@@ -389,69 +423,57 @@ export default function RecordEntry() {
             const blocked = low(a);
             const on = !blocked && a.id === accountId;
             return (
-              <Pressable
+              <Choice
                 key={a.id}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: on, disabled: blocked }}
-                disabled={blocked}
+                first={i === 0}
+                mark={<Token {...lookOf(a)} size={36} iconSize={20} />}
+                title={a.name}
+                sub={t(`accountTypes.${a.type}`)}
+                amount={money(balanceOf(a))}
+                blocked={blocked}
+                on={on}
                 onPress={() => {
                   setAccountId(a.id);
+                  setFundId(undefined);
                   setError(undefined);
                   setPick(null);
                 }}
-                style={({ pressed }) => ({
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 9,
-                  minHeight: 70,
-                  paddingVertical: 11,
-                  borderTopWidth: i ? 1 : 0,
-                  borderColor: colors.line,
-                  opacity: blocked ? 0.55 : pressed ? 0.7 : 1,
-                })}
-              >
-                <Token {...lookOf(a)} size={36} iconSize={20} />
-                <View style={{ flex: 1 }}>
-                  <AppText variant="bodyStrong" style={{ fontSize: 14 }} numberOfLines={1}>
-                    {a.name}
-                  </AppText>
-                  <AppText variant="small" style={{ fontSize: 12 }}>
-                    {t(`accountTypes.${a.type}`)}
-                  </AppText>
-                </View>
-                <View style={{ alignItems: 'flex-end' }}>
-                  <AppText variant="label" style={{ fontSize: 13 }}>
-                    {money(balanceOf(a))}
-                  </AppText>
-                  {blocked ? (
-                    <AppText
-                      variant="small"
-                      tone="debit"
-                      style={{ fontSize: 11, fontWeight: '600' }}
-                    >
-                      {t('people.insufficient')}
-                    </AppText>
-                  ) : null}
-                </View>
-                {blocked ? (
-                  <Icon name="lock" color={colors.muted} size={17} />
-                ) : (
-                  <View
-                    style={{
-                      width: 20,
-                      height: 20,
-                      borderRadius: 10,
-                      borderWidth: 1,
-                      borderColor: on ? colors.green : '#b6c6bd',
-                      backgroundColor: on ? colors.green : 'transparent',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    {on ? <Icon name="check" color={colors.bg} size={13} /> : null}
-                  </View>
-                )}
-              </Pressable>
+              />
+            );
+          })}
+        </Panel>
+      </BottomSheet>
+      <BottomSheet visible={pick === 'fund'} onClose={() => setPick(null)}>
+        <AppText variant="heading" style={{ fontSize: 23 }}>
+          {t(incoming ? 'people.allocateTo' : 'people.chooseSource')}
+        </AppText>
+        <AppText variant="small" style={{ fontSize: 14, marginTop: 5, marginBottom: 16 }}>
+          {`${account?.name ?? ''} · ${money(value)}`}
+        </AppText>
+        <Panel style={{ paddingHorizontal: 12, borderRadius: 22 }}>
+          {[undefined, ...(funds ?? [])].map((f, i) => {
+            const blocked = fundLow(f?.id);
+            return (
+              <Choice
+                key={f?.id ?? 'none'}
+                first={i === 0}
+                mark={
+                  f ? (
+                    <FundMark fund={f} size={36} />
+                  ) : (
+                    <Token icon="coin" tint="stone" size={36} iconSize={20} />
+                  )
+                }
+                title={f?.name ?? t('people.unallocated')}
+                amount={shares ? money(heldBy(f?.id)) : ''}
+                blocked={blocked}
+                on={!blocked && f?.id === fundId}
+                onPress={() => {
+                  setFundId(f?.id);
+                  setError(undefined);
+                  setPick(null);
+                }}
+              />
             );
           })}
         </Panel>
@@ -498,5 +520,87 @@ export default function RecordEntry() {
         />
       </BottomSheet>
     </Desk>
+  );
+}
+
+/** One radio row of the account and fund sheets (design pAccountRow). */
+function Choice({
+  first,
+  mark,
+  title,
+  sub,
+  amount,
+  blocked,
+  on,
+  onPress,
+}: {
+  first: boolean;
+  mark: ReactNode;
+  title: string;
+  sub?: string;
+  amount: string;
+  blocked: boolean;
+  on: boolean;
+  onPress: () => void;
+}) {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ checked: on, disabled: blocked }}
+      disabled={blocked}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 9,
+        minHeight: 70,
+        paddingVertical: 11,
+        borderTopWidth: first ? 0 : 1,
+        borderColor: colors.line,
+        opacity: blocked ? 0.55 : pressed ? 0.7 : 1,
+      })}
+    >
+      {mark}
+      <View style={{ flex: 1 }}>
+        <AppText variant="bodyStrong" style={{ fontSize: 14 }} numberOfLines={1}>
+          {title}
+        </AppText>
+        {sub ? (
+          <AppText variant="small" style={{ fontSize: 12 }}>
+            {sub}
+          </AppText>
+        ) : null}
+      </View>
+      <View style={{ alignItems: 'flex-end' }}>
+        <AppText variant="label" style={{ fontSize: 13 }}>
+          {amount}
+        </AppText>
+        {blocked ? (
+          <AppText variant="small" tone="debit" style={{ fontSize: 11, fontWeight: '600' }}>
+            {t('people.insufficient')}
+          </AppText>
+        ) : null}
+      </View>
+      {blocked ? (
+        <Icon name="lock" color={colors.muted} size={17} />
+      ) : (
+        <View
+          style={{
+            width: 20,
+            height: 20,
+            borderRadius: 10,
+            borderWidth: 1,
+            borderColor: on ? colors.green : '#b6c6bd',
+            backgroundColor: on ? colors.green : 'transparent',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          {on ? <Icon name="check" color={colors.bg} size={13} /> : null}
+        </View>
+      )}
+    </Pressable>
   );
 }

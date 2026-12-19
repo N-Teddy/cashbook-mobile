@@ -2922,6 +2922,8 @@ export interface components {
        * @example Lent for lunch
        */
       notes?: string;
+      /** @description Fund the money comes from (outgoing) or is allocated to (incoming). Omit for unallocated cash. */
+      fundId?: string;
     };
     BorrowMoneyDto: {
       /**
@@ -2944,6 +2946,8 @@ export interface components {
        * @example Borrowed for rent short-fall
        */
       notes?: string;
+      /** @description Fund the money comes from (outgoing) or is allocated to (incoming). Omit for unallocated cash. */
+      fundId?: string;
     };
     RecordRepaymentDto: {
       /**
@@ -2977,6 +2981,8 @@ export interface components {
        * @enum {string}
        */
       overpayment?: 'gift' | 'new_debt';
+      /** @description Fund the money comes from (outgoing) or is allocated to (incoming). Omit for unallocated cash. */
+      fundId?: string;
     };
     RecordGiftDto: {
       /**
@@ -3005,6 +3011,8 @@ export interface components {
        * @example Birthday gift
        */
       notes?: string;
+      /** @description Fund the money comes from (outgoing) or is allocated to (incoming). Omit for unallocated cash. */
+      fundId?: string;
     };
     WriteOffDebtDto: {
       /**

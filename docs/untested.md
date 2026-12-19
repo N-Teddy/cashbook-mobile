@@ -7,7 +7,7 @@
 | 1 | Transactions and Ledger | done, tested on the phone 19 Dec |
 | 2 | Categories and Tags | done, tested on the phone 19 Dec |
 | 3 | Funds | done, tested on the phone 19 Dec |
-| 4 | People: fund source | todo |
+| 4 | People: fund source | done, tested on the phone 19 Dec |
 | 5 | Shared funds | todo |
 | 6 | Places | todo |
 | 7 | Collections | todo |
@@ -174,4 +174,36 @@ Choices to confirm:
 - The savings target date is picked from month ends (the next three years), like the period trays.
 - Entry descriptions default to short translated text ("Set aside in Vacation") when no note is
   given.
+
+## 4. People: fund source
+
+Screens (design people.js pFunds, pFundIn, pFundLow, pFundReview, pFundHistory):
+
+- Lend, borrow, repay and gift forms show "Money source · Optional" (money out) or
+  "Allocate to · Optional" (money in) once the profile has funds. The sheet lists Unallocated and
+  each fund with what it holds in the chosen account; funds that hold too little are locked.
+- Choosing another account resets the source to Unallocated.
+- Review and success screens show a "Fund" line; history rows read "account · fund".
+- Review is refused with "This source has only X…" when the source holds less than the amount.
+
+API (cashbook-backend):
+
+- `fundId` (optional) on lend, borrow, repay and gift. Outgoing money is checked against the
+  fund's share in the account (`ERR_FUND_INSUFFICIENT_BALANCE_IN_ACCOUNT`); incoming money is
+  allocated to the fund. An overpayment gift carries the same fund.
+- Fund balances now count loans and gifts (positive = out, negative = in); entries without a fund
+  are unchanged. Ledger test added.
+
+Tested on the phone: picker amounts (Unallocated 19,050, Rent 6,000), locked rows above the
+amount, lend 3,000 from Rent (Rent 3,000 after), repayment allocated back to Rent (6,000 again),
+history label, low-source error on review.
+
+Not tried: borrow and gift with a fund, overpayment gift with a fund, a profile without funds
+(field is hidden by code), French text on the phone.
+
+Choices to confirm:
+
+- With funds present, money out with no fund chosen must fit in the unallocated cash, as in the
+  design. The API does not enforce this; only the app does.
+- Write-offs move no money, so they have no fund.
 

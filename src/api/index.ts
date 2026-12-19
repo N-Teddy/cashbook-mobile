@@ -295,6 +295,7 @@ export type Transaction = {
   category: Pick<Category, 'slug' | 'name' | 'icon' | 'color'> | null;
   tags?: Pick<Tag, 'slug' | 'name' | 'color'>[];
   fundId?: string | null;
+  fund?: Pick<Fund, 'id' | 'name'> | null;
   people?: Pick<Person, 'id' | 'name' | 'image'>[];
   isReversed?: boolean;
   linkedTransactionId?: string | null;

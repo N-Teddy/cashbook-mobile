@@ -671,6 +671,7 @@ export function PersonEntries({
               tx.isReversed ? t('accounts.reversed') : null,
               formatDate(tx.date, lang, 'short'),
               label === 'writeOff' ? t('people.noMoneyMoved') : tx.account?.name,
+              label === 'writeOff' ? null : tx.fund?.name,
             ]
               .filter(Boolean)
               .join(' · ')}
