@@ -56,8 +56,6 @@ export default function Home() {
     setRefreshing(false);
   };
 
-  const soonEntry = () => router.push({ pathname: '/soon', params: { title: 'nav.ledger' } });
-
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
       <View
@@ -158,7 +156,9 @@ export default function Home() {
               <TransactionDays
                 items={data.recentTransactions}
                 hidden={hidden}
-                onPress={soonEntry}
+                onPress={(tx) =>
+                  router.push({ pathname: '/transactions/[id]', params: { id: tx.id } })
+                }
               />
             ) : (
               <EmptyState

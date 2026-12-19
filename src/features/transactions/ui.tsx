@@ -1,0 +1,163 @@
+import { Pressable, View } from 'react-native';
+import type { Transaction } from '@/api';
+import type { IconName } from '@/components/icon';
+import { AppText } from '@/components/ui';
+import { type Tint, txLook } from '@/features/home';
+import { Panel, Token } from '@/features/home/ui';
+import { useI18n } from '@/i18n';
+import { formatDate, formatMoney } from '@/lib/format';
+import { useTheme } from '@/theme';
+
+/** One entry in a boxed list (design .pRow): token, title, small line, signed amount. */
+export function EntryRow({
+  icon,
+  tint,
+  title,
+  sub,
+  value,
+  positive,
+  first,
+  dim,
+  tokenSize = 39,
+  onPress,
+}: {
+  icon: IconName;
+  tint: Tint;
+  title: string;
+  sub: string;
+  value: string;
+  positive?: boolean;
+  first?: boolean;
+  dim?: boolean;
+  tokenSize?: number;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => ({
+        minHeight: 67,
+        paddingVertical: 10,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        borderTopWidth: first ? 0 : 1,
+        borderColor: colors.line,
+        opacity: pressed ? 0.7 : dim ? 0.5 : 1,
+      })}
+    >
+      <Token icon={icon} tint={tint} size={tokenSize} />
+      <View style={{ flex: 1 }}>
+        <AppText variant="bodyStrong" numberOfLines={1} style={{ fontSize: 14.5 }}>
+          {title}
+        </AppText>
+        <AppText variant="small" numberOfLines={1} style={{ fontSize: 12.5, marginTop: 2 }}>
+          {sub}
+        </AppText>
+      </View>
+      <AppText
+        variant="bodyStrong"
+        tone={positive ? 'credit' : 'ink'}
+        style={{ fontSize: 14, fontVariant: ['tabular-nums'] }}
+      >
+        {value}
+      </AppText>
+    </Pressable>
+  );
+}
+
+/** Entries of any type in one box (design txHistory rows): date and account under the name. */
+export function EntryRows({
+  items,
+  hidden,
+  onPress,
+}: {
+  items: Transaction[];
+  hidden: boolean;
+  onPress: (tx: Transaction) => void;
+}) {
+  const { t, lang } = useI18n();
+  return (
+    <Panel style={{ paddingHorizontal: 15, borderRadius: 22 }}>
+      {items.map((tx, i) => {
+        const look = txLook(tx, t);
+        return (
+          <EntryRow
+            key={tx.id}
+            first={i === 0}
+            icon={look.icon}
+            tint={look.tint}
+            title={look.title || t('tx.entry')}
+            sub={[
+              tx.isReversed ? t('accounts.reversed') : null,
+              formatDate(tx.date, lang, 'short'),
+              tx.account?.name,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+            value={formatMoney(Math.abs(Number(tx.amount)) * (look.sign || 1), tx.currency, lang, {
+              hidden,
+              signed: look.sign !== 0,
+            })}
+            positive={look.sign > 0}
+            dim={tx.isReversed}
+            onPress={() => onPress(tx)}
+          />
+        );
+      })}
+    </Panel>
+  );
+}
+
+/** Centred head of a review, receipt or details screen (design .fReceipt): mark, name, amount. */
+export function Receipt({
+  icon,
+  tint,
+  title,
+  amount,
+  positive,
+  note,
+  done,
+}: {
+  icon: IconName;
+  tint: Tint;
+  title: string;
+  amount: string;
+  positive?: boolean;
+  /** A short line under the amount (for example "Reversed"). */
+  note?: string;
+  /** The saved state: a round check badge with more air around it. */
+  done?: boolean;
+}) {
+  return (
+    <View style={{ alignItems: 'center', gap: 9, paddingTop: 14, paddingBottom: 24 }}>
+      {done ? (
+        <View style={{ marginTop: 24, marginBottom: 7 }}>
+          <Token icon="check" tint="mint" size={84} iconSize={40} round />
+        </View>
+      ) : (
+        <Token icon={icon} tint={tint} size={62} iconSize={30} />
+      )}
+      <AppText variant="heading" center style={{ fontSize: 22 }}>
+        {title}
+      </AppText>
+      <AppText
+        variant="display"
+        center
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        tone={positive ? 'credit' : 'ink'}
+        style={{ fontSize: 34, lineHeight: 44, fontVariant: ['tabular-nums'] }}
+      >
+        {amount}
+      </AppText>
+      {note ? (
+        <AppText variant="label" tone="warn">
+          {note}
+        </AppText>
+      ) : null}
+    </View>
+  );
+}

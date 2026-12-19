@@ -90,7 +90,7 @@ export default function PersonHistory() {
         <PersonEntries
           items={items}
           hidden={hidden}
-          onPress={(tx) => router.push({ pathname: '/accounts/entry', params: { id: tx.id } })}
+          onPress={(tx) => router.push({ pathname: '/transactions/[id]', params: { id: tx.id } })}
         />
       ) : items ? (
         <EmptyState

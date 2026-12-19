@@ -6,6 +6,7 @@ import { AppText, BottomSheet, Button } from '@/components/ui';
 import { MoneyCard } from '@/features/accounts/ui';
 import type { Tint } from '@/features/home';
 import { Panel, Token } from '@/features/home/ui';
+import { EntryRow } from '@/features/transactions/ui';
 import { type TKey, useI18n } from '@/i18n';
 import { formatDate, formatMoney } from '@/lib/format';
 import { useTheme } from '@/theme';
@@ -648,52 +649,32 @@ export function PersonEntries({
   onPress: (tx: Transaction) => void;
 }) {
   const { t, lang } = useI18n();
-  const { colors } = useTheme();
   return (
     <Panel style={{ paddingHorizontal: 15 }}>
       {items.map((tx, i) => {
         const { label, sign } = personEntry(tx);
-        const look = ENTRY_LOOK[label];
-        const value = Math.abs(Number(tx.amount));
         return (
-          <Pressable
+          <EntryRow
             key={tx.id}
-            accessibilityRole="button"
-            onPress={() => onPress(tx)}
-            style={({ pressed }) => ({
-              minHeight: 67,
-              paddingVertical: 10,
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 12,
-              borderTopWidth: i ? 1 : 0,
-              borderColor: colors.line,
-              opacity: pressed ? 0.7 : tx.isReversed ? 0.5 : 1,
+            first={i === 0}
+            {...ENTRY_LOOK[label]}
+            tokenSize={42}
+            title={t(`people.entry.${label}`)}
+            sub={[
+              tx.isReversed ? t('accounts.reversed') : null,
+              formatDate(tx.date, lang, 'short'),
+              label === 'writeOff' ? t('people.noMoneyMoved') : tx.account?.name,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+            value={formatMoney(Math.abs(Number(tx.amount)) * (sign || 1), tx.currency, lang, {
+              hidden,
+              signed: sign !== 0,
             })}
-          >
-            <Token icon={look.icon} tint={look.tint} size={42} />
-            <View style={{ flex: 1 }}>
-              <AppText variant="bodyStrong" numberOfLines={1} style={{ fontSize: 14.5 }}>
-                {t(`people.entry.${label}`)}
-              </AppText>
-              <AppText variant="small" numberOfLines={1} style={{ fontSize: 12.5, marginTop: 2 }}>
-                {[
-                  tx.isReversed ? t('accounts.reversed') : null,
-                  formatDate(tx.date, lang, 'short'),
-                  label === 'writeOff' ? t('people.noMoneyMoved') : tx.account?.name,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </AppText>
-            </View>
-            <AppText
-              variant="bodyStrong"
-              tone={sign > 0 ? 'credit' : 'ink'}
-              style={{ fontSize: 14, fontVariant: ['tabular-nums'] }}
-            >
-              {formatMoney(value * (sign || 1), tx.currency, lang, { hidden, signed: sign !== 0 })}
-            </AppText>
-          </Pressable>
+            positive={sign > 0}
+            dim={tx.isReversed}
+            onPress={() => onPress(tx)}
+          />
         );
       })}
     </Panel>

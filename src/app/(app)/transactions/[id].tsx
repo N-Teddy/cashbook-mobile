@@ -1,0 +1,179 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { View } from 'react-native';
+import { api, type Transaction } from '@/api';
+import { AppText, Button, Notice, TextField } from '@/components/ui';
+import { useStepBack } from '@/features/accounts';
+import { ConfirmSheet } from '@/features/accounts/ui';
+import { txLook, useHomePrefs } from '@/features/home';
+import { Desk } from '@/features/home/desk';
+import { Panel, Token } from '@/features/home/ui';
+import { Line } from '@/features/people/ui';
+import { canEdit, canReverse } from '@/features/transactions';
+import { Receipt } from '@/features/transactions/ui';
+import { report, useSubmit } from '@/feedback';
+import { useI18n } from '@/i18n';
+import { formatDate, formatMoney } from '@/lib/format';
+import { useTheme } from '@/theme';
+
+/**
+ * One entry (design txDetails) and its details editor (txEdit). The amount never changes here:
+ * a wrong entry is reversed (design aReverse) and recorded again.
+ */
+export default function TransactionDetails() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { t, lang } = useI18n();
+  const { colors } = useTheme();
+  const { hidden } = useHomePrefs();
+  const [tx, setTx] = useState<Transaction>();
+  const [editing, setEditing] = useState(false);
+  const [note, setNote] = useState('');
+  const [asking, setAsking] = useState(false);
+  const { submit, busy } = useSubmit();
+  const stopEditing = useCallback(() => setEditing(false), []);
+  useStepBack(editing, stopEditing);
+
+  useEffect(() => {
+    api
+      .get('/transactions/{id}', { params: { id } })
+      .then((r) => setTx(r.data))
+      .catch(report);
+  }, [id]);
+
+  if (!tx)
+    return (
+      <Desk title={t('tx.details')} onBack={() => router.back()}>
+        {null}
+      </Desk>
+    );
+
+  const look = txLook(tx, t);
+  // Either half of a transfer: the API reverses both legs together.
+  const pair = tx.type === 'transfer' || !!tx.linkedTransactionId;
+  const title = look.title || t('tx.entry');
+  const amount = formatMoney(Math.abs(Number(tx.amount)) * (look.sign || 1), tx.currency, lang, {
+    hidden,
+    signed: look.sign !== 0,
+  });
+
+  const save = async () => {
+    const description = note.trim();
+    const r = await submit(() =>
+      api.patch('/transactions/{id}/metadata', { params: { id }, body: { description } }),
+    );
+    if (!r.ok) return;
+    setTx({ ...tx, description: description || null });
+    setEditing(false);
+  };
+  const reverse = async () => {
+    const r = await submit(() =>
+      api.post('/transactions/{id}/reverse', { params: { id }, body: {} }),
+    );
+    if (r.ok) router.back();
+  };
+
+  if (editing)
+    return (
+      <Desk
+        title={t('tx.editDetails')}
+        onBack={stopEditing}
+        footer={
+          <View style={{ gap: 6 }}>
+            <Button label={t('tx.saveChanges')} loading={busy} onPress={save} />
+            <Button kind="link" label={t('common.cancel')} onPress={stopEditing} />
+          </View>
+        }
+      >
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 10,
+            paddingVertical: 15,
+            paddingHorizontal: 13,
+            marginBottom: 4,
+            borderRadius: 19,
+            backgroundColor: colors.paper,
+          }}
+        >
+          <Token icon="ledger" tint="sky" size={42} />
+          <View style={{ flex: 1 }}>
+            <AppText variant="bodyStrong" numberOfLines={1} style={{ fontSize: 14.5 }}>
+              {title}
+            </AppText>
+            <AppText variant="small" style={{ fontSize: 12.5, marginTop: 2 }}>
+              {formatDate(tx.date, lang, 'medium')}
+            </AppText>
+          </View>
+          <AppText
+            variant="bodyStrong"
+            numberOfLines={1}
+            style={{ fontSize: 13, maxWidth: '45%', fontVariant: ['tabular-nums'] }}
+          >
+            {amount}
+          </AppText>
+        </View>
+        <TextField
+          label={t('accounts.optional', { label: t('accounts.note') })}
+          value={note}
+          onChangeText={setNote}
+          placeholder={t('tx.notePlaceholder')}
+          maxLength={100}
+        />
+        <Notice icon="ledger" text={t('tx.amountStays')} />
+      </Desk>
+    );
+
+  return (
+    <Desk
+      title={t('tx.details')}
+      onBack={() => router.back()}
+      footer={
+        canReverse(tx) ? (
+          <Button
+            kind="secondary"
+            icon="restore"
+            label={t(pair ? 'accounts.reverse' : 'tx.reverse')}
+            onPress={() => setAsking(true)}
+          />
+        ) : undefined
+      }
+    >
+      <Receipt
+        icon={look.icon}
+        tint={look.tint}
+        title={title}
+        amount={amount}
+        positive={look.sign > 0}
+        note={tx.isReversed ? t('accounts.reversed') : undefined}
+      />
+      <Panel style={{ paddingHorizontal: 15, borderRadius: 22 }}>
+        <Line first label={t('accounts.account')} value={tx.account?.name ?? '—'} />
+        <Line label={t('accounts.date')} value={formatDate(tx.date, lang, 'full')} />
+        {tx.description ? <Line label={t('accounts.note')} value={tx.description} /> : null}
+        {canEdit(tx) ? (
+          <View style={{ borderTopWidth: 1, borderColor: colors.line, paddingVertical: 4 }}>
+            <Button
+              kind="link"
+              icon="edit"
+              label={t('tx.editDetails')}
+              onPress={() => {
+                setNote(tx.description ?? '');
+                setEditing(true);
+              }}
+            />
+          </View>
+        ) : null}
+      </Panel>
+      <ConfirmSheet
+        visible={asking}
+        onClose={() => setAsking(false)}
+        busy={busy}
+        title={t(pair ? 'accounts.confirm.reverseTitle' : 'tx.reverseTitle')}
+        text={t(pair ? 'accounts.confirm.reverseText' : 'tx.reverseText')}
+        action={t(pair ? 'accounts.reverse' : 'tx.reverse')}
+        onConfirm={reverse}
+      />
+    </Desk>
+  );
+}

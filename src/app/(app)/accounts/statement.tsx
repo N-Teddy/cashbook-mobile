@@ -97,7 +97,7 @@ export default function Statement() {
         <TransactionDays
           items={items}
           hidden={hidden}
-          onPress={(tx) => router.push({ pathname: '/accounts/entry', params: { id: tx.id } })}
+          onPress={(tx) => router.push({ pathname: '/transactions/[id]', params: { id: tx.id } })}
         />
       ) : page && !loading ? (
         <EmptyState icon="list" title={t('accounts.noStatement')} />

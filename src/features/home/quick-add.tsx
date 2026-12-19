@@ -7,16 +7,27 @@ import type { TKey } from '@/i18n/translate';
 import type { Tint } from './index';
 import { Shortcut } from './ui';
 
-const ENTRIES: { key: TKey; icon: IconName; tint: Tint }[] = [
-  { key: 'quickAdd.income', icon: 'incoming', tint: 'mint' },
-  { key: 'quickAdd.expense', icon: 'outgoing', tint: 'rose' },
-  { key: 'quickAdd.transfer', icon: 'swap', tint: 'sky' },
-  { key: 'quickAdd.deposit', icon: 'coin', tint: 'gold' },
-  { key: 'quickAdd.lend', icon: 'user', tint: 'lilac' },
-  { key: 'quickAdd.borrow', icon: 'people', tint: 'stone' },
+const soon = (title: TKey) => () => router.push({ pathname: '/soon', params: { title } });
+const record = (kind: 'income' | 'expense') => () =>
+  router.push({ pathname: '/transactions/record', params: { kind } });
+// Lending and borrowing start from the person they are with.
+const people = () => router.navigate('/people');
+
+const ENTRIES: { key: TKey; icon: IconName; tint: Tint; open: () => void }[] = [
+  { key: 'quickAdd.income', icon: 'incoming', tint: 'mint', open: record('income') },
+  { key: 'quickAdd.expense', icon: 'outgoing', tint: 'rose', open: record('expense') },
+  {
+    key: 'quickAdd.transfer',
+    icon: 'swap',
+    tint: 'sky',
+    open: () => router.push('/accounts/transfer'),
+  },
+  { key: 'quickAdd.deposit', icon: 'coin', tint: 'gold', open: soon('quickAdd.deposit') },
+  { key: 'quickAdd.lend', icon: 'user', tint: 'lilac', open: people },
+  { key: 'quickAdd.borrow', icon: 'people', tint: 'stone', open: people },
 ];
 
-/** The + in the tab bar (design "quickAdd"): kinds of entry. Forms arrive with the transactions module. */
+/** The + in the tab bar (design "quickAdd"): kinds of entry. Fund deposits arrive with the funds module. */
 export function QuickAdd({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { t } = useI18n();
   return (
@@ -31,7 +42,7 @@ export function QuickAdd({ visible, onClose }: { visible: boolean; onClose: () =
             label={t(e.key)}
             onPress={() => {
               onClose();
-              router.push({ pathname: '/soon', params: { title: e.key } });
+              e.open();
             }}
           />
         ))}

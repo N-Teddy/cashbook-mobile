@@ -31,6 +31,8 @@ export default function AccountDetail() {
   const { colors } = useTheme();
   const { hidden } = useHomePrefs();
   const { account, reload } = useAccount(id);
+  const record = (kind: 'income' | 'expense') =>
+    router.push({ pathname: '/transactions/record', params: { kind, accountId: id } });
   const [recent, setRecent] = useState<{ data: Transaction[]; total: number }>();
   const [menu, setMenu] = useState(false);
   const [ask, setAsk] = useState<Ask | null>(null);
@@ -187,15 +189,13 @@ export default function AccountDetail() {
             icon="incoming"
             tint="mint"
             label={t('accounts.income')}
-            onPress={() => router.push({ pathname: '/soon', params: { title: 'quickAdd.income' } })}
+            onPress={() => record('income')}
           />
           <Shortcut
             icon="outgoing"
             tint="rose"
             label={t('accounts.expense')}
-            onPress={() =>
-              router.push({ pathname: '/soon', params: { title: 'quickAdd.expense' } })
-            }
+            onPress={() => record('expense')}
           />
           <Shortcut
             icon="swap"
@@ -214,7 +214,7 @@ export default function AccountDetail() {
         <TransactionDays
           items={recent.data}
           hidden={hidden}
-          onPress={(tx) => router.push({ pathname: '/accounts/entry', params: { id: tx.id } })}
+          onPress={(tx) => router.push({ pathname: '/transactions/[id]', params: { id: tx.id } })}
         />
       ) : recent ? (
         <EmptyState icon="list" title={t('accounts.noEntries')} />

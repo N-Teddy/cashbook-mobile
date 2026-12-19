@@ -46,7 +46,10 @@ export interface ApiResponses {
     adjustmentAmount?: number;
   };
   'get /accounts/{id}/statement': Transaction[];
+  'get /transactions': Transaction[];
+  'post /transactions': Transaction;
   'get /transactions/{id}': Transaction;
+  'patch /transactions/{id}/metadata': Transaction;
   'post /transactions/{id}/reverse': unknown;
   'get /dashboard': Dashboard;
   'get /people': Person[];
