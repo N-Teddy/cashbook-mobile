@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import type { Transaction } from '@/api';
-import type { IconName } from '@/components/icon';
+import { Icon, type IconName } from '@/components/icon';
 import { AppText } from '@/components/ui';
 import { type Tint, txLook } from '@/features/home';
 import { Panel, Token } from '@/features/home/ui';
@@ -85,10 +85,13 @@ export function EntryRows({
   items,
   hidden,
   onPress,
+  selected,
 }: {
   items: Transaction[];
   hidden: boolean;
   onPress: (tx: Transaction) => void;
+  /** Select mode: a check in place of the token, and the entry's collection in its line. */
+  selected?: (tx: Transaction) => boolean;
 }) {
   const { t, lang } = useI18n();
   return (
@@ -106,6 +109,7 @@ export function EntryRows({
               tx.isReversed ? t('accounts.reversed') : null,
               formatDate(tx.date, lang, 'short'),
               tx.account?.name,
+              selected ? tx.collection?.name : null,
             ]
               .filter(Boolean)
               .join(' · ')}
@@ -115,7 +119,13 @@ export function EntryRows({
             })}
             positive={look.sign > 0}
             dim={tx.isReversed}
-            mark={tx.category ? <LabelMark item={tx.category} size={39} /> : undefined}
+            mark={
+              selected ? (
+                <Check on={selected(tx)} />
+              ) : tx.category ? (
+                <LabelMark item={tx.category} size={39} />
+              ) : undefined
+            }
             trail={<Trail category={tx.category} tags={tx.tags} />}
             top={!!tx.tags?.length}
             onPress={() => onPress(tx)}
@@ -123,6 +133,37 @@ export function EntryRows({
         );
       })}
     </Panel>
+  );
+}
+
+function Check({ on }: { on: boolean }) {
+  const { colors } = useTheme();
+  return (
+    <View
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: on }}
+      style={{
+        width: 39,
+        height: 39,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <View
+        style={{
+          width: 26,
+          height: 26,
+          borderRadius: 13,
+          borderWidth: 2,
+          borderColor: on ? colors.green : colors.line,
+          backgroundColor: on ? colors.green : 'transparent',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        {on ? <Icon name="check" color="#ffffff" size={15} /> : null}
+      </View>
+    </View>
   );
 }
 

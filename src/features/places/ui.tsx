@@ -88,6 +88,61 @@ export function PlaceCard({ place, onPress }: { place: Place; onPress: () => voi
   );
 }
 
+/** Amounts as bars scaled to the largest (design .plBar), for summaries and breakdowns. */
+export function Bars({
+  rows,
+  money,
+}: {
+  rows: { key: string; label: string; amount: number }[];
+  money: (v: number) => string;
+}) {
+  const { colors } = useTheme();
+  const top = Math.max(1, ...rows.map((r) => r.amount));
+  return (
+    <View
+      style={{
+        backgroundColor: colors.paper,
+        borderRadius: 23,
+        borderWidth: 1,
+        borderColor: colors.line,
+        paddingHorizontal: 15,
+        paddingVertical: 6,
+      }}
+    >
+      {rows.map((r) => (
+        <View key={r.key} style={{ paddingVertical: 9 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
+            <AppText variant="bodyStrong" numberOfLines={1} style={{ flex: 1, fontSize: 14 }}>
+              {r.label}
+            </AppText>
+            <AppText variant="bodyStrong" style={{ fontSize: 14 }}>
+              {money(r.amount)}
+            </AppText>
+          </View>
+          <View
+            style={{
+              height: 7,
+              marginTop: 7,
+              borderRadius: 4,
+              backgroundColor: colors.line,
+              overflow: 'hidden',
+            }}
+          >
+            <View
+              style={{
+                width: `${(100 * r.amount) / top}%`,
+                height: '100%',
+                borderRadius: 4,
+                backgroundColor: colors.green,
+              }}
+            />
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 /** Mark and name above a place's summary and history (design .plTitle). */
 export function PlaceTitle({ place }: { place: Place }) {
   return (

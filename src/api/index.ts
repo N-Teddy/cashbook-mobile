@@ -74,6 +74,20 @@ export interface ApiResponses {
   'get /tags/{slug}/shares': LabelShare[];
   'get /dashboard': Dashboard;
   'get /funds': Fund[];
+  'get /collections': Collection[];
+  'get /collections/focus': Collection | null;
+  'post /collections': Collection;
+  'get /collections/{id}': Collection;
+  'patch /collections/{id}': Collection;
+  'delete /collections/{id}': null;
+  'post /collections/{id}/archive': Collection;
+  'post /collections/{id}/unarchive': Collection;
+  'post /collections/{id}/focus': Collection;
+  'post /collections/{id}/unfocus': Collection;
+  'post /collections/{id}/transactions': { count: number };
+  'post /collections/{id}/transactions/remove': { count: number };
+  'post /collections/{id}/image': Collection;
+  'get /collections/{id}/summary': CollectionSummary;
   'get /places': Place[];
   'post /places': Place;
   'get /places/{id}': Place;
@@ -332,14 +346,37 @@ export type Place = {
   lastUsedAt?: string | null;
 };
 
-/** modules/ledger: getPlaceSummary(), for a period when given. */
-export type PlaceSummary = {
-  placeId: string;
+/** modules/ledger: summarize(), for a period when given. Breakdowns are largest first. */
+type Summary = {
   totalIncome: number;
   totalExpense: number;
   netAmount: number;
   transactionCount: number;
   byCategory: { categorySlug: string | null; amount: number }[];
+  byAccount: { accountId: string | null; amount: number }[];
+  byPlace: { placeId: string | null; amount: number }[];
+  incomeByAccount: { accountId: string | null; amount: number }[];
+};
+export type PlaceSummary = Summary & { placeId: string };
+export type CollectionSummary = Summary & { collectionId: string };
+
+export type CollectionStatus = 'active' | 'closed' | 'cancelled';
+/** database/entities/collection.entity.ts; the list adds its count and spending. */
+export type Collection = {
+  id: string;
+  name: string;
+  description: string | null;
+  image: string | null;
+  color: string | null;
+  cover: string | null;
+  status: CollectionStatus;
+  isFocus: boolean;
+  focusUntil: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  archivedAt: string | null;
+  transactionCount?: number;
+  spent?: number;
 };
 
 /** modules/funds: getPhysicalAccountBreakdown(): where a fund's money is. */
@@ -380,6 +417,11 @@ export type Transaction = {
   fundId?: string | null;
   fund?: Pick<Fund, 'id' | 'name'> | null;
   place?: Pick<Place, 'id' | 'name' | 'type' | 'color' | 'image' | 'archivedAt'> | null;
+  collectionId?: string | null;
+  collection?: Pick<
+    Collection,
+    'id' | 'name' | 'cover' | 'color' | 'image' | 'status' | 'archivedAt' | 'startDate' | 'endDate'
+  > | null;
   people?: Pick<Person, 'id' | 'name' | 'image'>[];
   isReversed?: boolean;
   linkedTransactionId?: string | null;

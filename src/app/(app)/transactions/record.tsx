@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { type Account, api, type Transaction } from '@/api';
 import {
@@ -12,6 +12,7 @@ import {
   TextField,
 } from '@/components/ui';
 import { lookOf, recentDays, useAccounts, useStepBack } from '@/features/accounts';
+import { isOpen, useFocusCollection } from '@/features/collections';
 import { Desk } from '@/features/home/desk';
 import { Panel, Token } from '@/features/home/ui';
 import { LabelFields, LabelLines, NO_LABELS } from '@/features/labels/fields';
@@ -32,7 +33,12 @@ type Step = 'form' | 'review' | 'saved';
  * txSaved). Opened from the + sheet, or from an account with that account chosen.
  */
 export default function RecordTransaction() {
-  const params = useLocalSearchParams<{ kind?: string; accountId?: string; placeId?: string }>();
+  const params = useLocalSearchParams<{
+    kind?: string;
+    accountId?: string;
+    placeId?: string;
+    collectionId?: string;
+  }>();
   const kind = entryKind(params.kind);
   const incoming = kind === 'income';
   const { t, lang } = useI18n();
@@ -45,6 +51,21 @@ export default function RecordTransaction() {
   const [day, setDay] = useState(toIsoDate(new Date()));
   const [note, setNote] = useState('');
   const [labels, setLabels] = useState(NO_LABELS);
+  // Focus Mode: its collection is on the entry once; removing it keeps it off (design inherit).
+  const { focus } = useFocusCollection();
+  const focusApplied = useRef(false);
+  useEffect(() => {
+    if (!focus || focusApplied.current || !isOpen(focus) || params.collectionId) return;
+    focusApplied.current = true;
+    setLabels((l) => (l.collection ? l : { ...l, collection: focus }));
+  }, [focus, params.collectionId]);
+  // Opened from a collection's "Add transaction": that collection is chosen.
+  useEffect(() => {
+    if (!params.collectionId) return;
+    api
+      .get('/collections/{id}', { params: { id: params.collectionId } })
+      .then((r) => setLabels((l) => ({ ...l, collection: r.data })), report);
+  }, [params.collectionId]);
   // Opened from a place's "Add transaction": that place is chosen.
   useEffect(() => {
     if (!params.placeId) return;
@@ -120,6 +141,7 @@ export default function RecordTransaction() {
             ...(labels.category ? { categorySlug: labels.category.slug } : {}),
             ...(labels.tags.length ? { tagSlugs: labels.tags.map((x) => x.slug) } : {}),
             ...(labels.place ? { placeId: labels.place.id } : {}),
+            ...(labels.collection ? { collectionId: labels.collection.id } : {}),
           },
         }),
       { quiet: true },
@@ -219,7 +241,7 @@ export default function RecordTransaction() {
         leading={account ? <Token {...lookOf(account)} size={36} iconSize={20} /> : undefined}
         onPress={(accounts?.length ?? 0) > 1 ? () => setPick('account') : undefined}
       />
-      <LabelFields entry={kind} value={labels} onChange={setLabels} />
+      <LabelFields entry={kind} value={labels} onChange={setLabels} focus={focus} />
       <SelectField
         label={t('accounts.date')}
         value={dayLabel(day)}

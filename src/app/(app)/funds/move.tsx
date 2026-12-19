@@ -210,6 +210,7 @@ function MoveForm({
                 ...(labels.category ? { categorySlug: labels.category.slug } : {}),
                 ...(labels.tags.length ? { tagSlugs: labels.tags.map((x) => x.slug) } : {}),
                 ...(labels.place ? { placeId: labels.place.id } : {}),
+                ...(labels.collection ? { collectionId: labels.collection.id } : {}),
               },
             });
           default:

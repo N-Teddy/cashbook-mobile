@@ -4,6 +4,8 @@ import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-nativ
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, type Dashboard } from '@/api';
 import { AppText, Button, EmptyState } from '@/components/ui';
+import { useFocusCollection } from '@/features/collections';
+import { FocusHome } from '@/features/collections/ui';
 import { MODULES, openModule, setHomePrefs, useHomePrefs } from '@/features/home';
 import { openMenu } from '@/features/home/menu';
 import {
@@ -30,6 +32,7 @@ export default function Home() {
   const { profile } = useActiveProfile();
   const { hidden, shortcuts } = useHomePrefs();
   const [data, setData] = useState<Dashboard>();
+  const { focus } = useFocusCollection();
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   // Switch tab the way the tab bar does (see openModule).
@@ -80,6 +83,11 @@ export default function Home() {
             {formatDate(new Date(), lang, 'full')}
           </AppText>
         </View>
+        <RoundButton
+          icon="focus"
+          label={t('collections.focusMode')}
+          onPress={() => router.push('/collections/focus')}
+        />
       </View>
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 30 }}
@@ -103,6 +111,9 @@ export default function Home() {
               currency={profile?.currency ?? data.accounts[0]?.currency ?? ''}
               onToggle={() => setHomePrefs({ hideBalances: !hidden })}
             />
+            {focus ? (
+              <FocusHome c={focus} currency={profile?.currency ?? ''} hidden={hidden} />
+            ) : null}
             <SectionLine
               title={t('home.myAccounts')}
               link={t('home.add')}

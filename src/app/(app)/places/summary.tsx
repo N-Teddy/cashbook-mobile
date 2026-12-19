@@ -1,6 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
 import { AppText, Button } from '@/components/ui';
 import type { Period } from '@/features/accounts';
 import { Chips } from '@/features/accounts/ui';
@@ -10,11 +9,10 @@ import { Panel, SectionLine } from '@/features/home/ui';
 import { useCategories } from '@/features/labels';
 import { Line, Stats } from '@/features/people/ui';
 import { usePlace, usePlaceSummary } from '@/features/places';
-import { PlaceTitle } from '@/features/places/ui';
+import { Bars, PlaceTitle } from '@/features/places/ui';
 import { useActiveProfile } from '@/features/profiles';
 import { useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
-import { useTheme } from '@/theme';
 
 const PERIODS: Period[] = ['all', 'month', 'lastMonth'];
 
@@ -22,7 +20,6 @@ const PERIODS: Period[] = ['all', 'month', 'lastMonth'];
 export default function PlaceSummaryScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, lang } = useI18n();
-  const { colors } = useTheme();
   const { hidden } = useHomePrefs();
   const { profile } = useActiveProfile();
   const { place } = usePlace(id);
@@ -31,7 +28,6 @@ export default function PlaceSummaryScreen() {
   const categories = useCategories();
   const money = (v: number) => formatMoney(v, profile?.currency ?? '', lang, { hidden });
   const spent = summary?.byCategory ?? [];
-  const top = Math.max(1, ...spent.map((c) => c.amount));
 
   return (
     <Desk
@@ -71,41 +67,16 @@ export default function PlaceSummaryScreen() {
       </Panel>
       <SectionLine title={t('places.byCategory')} />
       {spent.length ? (
-        <Panel style={{ paddingHorizontal: 15, paddingVertical: 6 }}>
-          {spent.map((c) => (
-            <View key={c.categorySlug ?? 'none'} style={{ paddingVertical: 9 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
-                <AppText variant="bodyStrong" numberOfLines={1} style={{ flex: 1, fontSize: 14 }}>
-                  {c.categorySlug
-                    ? (categories.items?.find((x) => x.slug === c.categorySlug)?.name ??
-                      c.categorySlug)
-                    : t('places.uncategorized')}
-                </AppText>
-                <AppText variant="bodyStrong" style={{ fontSize: 14 }}>
-                  {money(c.amount)}
-                </AppText>
-              </View>
-              <View
-                style={{
-                  height: 7,
-                  marginTop: 7,
-                  borderRadius: 4,
-                  backgroundColor: colors.line,
-                  overflow: 'hidden',
-                }}
-              >
-                <View
-                  style={{
-                    width: `${(100 * c.amount) / top}%`,
-                    height: '100%',
-                    borderRadius: 4,
-                    backgroundColor: colors.green,
-                  }}
-                />
-              </View>
-            </View>
-          ))}
-        </Panel>
+        <Bars
+          money={money}
+          rows={spent.map((c) => ({
+            key: c.categorySlug ?? 'none',
+            label: c.categorySlug
+              ? (categories.items?.find((x) => x.slug === c.categorySlug)?.name ?? c.categorySlug)
+              : t('places.uncategorized'),
+            amount: c.amount,
+          }))}
+        />
       ) : summary ? (
         <AppText tone="muted">{t('places.noSpending')}</AppText>
       ) : null}

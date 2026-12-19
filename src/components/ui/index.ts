@@ -1,6 +1,7 @@
 export { AmountInput } from './amount';
 export { Badge } from './badge';
 export { BackButton, Button } from './button';
+export { Calendar } from './calendar';
 export { CodeInput } from './code';
 export { SearchField, SelectField, TextField } from './field';
 export { EmptyState, Notice } from './notice';

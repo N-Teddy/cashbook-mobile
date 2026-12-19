@@ -71,6 +71,7 @@ export default function TransactionDetails() {
           tagSlugs: labels.tags.map((x) => x.slug),
           // null takes the place off.
           placeId: labels.place?.id ?? null,
+          collectionId: labels.collection?.id ?? null,
         } as never,
       }),
     );
@@ -167,11 +168,18 @@ export default function TransactionDetails() {
         <Line label={t('accounts.date')} value={formatDate(tx.date, lang, 'full')} />
         {tx.description ? <Line label={t('accounts.note')} value={tx.description} /> : null}
         <LabelLines
-          value={{ category: tx.category, tags: tx.tags ?? [], place: tx.place ?? null }}
+          value={{
+            category: tx.category,
+            tags: tx.tags ?? [],
+            place: tx.place ?? null,
+            collection: tx.collection ?? null,
+          }}
           onOpen={(kind, key) =>
             kind === 'place'
               ? router.push({ pathname: '/places/[id]', params: { id: key } })
-              : router.push({ pathname: '/labels/[slug]', params: { slug: key, kind } })
+              : kind === 'collection'
+                ? router.push({ pathname: '/collections/[id]', params: { id: key } })
+                : router.push({ pathname: '/labels/[slug]', params: { slug: key, kind } })
           }
         />
         {canEdit(tx) ? (
@@ -182,7 +190,12 @@ export default function TransactionDetails() {
               label={t('tx.editDetails')}
               onPress={() => {
                 setNote(tx.description ?? '');
-                setLabels({ category: tx.category, tags: tx.tags ?? [], place: tx.place ?? null });
+                setLabels({
+                  category: tx.category,
+                  tags: tx.tags ?? [],
+                  place: tx.place ?? null,
+                  collection: tx.collection ?? null,
+                });
                 setEditing(true);
               }}
             />

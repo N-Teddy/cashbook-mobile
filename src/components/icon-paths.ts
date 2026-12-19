@@ -75,6 +75,8 @@ export const ICON_PATHS = {
   swap: 'M3 7h17l-4-4m5 14H4l4 4',
   tag: 'M3 3h8l11 11-8 8L3 11ZM8 8h.1',
   place: 'M12 22Q4 14 4 10a8 8 0 0 1 16 0q0 4-8 12M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  focus:
+    'M9 3H5a2 2 0 0 0-2 2v4m12-6h4a2 2 0 0 1 2 2v4M3 15v4a2 2 0 0 0 2 2h4m12-6v4a2 2 0 0 1-2 2h-4M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0',
   sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',
   moon: 'M21 14A9 9 0 0 1 10 3a9.5 9.5 0 1 0 11 11',
   // Category icons (design organize.js) and the period mark.

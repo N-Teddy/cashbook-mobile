@@ -12,7 +12,7 @@ import {
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { Profile } from '@/api';
+import { api, type Profile } from '@/api';
 import { Icon, type IconName } from '@/components/icon';
 import { Logo } from '@/components/logo';
 import { AppText, Button, Heading, Toggle } from '@/components/ui';
@@ -268,6 +268,10 @@ function MainPanel({ open, onSignOut }: { open: (p: PanelId) => void; onSignOut:
   const { appearance, colors } = useTheme();
   const { hidden } = useHomePrefs();
   const { active, place } = useProfiles();
+  const [focusName, setFocusName] = useState<string | null>(null);
+  useEffect(() => {
+    api.get('/collections/focus').then((r) => setFocusName(r.data?.name ?? null), report);
+  }, []);
   const soon = (title: TKey) => {
     onClose();
     router.push({ pathname: '/soon', params: { title } });
@@ -304,6 +308,15 @@ function MainPanel({ open, onSignOut }: { open: (p: PanelId) => void; onSignOut:
         subtitle={place(active)}
         tail={<Icon name="next" color={colors.muted} size={18} />}
         onPress={() => open('switch')}
+      />
+      <Choice
+        icon="focus"
+        label={t('collections.focusMode')}
+        value={focusName ?? t('collections.focusOff')}
+        onPress={() => {
+          onClose();
+          router.push('/collections/focus');
+        }}
       />
       <Section title={t('menu.preferences')} />
       <Choice

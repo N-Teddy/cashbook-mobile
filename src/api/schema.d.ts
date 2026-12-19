@@ -1763,6 +1763,57 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/collections/{id}/transactions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Add existing transactions to the collection (moves them from another) */
+    post: operations['CollectionsController_addEntries'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/collections/{id}/transactions/remove': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Take transactions out of the collection; they stay in the ledger */
+    post: operations['CollectionsController_removeEntries'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/collections/{id}/image': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Upload a cover photo for the collection */
+    post: operations['CollectionsController_uploadImage'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/collections/{id}/unfocus': {
     parameters: {
       query?: never;
@@ -2670,6 +2721,8 @@ export interface components {
       tagSlugs?: string[];
       /** @description Place where the money moved (UUID) */
       placeId?: string;
+      /** @description Collection the money belongs to (UUID); must be open */
+      collectionId?: string;
       /**
        * @description Deposit date
        * @example 2026-09-03T10:00:00Z
@@ -2697,6 +2750,8 @@ export interface components {
       tagSlugs?: string[];
       /** @description Place where the money moved (UUID) */
       placeId?: string;
+      /** @description Collection the money belongs to (UUID); must be open */
+      collectionId?: string;
       /**
        * @description Withdrawal date
        * @example 2026-09-03T10:00:00Z
@@ -3163,6 +3218,11 @@ export interface components {
       /** @description URL or path to collection image */
       image?: string;
       /**
+       * @description Illustrated cover used when there is no photo
+       * @enum {string}
+       */
+      cover?: 'travel' | 'wedding' | 'construction' | 'business' | 'celebration' | 'custom';
+      /**
        * @description Color tag for collection
        * @example #E91E63
        */
@@ -3202,6 +3262,11 @@ export interface components {
       /** @description URL or path to collection image */
       image?: string;
       /**
+       * @description Illustrated cover used when there is no photo
+       * @enum {string}
+       */
+      cover?: 'travel' | 'wedding' | 'construction' | 'business' | 'celebration' | 'custom';
+      /**
        * @description Color tag for collection
        * @example #E91E63
        */
@@ -3228,6 +3293,18 @@ export interface components {
        * @enum {string}
        */
       status?: 'active' | 'closed' | 'cancelled';
+    };
+    FocusCollectionDto: {
+      /**
+       * Format: date-time
+       * @description When Focus Mode ends on its own (ISO date); none keeps it on until turned off
+       * @example 2026-12-31T23:59:59.000Z
+       */
+      until?: string;
+    };
+    CollectionEntriesDto: {
+      /** @description Transaction IDs (UUID) */
+      transactionIds: string[];
     };
     CreateTemplateDto: {
       /**
@@ -6732,7 +6809,12 @@ export interface operations {
   };
   CollectionsController_getSummary: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Only transactions on or after this ISO date */
+        startDate?: string;
+        /** @description Only transactions on or before this ISO date */
+        endDate?: string;
+      };
       header: {
         /** @description Active Profile ID */
         'x-profile-id': string;
@@ -6767,9 +6849,100 @@ export interface operations {
       };
       cookie?: never;
     };
-    requestBody?: never;
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['FocusCollectionDto'];
+      };
+    };
     responses: {
       /** @description Collection set as active focus successfully. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CollectionsController_addEntries: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Active Profile ID */
+        'x-profile-id': string;
+      };
+      path: {
+        /** @description Collection UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CollectionEntriesDto'];
+      };
+    };
+    responses: {
+      /** @description How many transactions are now in the collection. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CollectionsController_removeEntries: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Active Profile ID */
+        'x-profile-id': string;
+      };
+      path: {
+        /** @description Collection UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CollectionEntriesDto'];
+      };
+    };
+    responses: {
+      /** @description How many transactions left the collection. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CollectionsController_uploadImage: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Active Profile ID */
+        'x-profile-id': string;
+      };
+      path: {
+        /** @description Collection UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'multipart/form-data': {
+          /** Format: binary */
+          file?: string;
+        };
+      };
+    };
+    responses: {
+      /** @description Collection cover uploaded successfully. */
       200: {
         headers: {
           [name: string]: unknown;
