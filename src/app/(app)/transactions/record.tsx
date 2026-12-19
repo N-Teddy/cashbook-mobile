@@ -20,7 +20,7 @@ import { AmountCard, Line } from '@/features/people/ui';
 import { loadCurrencies, useActiveProfile, useLoad } from '@/features/profiles';
 import { entryKind } from '@/features/transactions';
 import { Receipt } from '@/features/transactions/ui';
-import { useSubmit } from '@/feedback';
+import { report, useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
 import { formatDate, formatMoney, toAmount, toIsoDate } from '@/lib/format';
 import { sanitizeAmount } from '@/lib/money';
@@ -32,7 +32,7 @@ type Step = 'form' | 'review' | 'saved';
  * txSaved). Opened from the + sheet, or from an account with that account chosen.
  */
 export default function RecordTransaction() {
-  const params = useLocalSearchParams<{ kind?: string; accountId?: string }>();
+  const params = useLocalSearchParams<{ kind?: string; accountId?: string; placeId?: string }>();
   const kind = entryKind(params.kind);
   const incoming = kind === 'income';
   const { t, lang } = useI18n();
@@ -45,6 +45,13 @@ export default function RecordTransaction() {
   const [day, setDay] = useState(toIsoDate(new Date()));
   const [note, setNote] = useState('');
   const [labels, setLabels] = useState(NO_LABELS);
+  // Opened from a place's "Add transaction": that place is chosen.
+  useEffect(() => {
+    if (!params.placeId) return;
+    api
+      .get('/places/{id}', { params: { id: params.placeId } })
+      .then((r) => setLabels((l) => ({ ...l, place: r.data })), report);
+  }, [params.placeId]);
   const [pick, setPick] = useState<'account' | 'day' | null>(null);
   const [step, setStep] = useState<Step>('form');
   const [error, setError] = useState<string>();
@@ -112,6 +119,7 @@ export default function RecordTransaction() {
             ...(note.trim() ? { description: note.trim() } : {}),
             ...(labels.category ? { categorySlug: labels.category.slug } : {}),
             ...(labels.tags.length ? { tagSlugs: labels.tags.map((x) => x.slug) } : {}),
+            ...(labels.place ? { placeId: labels.place.id } : {}),
           },
         }),
       { quiet: true },

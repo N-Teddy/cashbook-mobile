@@ -253,3 +253,24 @@ Choices to confirm:
 - Entries are dated when recorded (the design form has no date field).
 - The empty state shows three letter avatars instead of the design's illustrated faces.
 
+
+## 6. Places
+
+Tried on the phone: empty list, add place (name, type, note, colour), edit, "Place added",
+details with the all-time totals and recent entries, Add transaction → Expense with the place
+already chosen, place line on review / receipt / details linking back to the place, summary with
+period chips and spending by category, history, delete blocked while in use → archive, archived
+list, restore, Recently used card, creating a place from the entry picker ("Save & use place"),
+ledger filter by place, deleting an unused place.
+
+Not tried: adding or removing a photo (it opens the camera or the gallery), the history filter
+sheet and search, the type filter sheet and search on the list, changing or removing the place in
+Edit details, a fund deposit or spend with a place, French text on the phone.
+
+Choices to confirm:
+
+- Summary periods are All time, This month and Last month (the design shows two fixed months),
+  reusing the statement periods; the bars are scaled to the largest category.
+- Spent / Received use the same two-column card as the people totals.
+- The API's place summary and list (count, last used) count every live transaction, so a transfer
+  or fund move tagged with a place shows in the count but only expenses and income in the totals.

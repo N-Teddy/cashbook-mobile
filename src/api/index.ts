@@ -74,6 +74,14 @@ export interface ApiResponses {
   'get /tags/{slug}/shares': LabelShare[];
   'get /dashboard': Dashboard;
   'get /funds': Fund[];
+  'get /places': Place[];
+  'post /places': Place;
+  'get /places/{id}': Place;
+  'patch /places/{id}': Place;
+  'delete /places/{id}': null;
+  'post /places/{id}/archive': Place;
+  'post /places/{id}/unarchive': Place;
+  'get /places/{id}/summary': PlaceSummary;
   'get /shared-funds': SharedFund[];
   'post /shared-funds': SharedFund;
   'get /shared-funds/{id}': SharedFund;
@@ -309,6 +317,31 @@ export type SharedFund = {
   contributorCount: number;
 };
 
+export type PlaceType = 'home' | 'work' | 'travel' | 'custom';
+
+/** database/entities/place.entity.ts; the list adds how often and when it was last used. */
+export type Place = {
+  id: string;
+  name: string;
+  type: PlaceType | null;
+  description: string | null;
+  image: string | null;
+  color: string | null;
+  archivedAt: string | null;
+  transactionCount?: number;
+  lastUsedAt?: string | null;
+};
+
+/** modules/ledger: getPlaceSummary(), for a period when given. */
+export type PlaceSummary = {
+  placeId: string;
+  totalIncome: number;
+  totalExpense: number;
+  netAmount: number;
+  transactionCount: number;
+  byCategory: { categorySlug: string | null; amount: number }[];
+};
+
 /** modules/funds: getPhysicalAccountBreakdown(): where a fund's money is. */
 export type FundBreakdown = {
   fundId: string;
@@ -346,6 +379,7 @@ export type Transaction = {
   tags?: Pick<Tag, 'slug' | 'name' | 'color'>[];
   fundId?: string | null;
   fund?: Pick<Fund, 'id' | 'name'> | null;
+  place?: Pick<Place, 'id' | 'name' | 'type' | 'color' | 'image' | 'archivedAt'> | null;
   people?: Pick<Person, 'id' | 'name' | 'image'>[];
   isReversed?: boolean;
   linkedTransactionId?: string | null;

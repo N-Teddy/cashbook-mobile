@@ -35,6 +35,7 @@ export type TxQuery = {
   type?: Transaction['type'];
   search?: string;
   categorySlug?: string;
+  placeId?: string;
   tagSlug?: string;
   tagSlugs?: string[];
   uncategorized?: boolean;
@@ -105,15 +106,18 @@ export function useTransactions(query: TxQuery = {}) {
 
 type CategoryRef = NonNullable<Transaction['category']>;
 type TagRef = NonNullable<Transaction['tags']>[number];
+type PlaceRef = NonNullable<Transaction['place']>;
 export type LedgerFilter = {
   category: CategoryRef | null;
   tags: TagRef[];
+  place: PlaceRef | null;
   noCategory: boolean;
   noTags: boolean;
 };
 export const NO_FILTER: LedgerFilter = {
   category: null,
   tags: [],
+  place: null,
   noCategory: false,
   noTags: false,
 };
@@ -139,6 +143,7 @@ export const filterQuery = (f: LedgerFilter): TxQuery => ({
   ...(f.tags.length ? { tagSlugs: f.tags.map((x) => x.slug) } : {}),
   ...(f.noCategory ? { uncategorized: true } : {}),
   ...(f.noTags ? { untagged: true } : {}),
+  ...(f.place ? { placeId: f.place.id } : {}),
 });
 
 /** What the filter narrows by, for the pill above the history; empty when nothing is set. */
@@ -148,4 +153,5 @@ export const filterNames = (f: LedgerFilter, uncategorized: string, noTags: stri
     ...f.tags.map((x) => `#${x.name}`),
     f.noCategory ? uncategorized : '',
     f.noTags ? noTags : '',
+    f.place?.name,
   ].filter(Boolean) as string[];

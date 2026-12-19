@@ -2668,6 +2668,8 @@ export interface components {
       categorySlug?: string;
       /** @description Tag slugs */
       tagSlugs?: string[];
+      /** @description Place where the money moved (UUID) */
+      placeId?: string;
       /**
        * @description Deposit date
        * @example 2026-09-03T10:00:00Z
@@ -2693,6 +2695,8 @@ export interface components {
       categorySlug?: string;
       /** @description Tag slugs */
       tagSlugs?: string[];
+      /** @description Place where the money moved (UUID) */
+      placeId?: string;
       /**
        * @description Withdrawal date
        * @example 2026-09-03T10:00:00Z
@@ -6468,7 +6472,12 @@ export interface operations {
   };
   PlacesController_getSummary: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Only transactions on or after this ISO date */
+        startDate?: string;
+        /** @description Only transactions on or before this ISO date */
+        endDate?: string;
+      };
       header: {
         /** @description Active Profile ID */
         'x-profile-id': string;

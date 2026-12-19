@@ -3,15 +3,17 @@ import { type ReactNode, useCallback, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { AppText } from '@/components/ui';
+import { type PlaceRef, takeCreatedPlace } from '@/features/places';
+import { PlaceMark, PlacePicker } from '@/features/places/ui';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme';
 import { isActive, type Kind, mix, takeCreated, useCategories, useTags } from './index';
 import { CategoryPicker, type CategoryRef, TagPicker, type TagRef } from './pickers';
 import { Cloud, LabelMark, TagChip } from './ui';
 
-/** The category and tags of an entry, or of a filter. */
-export type Labels = { category: CategoryRef | null; tags: TagRef[] };
-export const NO_LABELS: Labels = { category: null, tags: [] };
+/** The category, tags and place of an entry, or of a filter. */
+export type Labels = { category: CategoryRef | null; tags: TagRef[]; place: PlaceRef | null };
+export const NO_LABELS: Labels = { category: null, tags: [], place: null };
 
 /**
  * Category and tags of an entry form (design .txFields), with their pickers. With `filtering`
@@ -32,7 +34,7 @@ export function LabelFields({
   const { colors } = useTheme();
   const categories = useCategories();
   const tags = useTags();
-  const [pick, setPick] = useState<Kind | null>(null);
+  const [pick, setPick] = useState<Kind | 'place' | null>(null);
   const latest = useRef({ value, onChange });
   latest.current = { value, onChange };
 
@@ -41,6 +43,8 @@ export function LabelFields({
     useCallback(() => {
       const created = takeCreated();
       if (created) latest.current.onChange({ ...latest.current.value, category: created });
+      const place = takeCreatedPlace();
+      if (place) latest.current.onChange({ ...latest.current.value, place });
     }, []),
   );
 
@@ -129,6 +133,46 @@ export function LabelFields({
         </Pressable>
       </Cloud>
 
+      <AppText variant="label" style={{ marginTop: 20, fontSize: 14 }}>
+        {optional(t('places.one'))}
+      </AppText>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => setPick('place')}
+        style={({ pressed }) => ({
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 10,
+          minHeight: 53,
+          marginTop: 8,
+          paddingVertical: 8,
+          paddingHorizontal: 13,
+          borderRadius: 16,
+          borderWidth: 1,
+          borderColor: pressed ? colors.pressedBorder : colors.line,
+          backgroundColor: pressed ? colors.pressedBg : colors.paper,
+        })}
+      >
+        {value.place ? (
+          <PlaceMark place={value.place} size={35} />
+        ) : (
+          <Icon name="place" color={colors.ink} size={19} />
+        )}
+        <AppText variant="bodyStrong" style={{ flex: 1, fontSize: 14 }} numberOfLines={2}>
+          {value.place
+            ? value.place.name + (value.place.archivedAt ? ` · ${t('places.archived')}` : '')
+            : t(filtering ? 'places.all' : 'places.add')}
+        </AppText>
+        <Icon name="next" color={colors.muted} size={17} />
+      </Pressable>
+
+      <PlacePicker
+        visible={pick === 'place'}
+        onClose={() => setPick(null)}
+        selected={value.place}
+        filtering={filtering}
+        onPick={(place) => onChange({ ...value, place })}
+      />
       <CategoryPicker
         visible={pick === 'category'}
         onClose={() => setPick(null)}
@@ -191,11 +235,12 @@ export function LabelLines({
   onOpen,
 }: {
   value: Labels;
-  /** Makes the category and each tag a link to its own screen. */
-  onOpen?: (kind: Kind, slug: string) => void;
+  /** Makes the category, each tag and the place a link to its own screen. */
+  onOpen?: (kind: Kind | 'place', key: string) => void;
 }) {
   const { t } = useI18n();
-  const { category, tags } = value;
+  const { colors } = useTheme();
+  const { category, tags, place } = value;
   return (
     <>
       {category ? (
@@ -234,6 +279,22 @@ export function LabelLines({
               />
             ))}
           </View>
+        </SummaryLine>
+      ) : null}
+      {place ? (
+        <SummaryLine label={t('places.one')}>
+          <Pressable
+            accessibilityRole={onOpen ? 'button' : undefined}
+            disabled={!onOpen}
+            onPress={() => onOpen?.('place', place.id)}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '70%' }}
+          >
+            <Icon name="place" color={colors.ink} size={16} />
+            <AppText variant="label" style={{ flexShrink: 1, fontSize: 13.5 }}>
+              {place.name}
+            </AppText>
+            {onOpen ? <Icon name="next" color={colors.muted} size={15} /> : null}
+          </Pressable>
         </SummaryLine>
       ) : null}
     </>

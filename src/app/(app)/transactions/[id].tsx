@@ -69,7 +69,9 @@ export default function TransactionDetails() {
           description,
           categorySlug: labels.category?.slug ?? '',
           tagSlugs: labels.tags.map((x) => x.slug),
-        },
+          // null takes the place off.
+          placeId: labels.place?.id ?? null,
+        } as never,
       }),
     );
     if (!r.ok) return;
@@ -165,9 +167,11 @@ export default function TransactionDetails() {
         <Line label={t('accounts.date')} value={formatDate(tx.date, lang, 'full')} />
         {tx.description ? <Line label={t('accounts.note')} value={tx.description} /> : null}
         <LabelLines
-          value={{ category: tx.category, tags: tx.tags ?? [] }}
-          onOpen={(kind, slug) =>
-            router.push({ pathname: '/labels/[slug]', params: { slug, kind } })
+          value={{ category: tx.category, tags: tx.tags ?? [], place: tx.place ?? null }}
+          onOpen={(kind, key) =>
+            kind === 'place'
+              ? router.push({ pathname: '/places/[id]', params: { id: key } })
+              : router.push({ pathname: '/labels/[slug]', params: { slug: key, kind } })
           }
         />
         {canEdit(tx) ? (
@@ -178,7 +182,7 @@ export default function TransactionDetails() {
               label={t('tx.editDetails')}
               onPress={() => {
                 setNote(tx.description ?? '');
-                setLabels({ category: tx.category, tags: tx.tags ?? [] });
+                setLabels({ category: tx.category, tags: tx.tags ?? [], place: tx.place ?? null });
                 setEditing(true);
               }}
             />
