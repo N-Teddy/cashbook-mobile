@@ -1936,6 +1936,23 @@ export interface paths {
     patch: operations['TemplatesController_update'];
     trace?: never;
   };
+  '/api/v1/templates/{id}/unarchive': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Restore an archived template */
+    post: operations['TemplatesController_unarchive'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/templates/{id}/execute': {
     parameters: {
       query?: never;
@@ -3365,6 +3382,17 @@ export interface components {
        * @example Daily morning coffee & croissant
        */
       description?: string;
+      /** @description Transfer templates: destination account */
+      toAccountId?: string;
+      /** @description Gift templates: the person */
+      personId?: string;
+      /** @description Gift templates: true when the gift is received */
+      received?: boolean;
+      /** @description Show in the favorites */
+      favorite?: boolean;
+      /** @enum {string} */
+      collectionPolicy?: 'focus' | 'specific' | 'none';
+      tagSlugs?: string[];
     };
     UpdateTemplateDto: {
       /**
@@ -3425,6 +3453,17 @@ export interface components {
        * @example Daily morning coffee & croissant
        */
       description?: string;
+      /** @description Transfer templates: destination account */
+      toAccountId?: string;
+      /** @description Gift templates: the person */
+      personId?: string;
+      /** @description Gift templates: true when the gift is received */
+      received?: boolean;
+      /** @description Show in the favorites */
+      favorite?: boolean;
+      /** @enum {string} */
+      collectionPolicy?: 'focus' | 'specific' | 'none';
+      tagSlugs?: string[];
     };
     ExecuteTemplateDto: {
       /**
@@ -3433,17 +3472,26 @@ export interface components {
        */
       amount?: number;
       /**
-       * @description Transaction execution timestamp
+       * @description Transaction date
        * @example 2026-09-03T10:00:00Z
        */
       date?: string;
-      /**
-       * @description Override account ID
-       * @example 123e4567-e89b-12d3-a456-426614174000
-       */
+      /** @description Override account ID */
       accountId?: string;
+      /** @description Transfer: override destination account ID */
+      toAccountId?: string;
+      /** @description Gift: override the person */
+      personId?: string;
+      /** @description Gift: override the direction */
+      received?: boolean;
+      fundId?: Record<string, never> | null;
+      categorySlug?: Record<string, never> | null;
+      tagSlugs?: string[];
+      placeId?: Record<string, never> | null;
+      /** @description Leave out to follow the template setting */
+      collectionId?: Record<string, never> | null;
       /**
-       * @description Override description
+       * @description Override note
        * @example Special breakfast with client
        */
       description?: string;
@@ -4807,6 +4855,8 @@ export interface operations {
         fundId?: string;
         /** @description Filter by Collection ID */
         collectionId?: string;
+        /** @description Filter by Template ID */
+        templateId?: string;
         /** @description Filter by Place ID */
         placeId?: string;
         /** @description Filter by Category slug */
@@ -4874,6 +4924,8 @@ export interface operations {
         fundId?: string;
         /** @description Filter by Collection ID */
         collectionId?: string;
+        /** @description Filter by Template ID */
+        templateId?: string;
         /** @description Filter by Place ID */
         placeId?: string;
         /** @description Filter by Category slug */
@@ -4965,6 +5017,8 @@ export interface operations {
         fundId?: string;
         /** @description Filter by Collection ID */
         collectionId?: string;
+        /** @description Filter by Template ID */
+        templateId?: string;
         /** @description Filter by Place ID */
         placeId?: string;
         /** @description Filter by Category slug */
@@ -6358,6 +6412,8 @@ export interface operations {
         fundId?: string;
         /** @description Filter by Collection ID */
         collectionId?: string;
+        /** @description Filter by Template ID */
+        templateId?: string;
         /** @description Filter by Place ID */
         placeId?: string;
         /** @description Filter by Category slug */
@@ -7181,6 +7237,28 @@ export interface operations {
     };
     responses: {
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  TemplatesController_unarchive: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Active Profile ID */
+        'x-profile-id': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      201: {
         headers: {
           [name: string]: unknown;
         };

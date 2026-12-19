@@ -37,6 +37,7 @@ export type TxQuery = {
   categorySlug?: string;
   placeId?: string;
   collectionId?: string;
+  templateId?: string;
   tagSlug?: string;
   tagSlugs?: string[];
   uncategorized?: boolean;

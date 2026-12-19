@@ -74,6 +74,13 @@ export interface ApiResponses {
   'get /tags/{slug}/shares': LabelShare[];
   'get /dashboard': Dashboard;
   'get /funds': Fund[];
+  'get /templates': Template[];
+  'post /templates': Template;
+  'get /templates/{id}': Template;
+  'patch /templates/{id}': Template;
+  'delete /templates/{id}': Template;
+  'post /templates/{id}/unarchive': Template;
+  'post /templates/{id}/execute': Transaction;
   'get /collections': Collection[];
   'get /collections/focus': Collection | null;
   'post /collections': Collection;
@@ -427,6 +434,40 @@ export type Transaction = {
   linkedTransactionId?: string | null;
   reversesTransactionId?: string | null;
   createdAt?: string;
+};
+
+export type TemplateKind = 'expense' | 'income' | 'gift' | 'transfer';
+export type CollectionPolicy = 'focus' | 'specific' | 'none';
+/** database/entities/template.entity.ts with its relations; reads add useCount and lastUsedAt. */
+export type Template = {
+  id: string;
+  name: string;
+  type: TemplateKind;
+  amount: string | null;
+  currency: string | null;
+  description: string | null;
+  accountId: string | null;
+  account: Account | null;
+  toAccountId: string | null;
+  toAccount: Account | null;
+  personId: string | null;
+  person: Person | null;
+  received: boolean;
+  fundId: string | null;
+  fund: Fund | null;
+  categorySlug: string | null;
+  category: Category | null;
+  tagSlugs: string[] | null;
+  placeId: string | null;
+  place: Place | null;
+  collectionId: string | null;
+  collection: Collection | null;
+  collectionPolicy: CollectionPolicy;
+  favorite: boolean;
+  archivedAt: string | null;
+  createdAt: string;
+  useCount?: number;
+  lastUsedAt?: string | null;
 };
 
 /** modules/dashboard: dashboard.service.ts getSummary(). */

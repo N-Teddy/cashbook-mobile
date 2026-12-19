@@ -202,6 +202,16 @@ export default function TransactionDetails() {
           </View>
         ) : null}
       </Panel>
+      {['expense', 'income', 'gift', 'transfer'].includes(tx.type) && !tx.isReversed ? (
+        <View style={{ marginTop: 10 }}>
+          <Button
+            kind="link"
+            icon="list"
+            label={t('templates.saveAs')}
+            onPress={() => router.push({ pathname: '/templates/form', params: { from: tx.id } })}
+          />
+        </View>
+      ) : null}
       <ConfirmSheet
         visible={asking}
         onClose={() => setAsking(false)}

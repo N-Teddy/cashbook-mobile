@@ -32,6 +32,7 @@ export function LabelFields({
   onChange,
   filtering,
   focus,
+  collectionSlot,
 }: {
   entry?: 'income' | 'expense';
   value: Labels;
@@ -39,6 +40,8 @@ export function LabelFields({
   filtering?: boolean;
   /** The collection in Focus Mode, preselected on new entries (design coField .coAuto). */
   focus?: CollectionRef | null;
+  /** Shown in place of the collection field (a template's collection setting). */
+  collectionSlot?: ReactNode;
 }) {
   const { t } = useI18n();
   const { colors } = useTheme();
@@ -81,69 +84,73 @@ export function LabelFields({
 
   return (
     <View>
-      <AppText variant="label" style={{ marginTop: 20, fontSize: 14 }}>
-        {optional(t('collections.one'))}
-      </AppText>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setPick('collection')}
-          style={({ pressed }) => [
-            box(pressed),
-            { flex: 1 },
-            inFocus ? { borderColor: colors.green, backgroundColor: colors.tints.mint.bg } : {},
-          ]}
-        >
-          {value.collection ? (
-            <CollectionThumb c={value.collection} size={35} />
-          ) : (
-            <Icon name="folder" color={colors.ink} size={19} />
-          )}
-          <View style={{ flex: 1 }}>
-            {value.collection ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                {inFocus ? <Icon name="focus" color={colors.green} size={13} /> : null}
-                <AppText variant="small" style={{ fontSize: 11.5 }}>
-                  {t(inFocus ? 'collections.focusMode' : 'collections.one')}
+      {collectionSlot ?? (
+        <>
+          <AppText variant="label" style={{ marginTop: 20, fontSize: 14 }}>
+            {optional(t('collections.one'))}
+          </AppText>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setPick('collection')}
+              style={({ pressed }) => [
+                box(pressed),
+                { flex: 1 },
+                inFocus ? { borderColor: colors.green, backgroundColor: colors.tints.mint.bg } : {},
+              ]}
+            >
+              {value.collection ? (
+                <CollectionThumb c={value.collection} size={35} />
+              ) : (
+                <Icon name="folder" color={colors.ink} size={19} />
+              )}
+              <View style={{ flex: 1 }}>
+                {value.collection ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                    {inFocus ? <Icon name="focus" color={colors.green} size={13} /> : null}
+                    <AppText variant="small" style={{ fontSize: 11.5 }}>
+                      {t(inFocus ? 'collections.focusMode' : 'collections.one')}
+                    </AppText>
+                  </View>
+                ) : null}
+                <AppText variant="bodyStrong" style={{ fontSize: 14 }} numberOfLines={2}>
+                  {value.collection?.name ??
+                    t(
+                      filtering
+                        ? 'collections.all'
+                        : focus
+                          ? 'collections.skipFocus'
+                          : 'collections.add',
+                    )}
                 </AppText>
               </View>
+              <Icon name="next" color={colors.muted} size={17} />
+            </Pressable>
+            {value.collection && !filtering ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('collections.removeFromEntry')}
+                onPress={() => onChange({ ...value, collection: null })}
+                hitSlop={6}
+                style={({ pressed }) => [
+                  box(pressed),
+                  { width: 53, justifyContent: 'center', paddingHorizontal: 0 },
+                ]}
+              >
+                <Icon name="close" color={colors.ink} size={18} />
+              </Pressable>
             ) : null}
-            <AppText variant="bodyStrong" style={{ fontSize: 14 }} numberOfLines={2}>
-              {value.collection?.name ??
-                t(
-                  filtering
-                    ? 'collections.all'
-                    : focus
-                      ? 'collections.skipFocus'
-                      : 'collections.add',
-                )}
-            </AppText>
           </View>
-          <Icon name="next" color={colors.muted} size={17} />
-        </Pressable>
-        {value.collection && !filtering ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('collections.removeFromEntry')}
-            onPress={() => onChange({ ...value, collection: null })}
-            hitSlop={6}
-            style={({ pressed }) => [
-              box(pressed),
-              { width: 53, justifyContent: 'center', paddingHorizontal: 0 },
-            ]}
-          >
-            <Icon name="close" color={colors.ink} size={18} />
-          </Pressable>
-        ) : null}
-      </View>
-      <CollectionPicker
-        visible={pick === 'collection'}
-        onClose={() => setPick(null)}
-        selected={value.collection}
-        filtering={filtering}
-        focusing={!!focus}
-        onPick={(collection) => onChange({ ...value, collection })}
-      />
+          <CollectionPicker
+            visible={pick === 'collection'}
+            onClose={() => setPick(null)}
+            selected={value.collection}
+            filtering={filtering}
+            focusing={!!focus}
+            onPick={(collection) => onChange({ ...value, collection })}
+          />
+        </>
+      )}
 
       <AppText variant="label" style={{ marginTop: 20, fontSize: 14 }}>
         {optional(t('labels.category.one'))}

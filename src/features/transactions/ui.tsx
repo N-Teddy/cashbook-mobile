@@ -177,6 +177,7 @@ export function Receipt({
   note,
   done,
   mark,
+  sub,
 }: {
   icon: IconName;
   tint: Tint;
@@ -189,6 +190,8 @@ export function Receipt({
   note?: string;
   /** The saved state: a round check badge with more air around it. */
   done?: boolean;
+  /** A plain grey line under the amount (a template's kind). */
+  sub?: string;
 }) {
   return (
     <View style={{ alignItems: 'center', gap: 9, paddingTop: 14, paddingBottom: 24 }}>
@@ -217,6 +220,7 @@ export function Receipt({
           {note}
         </AppText>
       ) : null}
+      {sub ? <AppText variant="small">{sub}</AppText> : null}
     </View>
   );
 }

@@ -162,5 +162,6 @@ export function openModule(id: ModuleId | 'tools', jump?: (tab: 'accounts') => v
     router.push({ pathname: '/labels', params: { kind: id === 'tags' ? 'tag' : 'category' } });
   else if (id === 'places') router.push('/places');
   else if (id === 'collections') router.push('/collections');
+  else if (id === 'templates') router.push('/templates');
   else router.push({ pathname: '/soon', params: { title: `modules.${id}` } });
 }

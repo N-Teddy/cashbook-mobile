@@ -88,6 +88,8 @@ type PickerProps<T> = {
   leadingOf?: (item: T) => ReactNode;
   selected?: string;
   onPick: (item: T) => void;
+  /** A first row meaning "none of these" (Ask me each time, Unallocated); checked when nothing is. */
+  none?: { label: string; onPick: () => void };
 };
 
 /** Searchable list in a bottom sheet. Countries use it with flag, name and currency; categories reuse it. */
@@ -102,6 +104,7 @@ export function PickerSheet<T>({
   leadingOf,
   selected,
   onPick,
+  none,
 }: PickerProps<T>) {
   const { t } = useI18n();
   const { colors } = useTheme();
@@ -122,6 +125,19 @@ export function PickerSheet<T>({
         keyExtractor={keyOf}
         keyboardShouldPersistTaps="handled"
         style={{ marginTop: 4 }}
+        ListHeaderComponent={
+          none ? (
+            <ListRow
+              title={none.label}
+              trailing={!selected ? <AppText tone="credit">✓</AppText> : <View />}
+              onPress={() => {
+                none.onPick();
+                setQuery('');
+                onClose();
+              }}
+            />
+          ) : null
+        }
         renderItem={({ item }) => (
           <ListRow
             title={labelOf(item)}

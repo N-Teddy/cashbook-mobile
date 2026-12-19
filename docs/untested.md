@@ -296,3 +296,23 @@ Choices to confirm:
   older entries. The API has no "not in this collection" filter.
 - Largest expenses come from the first page of the collection's expenses (20 entries).
 - `GET /collections/focus` now also returns the count and spending, for the Home card.
+
+## 8. Templates
+
+Tried on the phone: empty state with ideas, the Transport idea (category filled in), amount sheet,
+account picker with "Ask me each time", save → "Template saved", use → review → record → done,
+"Already recorded?" when the same use repeats within two minutes, favorite (Favorites rail),
+usage history, duplicate, archive → archived list → restore, a transfer template with "Enter
+amount each time" (entry step → review with both balances after → recorded), the add sheet's
+Templates tab and "Frequently used", "Save as template" from an entry's details.
+
+Not tried: gift templates (person picker, given/received), the "fix" step for archived details,
+the low-balance step, "Update saved template too", the filter sheet and search screen, the
+specific-collection policy, edit, French text on the phone.
+
+Choices to confirm:
+
+- A transfer counts as one use of its template: only the outgoing entry carries `templateId`.
+- "Save as template" from a transfer leaves the destination as "Ask me each time".
+- The low-balance warning compares with the account balance only, not the fund's.
+- The record form has no "Use template" link; templates start from the add sheet or the list.
