@@ -74,6 +74,16 @@ export interface ApiResponses {
   'get /tags/{slug}/shares': LabelShare[];
   'get /dashboard': Dashboard;
   'get /funds': Fund[];
+  'get /shared-funds': SharedFund[];
+  'post /shared-funds': SharedFund;
+  'get /shared-funds/{id}': SharedFund;
+  'patch /shared-funds/{id}': SharedFund;
+  'delete /shared-funds/{id}': null;
+  'post /shared-funds/{id}/archive': SharedFund;
+  'post /shared-funds/{id}/unarchive': SharedFund;
+  'post /shared-funds/{id}/contributions': SharedEntry;
+  'post /shared-funds/{id}/withdrawals': unknown;
+  'post /shared-funds/{id}/refunds': SharedEntry;
   'post /funds': Fund;
   'get /funds/{id}': Fund;
   'patch /funds/{id}': Fund;
@@ -257,6 +267,46 @@ export type Fund = {
   archivedAt: string | null;
   currentBalance?: number;
   accountCount?: number;
+};
+
+/** modules/shared-funds: one contribution, withdrawal or refund. */
+export type SharedEntry = {
+  id: string;
+  type: 'contribution' | 'withdrawal' | 'refund';
+  amount: string;
+  currency: string;
+  note: string | null;
+  purpose: string | null;
+  handoff: boolean;
+  personId: string | null;
+  person: Pick<Person, 'id' | 'name' | 'image'> | null;
+  contributorProfileId: string | null;
+  contributorProfile: { id: string; name: string; avatarUrl: string | null } | null;
+  tempContributorName: string | null;
+  accountId: string | null;
+  account: Pick<Account, 'id' | 'name' | 'type' | 'icon' | 'color'> | null;
+  createdAt: string;
+};
+
+/** modules/shared-funds: findOne() / findAll(), with balances computed from its entries. */
+export type SharedFund = {
+  id: string;
+  name: string;
+  description: string | null;
+  icon: string | null;
+  color: string | null;
+  targetAmount: string | null;
+  isRefundable: boolean;
+  allowWithdrawals: boolean;
+  status: 'draft' | 'open' | 'closed' | 'cancelled';
+  archivedAt: string | null;
+  defaultAccountId: string | null;
+  contributions: SharedEntry[];
+  currentBalance: number;
+  totalCollected: number;
+  totalWithdrawn: number;
+  totalRefunded: number;
+  contributorCount: number;
 };
 
 /** modules/funds: getPhysicalAccountBreakdown(): where a fund's money is. */

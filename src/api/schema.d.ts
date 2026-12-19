@@ -1346,6 +1346,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/shared-funds/{id}/refunds': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Refund part or all of one contributor's money */
+    post: operations['SharedFundsTransactionsController_refundContributor'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/people': {
     parameters: {
       query?: never;
@@ -2723,6 +2740,16 @@ export interface components {
        * @example 123e4567-e89b-12d3-a456-426614174000
        */
       fundId?: string;
+      /**
+       * @description Icon identifier
+       * @example plane
+       */
+      icon?: string;
+      /**
+       * @description Colour name or hex string
+       * @example sky
+       */
+      color?: string;
     };
     UpdateSharedFundDto: {
       /**
@@ -2746,6 +2773,16 @@ export interface components {
        * @enum {string}
        */
       status?: 'draft' | 'open' | 'closed' | 'cancelled';
+      /**
+       * @description Icon identifier
+       * @example plane
+       */
+      icon?: string;
+      /**
+       * @description Colour name or hex string
+       * @example sky
+       */
+      color?: string;
     };
     UpdateContributorNameDto: {
       /**
@@ -2830,10 +2867,24 @@ export interface components {
        */
       accountId?: string;
       /**
-       * @description Withdrawal note/purpose
-       * @example Hotel deposit payment
+       * @description Withdrawal note
+       * @example Weekend accommodation
        */
       note?: string;
+      /**
+       * @description What the money was used for
+       * @example Hotel deposit
+       */
+      purpose?: string;
+      /** @description Money handed to a beneficiary rather than spent */
+      handoff?: boolean;
+      /** @description Who received the money: contact person ID */
+      personId?: string;
+      /**
+       * @description Who received the money: a name only
+       * @example Thomas M.
+       */
+      tempContributorName?: string;
     };
     RefundContributionDto: {
       /**
@@ -2844,6 +2895,29 @@ export interface components {
       /**
        * @description Refund reason/note
        * @example Donor requested refund due to event postponement
+       */
+      note?: string;
+    };
+    RefundContributorDto: {
+      /**
+       * @description Amount to refund (strictly > 0)
+       * @example 25000
+       */
+      amount: number;
+      /** @description Contributor: contact person ID */
+      personId?: string;
+      /** @description Contributor: registered profile ID */
+      contributorProfileId?: string;
+      /**
+       * @description Contributor: a name only
+       * @example Thomas M.
+       */
+      tempContributorName?: string;
+      /** @description Account the refund is paid from */
+      accountId?: string;
+      /**
+       * @description Refund note
+       * @example Change of plans
        */
       note?: string;
     };
@@ -5788,6 +5862,34 @@ export interface operations {
     };
     responses: {
       /** @description Contribution refunded successfully */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  SharedFundsTransactionsController_refundContributor: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Active Profile ID */
+        'x-profile-id': string;
+      };
+      path: {
+        /** @description Shared Fund UUID */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RefundContributorDto'];
+      };
+    };
+    responses: {
+      /** @description Refund recorded */
       200: {
         headers: {
           [name: string]: unknown;

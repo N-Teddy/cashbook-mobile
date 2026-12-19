@@ -39,6 +39,7 @@ export const ICON_PATHS = {
   people:
     'M16 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM17 8a3 3 0 0 1 0 6M21 20v-1a4 4 0 0 0-3-3',
   shared: 'M7 17a5 5 0 1 1 0-10h10a5 5 0 1 1 0 10H7ZM7 12h10M12 7v10',
+  refund: 'M9 4 3 10l6 6M3 10h11a7 7 0 0 1 7 7v3',
   ledger: 'M5 3h14v18H5ZM8 7h8M8 11h8M8 15h5',
   repeatCopy: 'M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3',
   archive: 'M4 4h16v16H4ZM3 4h18v4H3ZM9 12h6',

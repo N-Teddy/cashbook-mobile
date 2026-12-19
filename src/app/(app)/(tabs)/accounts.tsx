@@ -20,13 +20,15 @@ import { useMoneyTab } from '@/features/funds/tab';
 import { setHomePrefs, useHomePrefs } from '@/features/home';
 import { RoundButton, SectionLine } from '@/features/home/ui';
 import { useActiveProfile } from '@/features/profiles';
+import { SharedHome } from '@/features/shared/overview';
 import { useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
 import { useTheme } from '@/theme';
 
 /** My money: the accounts half or the funds half (design moneyTabs). */
 export default function MyMoney() {
-  return useMoneyTab() === 'funds' ? <FundsHome /> : <AccountsHome />;
+  const tab = useMoneyTab();
+  return tab === 'funds' ? <FundsHome /> : tab === 'shared' ? <SharedHome /> : <AccountsHome />;
 }
 
 /** Design "accounts": total, Accounts / Funds / Shared funds, account cards. */

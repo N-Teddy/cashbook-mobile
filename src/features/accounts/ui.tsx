@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -411,11 +410,7 @@ export function MoneyTabs({ value }: { value: MoneyTab }) {
             key={tab.key}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
-            onPress={() =>
-              tab.key === 'shared'
-                ? router.push({ pathname: '/soon', params: { title: 'modules.shared' } })
-                : setMoneyTab(tab.key)
-            }
+            onPress={() => setMoneyTab(tab.key)}
             style={{
               flex: 1,
               height: 38,

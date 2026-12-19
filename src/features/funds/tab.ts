@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 /** Which half of My money is shown (design moneyTabs). No other imports: home and accounts use it. */
-export type MoneyTab = 'accounts' | 'funds';
+export type MoneyTab = 'accounts' | 'funds' | 'shared';
 let moneyTab: MoneyTab = 'accounts';
 const watchers = new Set<(v: MoneyTab) => void>();
 

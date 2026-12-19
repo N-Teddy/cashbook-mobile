@@ -16,7 +16,7 @@ import { useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
 import { useTheme } from '@/theme';
 import { FUND_TYPES, matchesFund, useFunds } from './index';
-import { FundCard, FundHero } from './ui';
+import { accountParts, FundCard, FundHero } from './ui';
 
 /** The funds half of My money (design "funds", fTools, fFilter, fFirst). */
 export function FundsHome() {
@@ -112,8 +112,7 @@ export function FundsHome() {
               amount={allocated}
               currency={currency}
               hidden={hidden}
-              parts={parts}
-              partsTitle={t('funds.byAccount')}
+              breakdown={accountParts(parts, t('funds.byAccount'), currency)}
             >
               <View
                 style={{

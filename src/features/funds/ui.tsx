@@ -211,7 +211,7 @@ export type HeroPart = { account: Account; amount: number };
 
 /**
  * Dark money card of the funds pages (design hero()): label with the hide switch, a count, the
- * amount, then `children` (allocation bar or savings progress) and the accounts behind it.
+ * amount, then `children` (allocation bar or savings progress) and an expandable `breakdown`.
  */
 export function FundHero({
   label,
@@ -219,8 +219,8 @@ export function FundHero({
   amount,
   currency,
   hidden,
-  parts,
-  partsTitle,
+  breakdown,
+  toggle,
   children,
 }: {
   label: string;
@@ -228,13 +228,15 @@ export function FundHero({
   amount: number;
   currency: string;
   hidden: boolean;
-  parts: HeroPart[];
-  partsTitle: string;
+  /** Shown under "View breakdown"; null hides the switch. */
+  breakdown?: ReactNode;
+  /** The switch's texts when closed and open; account breakdown by default. */
+  toggle?: [string, string];
   children?: ReactNode;
 }) {
   const { t, lang } = useI18n();
   const [open, setOpen] = useState(false);
-  const total = parts.reduce((s, p) => s + p.amount, 0);
+  const [view, hide] = toggle ?? [t('funds.viewBreakdown'), t('funds.hideBreakdown')];
   return (
     <MoneyCard>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -264,64 +266,9 @@ export function FundHero({
         {formatMoney(amount, currency, lang, { hidden })}
       </AppText>
       {hidden ? null : children}
-      {!hidden && total > 0 ? (
+      {!hidden && breakdown ? (
         <>
-          {open ? (
-            <View style={{ marginTop: 16, gap: 12 }}>
-              <AppText variant="label" style={{ color: onCard.soft }}>
-                {partsTitle}
-              </AppText>
-              {parts.map(({ account, amount: v }) => (
-                <Pressable
-                  key={account.id}
-                  accessibilityRole="button"
-                  onPress={() =>
-                    router.push({ pathname: '/accounts/[id]', params: { id: account.id } })
-                  }
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}
-                >
-                  <Token {...accountLook(account)} size={29} iconSize={15} />
-                  <View style={{ flex: 1, gap: 6 }}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 9 }}>
-                      <AppText
-                        variant="label"
-                        numberOfLines={1}
-                        style={{ color: onCard.strong, flexShrink: 1 }}
-                      >
-                        {account.name}
-                      </AppText>
-                      <AppText variant="label" style={{ color: onCard.strong }}>
-                        {formatMoney(v, currency, lang)}
-                      </AppText>
-                    </View>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
-                      <View
-                        style={{
-                          flex: 1,
-                          height: 5,
-                          borderRadius: 5,
-                          overflow: 'hidden',
-                          backgroundColor: '#ffffff33',
-                        }}
-                      >
-                        <View
-                          style={{
-                            width: `${(100 * v) / total}%`,
-                            height: 5,
-                            borderRadius: 5,
-                            backgroundColor: '#ffc565',
-                          }}
-                        />
-                      </View>
-                      <AppText variant="small" style={{ color: onCard.soft, fontSize: 11 }}>
-                        {Math.round((100 * v) / total)}%
-                      </AppText>
-                    </View>
-                  </View>
-                </Pressable>
-              ))}
-            </View>
-          ) : null}
+          {open ? <View style={{ marginTop: 16, gap: 12 }}>{breakdown}</View> : null}
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ expanded: open }}
@@ -336,7 +283,7 @@ export function FundHero({
             }}
           >
             <AppText variant="label" style={{ color: onCard.soft }}>
-              {t(open ? 'funds.hideBreakdown' : 'funds.viewBreakdown')}
+              {open ? hide : view}
             </AppText>
             <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}>
               <Icon name="down" color={onCard.soft} size={16} />
@@ -348,7 +295,79 @@ export function FundHero({
   );
 }
 
-/** Mark and name centred above a form (design .aPreview). */
+/** The accounts behind a fund balance, with their share (FundHero breakdown); null when empty. */
+export function accountParts(parts: HeroPart[], title: string, currency: string) {
+  const total = parts.reduce((s, p) => s + p.amount, 0);
+  return total > 0 ? <AccountParts parts={parts} title={title} currency={currency} /> : null;
+}
+
+function AccountParts({
+  parts,
+  title,
+  currency,
+}: {
+  parts: HeroPart[];
+  title: string;
+  currency: string;
+}) {
+  const { lang } = useI18n();
+  const total = parts.reduce((s, p) => s + p.amount, 0);
+  return (
+    <>
+      <AppText variant="label" style={{ color: onCard.soft }}>
+        {title}
+      </AppText>
+      {parts.map(({ account, amount: v }) => (
+        <Pressable
+          key={account.id}
+          accessibilityRole="button"
+          onPress={() => router.push({ pathname: '/accounts/[id]', params: { id: account.id } })}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}
+        >
+          <Token {...accountLook(account)} size={29} iconSize={15} />
+          <View style={{ flex: 1, gap: 6 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 9 }}>
+              <AppText
+                variant="label"
+                numberOfLines={1}
+                style={{ color: onCard.strong, flexShrink: 1 }}
+              >
+                {account.name}
+              </AppText>
+              <AppText variant="label" style={{ color: onCard.strong }}>
+                {formatMoney(v, currency, lang)}
+              </AppText>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
+              <View
+                style={{
+                  flex: 1,
+                  height: 5,
+                  borderRadius: 5,
+                  overflow: 'hidden',
+                  backgroundColor: '#ffffff33',
+                }}
+              >
+                <View
+                  style={{
+                    width: `${(100 * v) / total}%`,
+                    height: 5,
+                    borderRadius: 5,
+                    backgroundColor: '#ffc565',
+                  }}
+                />
+              </View>
+              <AppText variant="small" style={{ color: onCard.soft, fontSize: 11 }}>
+                {Math.round((100 * v) / total)}%
+              </AppText>
+            </View>
+          </View>
+        </Pressable>
+      ))}
+    </>
+  );
+}
+
 export function Preview({ fund }: { fund: Pick<Fund, 'type' | 'icon' | 'color' | 'name'> }) {
   return (
     <View style={{ alignItems: 'center', gap: 9, marginTop: 10, marginBottom: 6 }}>

@@ -154,7 +154,7 @@ export function useHomePrefs() {
  */
 export function openModule(id: ModuleId | 'tools', jump?: (tab: 'accounts') => void) {
   if (id === 'tools') router.push('/tools');
-  else if (id === 'accounts' || id === 'funds') {
+  else if (id === 'accounts' || id === 'funds' || id === 'shared') {
     setMoneyTab(id);
     if (jump) jump('accounts');
     else router.navigate('/accounts');

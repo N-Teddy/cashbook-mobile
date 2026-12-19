@@ -8,6 +8,7 @@ import { AppText, BottomSheet, Button, Notice, PickerSheet } from '@/components/
 import { useAccounts } from '@/features/accounts';
 import { balanceOf, goalOf, type Move, removeStep, useFund, useFunds } from '@/features/funds';
 import {
+  accountParts,
   DefaultStar,
   FundHero,
   FundMark,
@@ -204,8 +205,7 @@ export default function FundDetail() {
         amount={balanceOf(fund)}
         currency={currency}
         hidden={hidden}
-        parts={held}
-        partsTitle={t('funds.heldIn')}
+        breakdown={accountParts(held, t('funds.heldIn'), currency)}
       >
         {goalOf(fund) ? (
           <Progress fund={fund} currency={currency} hidden={hidden} detail onCard />

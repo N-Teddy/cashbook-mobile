@@ -320,6 +320,7 @@ export function Shortcut({
   onPress,
   selected,
   size = 54,
+  disabled,
 }: {
   icon: IconName;
   tint: Tint;
@@ -328,19 +329,21 @@ export function Shortcut({
   /** Edit mode: shows a check badge. */
   selected?: boolean;
   size?: number;
+  disabled?: boolean;
 }) {
   const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={selected === undefined ? undefined : { selected }}
+      accessibilityState={selected === undefined ? { disabled } : { selected, disabled }}
       onPress={onPress}
+      disabled={disabled}
       style={({ pressed }) => ({
         width: '33.33%',
         alignItems: 'center',
         gap: 7,
         paddingVertical: 4,
-        opacity: pressed ? 0.7 : 1,
+        opacity: disabled ? 0.4 : pressed ? 0.7 : 1,
       })}
     >
       <View>

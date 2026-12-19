@@ -8,7 +8,7 @@
 | 2 | Categories and Tags | done, tested on the phone 19 Dec |
 | 3 | Funds | done, tested on the phone 19 Dec |
 | 4 | People: fund source | done, tested on the phone 19 Dec |
-| 5 | Shared funds | todo |
+| 5 | Shared funds | done, tested on the phone 19 Dec |
 | 6 | Places | todo |
 | 7 | Collections | todo |
 | 8 | Templates | todo |
@@ -206,4 +206,50 @@ Choices to confirm:
 - With funds present, money out with no fund chosen must fit in the unallocated cash, as in the
   design. The API does not enforce this; only the app does.
 - Write-offs move no money, so they have no fund.
+
+## 5. Shared funds
+
+Screens (design shared-funds.js): the Shared funds tab of My money (sfOverview, sfExpanded,
+sfEmpty, sfTools, sfFilter), sfSearch and sfArchived (`/shared/search`, `?archived=1`), New shared
+fund with appearance, collection rules, review and created (`/shared/form`), fund detail with
+options, close, archive and restore (`/shared/[id]`), fund information (`/shared/info`),
+contributors and refund list (`/shared/people`, `?mode=refund`), contributor (`/shared/contributor`),
+contribution / withdrawal / refund with person and account pickers, "Use a new name", review and
+done (`/shared/entry`), history with search and kind chips (`/shared/history`), entry details
+(`/shared/item`).
+
+API (cashbook-backend):
+
+- Shared fund `icon` and `color`.
+- Withdrawals keep the recipient (contact or typed name), a purpose and `handoff`.
+- `POST /shared-funds/:id/refunds`: partial refund per contributor, capped by what they put in
+  minus earlier refunds (`ERR_SHARED_FUND_REFUND_ABOVE_CONTRIBUTED`) and by the fund balance.
+- Notes are stored as typed (the `[WITHDRAWAL]` / `[REFUND]` prefixes are gone).
+- Postgres spec for partial refunds and withdrawals.
+
+Also: `FundHero` takes any breakdown (accounts, funds or entry totals); `Shortcut` can be disabled;
+new `refund` icon; Home and Tools "Shared funds" open the tab.
+
+Tested on the phone: empty tab, create (appearance, target, rules, review, created), detail with
+target progress, contribution from a contact and from a typed name, withdrawal to a beneficiary
+with purpose (zero and over-balance errors), history, refund list, partial refund with the limit
+error, contributor totals, close blocked by the remaining money, archive, archived list, restore,
+overview hero with collected / spent and the fund card.
+
+Not tried: status filter, search, the "spending" withdrawal without a recipient, "Continue without
+a recipient", closing an empty fund, the fund breakdown expanded, French text on the phone.
+
+Left for later or not built:
+
+- Category and tags on withdrawals (design tx.fields): shared entries have no labels in the API.
+- Shared entries in the main ledger (design tx.remember): they stay in the fund's own book.
+- Editing a shared fund (the design has no edit screen either), renaming or linking a typed name
+  to a contact (API routes exist, no design screen).
+
+Choices to confirm:
+
+- Shared funds keep their own book: contributions, withdrawals and refunds do not change account
+  balances; the account is where the money sits. The detail page says so in one line.
+- Entries are dated when recorded (the design form has no date field).
+- The empty state shows three letter avatars instead of the design's illustrated faces.
 
