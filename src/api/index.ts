@@ -51,6 +51,27 @@ export interface ApiResponses {
   'get /transactions/{id}': Transaction;
   'patch /transactions/{id}/metadata': Transaction;
   'post /transactions/{id}/reverse': unknown;
+  'get /transactions/summary': TransactionSummary;
+  'get /categories': Category[];
+  'post /categories': Category;
+  'patch /categories/{slug}': Category;
+  'delete /categories/{slug}': null;
+  'post /categories/{slug}/archive': Category;
+  'post /categories/{slug}/unarchive': Category;
+  'post /categories/{slug}/hide': Category;
+  'post /categories/{slug}/unhide': Category;
+  'post /categories/{slug}/share': LabelShare[];
+  'get /categories/{slug}/shares': LabelShare[];
+  'get /tags': Tag[];
+  'post /tags': Tag;
+  'patch /tags/{slug}': Tag;
+  'delete /tags/{slug}': null;
+  'post /tags/{slug}/archive': Tag;
+  'post /tags/{slug}/unarchive': Tag;
+  'post /tags/{slug}/hide': Tag;
+  'post /tags/{slug}/unhide': Tag;
+  'post /tags/{slug}/share': LabelShare[];
+  'get /tags/{slug}/shares': LabelShare[];
   'get /dashboard': Dashboard;
   'get /people': Person[];
   'post /people': Person;
@@ -159,6 +180,45 @@ export type Account = {
   allocatedBalance?: number;
 };
 
+/**
+ * database/entities/category.entity.ts. Defaults have no profileId. Lists add `transactionCount`,
+ * `lastUsedAt` and `hidden` (a default this profile chose not to see).
+ */
+export type Category = {
+  slug: string;
+  profileId: string | null;
+  name: string;
+  purpose: 'expense' | 'income' | 'both';
+  icon: string | null;
+  color: string | null;
+  archivedAt: string | null;
+  transactionCount?: number;
+  lastUsedAt?: string | null;
+  hidden?: boolean;
+};
+
+/** database/entities/tag.entity.ts, with the same list extras as categories. */
+export type Tag = {
+  slug: string;
+  profileId: string | null;
+  name: string;
+  color: string | null;
+  archivedAt: string | null;
+  transactionCount?: number;
+  hidden?: boolean;
+};
+
+/** category-share / tag-share entity: one copy made into another profile. */
+export type LabelShare = {
+  id: string;
+  targetProfileId: string;
+  targetProfile?: Pick<Profile, 'id' | 'name'>;
+  createdAt: string;
+};
+
+/** modules/transactions: summary() for the same filters as the list. */
+export type TransactionSummary = { count: number; income: number; expense: number };
+
 /** `meta` of a paginated list (the list itself is `data`). */
 export type PageMeta = { totalItems: number; totalPages: number; currentPage: number };
 
@@ -182,7 +242,8 @@ export type Transaction = {
   description: string | null;
   accountId: string | null;
   account: Pick<Account, 'id' | 'name' | 'type'> | null;
-  category: { slug: string; name: string; icon?: string | null } | null;
+  category: Pick<Category, 'slug' | 'name' | 'icon' | 'color'> | null;
+  tags?: Pick<Tag, 'slug' | 'name' | 'color'>[];
   isReversed?: boolean;
   linkedTransactionId?: string | null;
   reversesTransactionId?: string | null;

@@ -76,6 +76,18 @@ export const ICON_PATHS = {
   place: 'M12 22Q4 14 4 10a8 8 0 0 1 16 0q0 4-8 12M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
   sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',
   moon: 'M21 14A9 9 0 0 1 10 3a9.5 9.5 0 1 0 11 11',
+  // Category icons (design organize.js) and the period mark.
+  basket: 'M2 9h20l-3 11H5ZM6 9l4-6m8 6-4-6M9 13v3m6-3v3',
+  cutlery: 'M3 3v5q0 3 4 3t4-3V3M7 3v18M20 21V3q-6 3-5 11h5',
+  coffee: 'M3 8h14v6q0 6-7 6t-7-6ZM17 9h2a3 3 0 1 1 0 6h-2M6 3v2m4-2v2m4-2v2',
+  car: 'M3 18V11l3-6h12l3 6v7H3ZM3 11h18M6 15h2m8 0h2M5 18v2m14-2v2',
+  book: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+  health: 'M12 21S2 15 2 8a5 5 0 0 1 10-1A5 5 0 0 1 22 8c0 7-10 13-10 13ZM6 12h4l1-2 2 4 1-2h4',
+  film: 'M3 4h18v16H3ZM7 4v16M17 4v16M3 9h4m10 0h4M3 15h4m10 0h4M7 12h10',
+  plane: 'M2 13l8-4V4a2 2 0 1 1 4 0v5l8 4v3l-8-2v4l2 2v2l-4-1-4 1v-2l2-2v-4l-8 2Z',
+  wifi: 'M2 8q10-9 20 0M5 12q7-6 14 0M8 16q4-4 8 0M12 19v.3',
+  bolt: 'M13 2 4 14h7l-1 8 10-12h-8Z',
+  calendar: 'M3 5h18v16H3ZM7 3v4m10-4v4M3 10h18M8 14h1m4 0h1m-6 3h1',
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;

@@ -469,6 +469,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/categories/{slug}/hide': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Hide a default category in the active profile */
+    post: operations['CategoriesController_hide'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/categories/{slug}/unhide': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Show a hidden default category again in the active profile */
+    post: operations['CategoriesController_unhide'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/categories/{slug}/share': {
     parameters: {
       query?: never;
@@ -568,6 +602,40 @@ export interface paths {
     put?: never;
     /** Unarchive a custom tag (Owner only) */
     post: operations['TagsController_unarchive'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/tags/{slug}/hide': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Hide a default tag in the active profile */
+    post: operations['TagsController_hide'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/tags/{slug}/unhide': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Show a hidden default tag again in the active profile */
+    post: operations['TagsController_unhide'];
     delete?: never;
     options?: never;
     head?: never;
@@ -756,6 +824,23 @@ export interface paths {
     put?: never;
     /** Create a new financial transaction */
     post: operations['TransactionsController_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/transactions/summary': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Count, income and expense totals of the transactions matching the filters */
+    get: operations['TransactionsController_summary'];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -2023,11 +2108,16 @@ export interface components {
        */
       name: string;
       /**
-       * @description Category domain type (fixed or optional)
+       * @description Category domain type (fixed or optional). Defaults to optional.
        * @example optional
        * @enum {string}
        */
-      type: 'fixed' | 'optional';
+      type?: 'fixed' | 'optional';
+      /**
+       * @description Entries the category is offered for (expense, income or both)
+       * @enum {string}
+       */
+      purpose?: 'expense' | 'income' | 'both';
       /**
        * @description Icon identifier or SVG name
        * @example camera
@@ -2050,6 +2140,11 @@ export interface components {
        * @enum {string}
        */
       type?: 'fixed' | 'optional';
+      /**
+       * @description Entries the category is offered for (expense, income or both)
+       * @enum {string}
+       */
+      purpose?: 'expense' | 'income' | 'both';
       /**
        * @description Updated icon identifier
        * @example camera-alt
@@ -2076,13 +2171,23 @@ export interface components {
        * @example vacation
        */
       name: string;
+      /**
+       * @description Hex color string
+       * @example #3577BE
+       */
+      color?: string;
     };
     UpdateTagDto: {
       /**
        * @description Updated tag display name
        * @example vacation-trip
        */
-      name: string;
+      name?: string;
+      /**
+       * @description Hex color string
+       * @example #3577BE
+       */
+      color?: string;
     };
     CreateAccountDto: {
       /**
@@ -3848,6 +3953,52 @@ export interface operations {
       };
     };
   };
+  CategoriesController_hide: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Active Profile ID */
+        'x-profile-id': string;
+      };
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Default category hidden in this profile. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CategoriesController_unhide: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Active Profile ID */
+        'x-profile-id': string;
+      };
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Default category shown again. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   CategorySharingController_share: {
     parameters: {
       query?: never;
@@ -4058,6 +4209,52 @@ export interface operations {
     requestBody?: never;
     responses: {
       /** @description Tag unarchived successfully. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  TagsController_hide: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Active Profile ID */
+        'x-profile-id': string;
+      };
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Default tag hidden in this profile. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  TagsController_unhide: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Active Profile ID */
+        'x-profile-id': string;
+      };
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Default tag shown again. */
       200: {
         headers: {
           [name: string]: unknown;
@@ -4380,6 +4577,12 @@ export interface operations {
         categorySlug?: string;
         /** @description Filter by Tag slug */
         tagSlug?: string;
+        /** @description Tag slugs (repeated or comma-separated); entries must carry all of them */
+        tagSlugs?: string[];
+        /** @description Only income and expenses that have no category */
+        uncategorized?: boolean;
+        /** @description Only entries without any tag */
+        untagged?: boolean;
         /** @description Filter by associated Person ID */
         personId?: string;
         /** @description Search keyword across description or category */
@@ -4441,6 +4644,12 @@ export interface operations {
         categorySlug?: string;
         /** @description Filter by Tag slug */
         tagSlug?: string;
+        /** @description Tag slugs (repeated or comma-separated); entries must carry all of them */
+        tagSlugs?: string[];
+        /** @description Only income and expenses that have no category */
+        uncategorized?: boolean;
+        /** @description Only entries without any tag */
+        untagged?: boolean;
         /** @description Filter by associated Person ID */
         personId?: string;
         /** @description Search keyword across description or category */
@@ -4504,6 +4713,72 @@ export interface operations {
     responses: {
       /** @description Transaction created successfully. */
       201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  TransactionsController_summary: {
+    parameters: {
+      query?: {
+        /** @description Filter by Account ID */
+        accountId?: string;
+        /** @description Filter by Fund ID */
+        fundId?: string;
+        /** @description Filter by Collection ID */
+        collectionId?: string;
+        /** @description Filter by Place ID */
+        placeId?: string;
+        /** @description Filter by Category slug */
+        categorySlug?: string;
+        /** @description Filter by Tag slug */
+        tagSlug?: string;
+        /** @description Tag slugs (repeated or comma-separated); entries must carry all of them */
+        tagSlugs?: string[];
+        /** @description Only income and expenses that have no category */
+        uncategorized?: boolean;
+        /** @description Only entries without any tag */
+        untagged?: boolean;
+        /** @description Filter by associated Person ID */
+        personId?: string;
+        /** @description Search keyword across description or category */
+        search?: string;
+        /** @description Filter by Transaction Type */
+        type?:
+          | 'expense'
+          | 'income'
+          | 'transfer'
+          | 'debt'
+          | 'gift'
+          | 'contribution'
+          | 'adjustment'
+          | 'write_off';
+        /** @description Filter transactions on or after this ISO date */
+        startDate?: string;
+        /** @description Filter transactions on or before this ISO date */
+        endDate?: string;
+        /** @description Filter by reversal status */
+        isReversed?: boolean;
+        /** @description Include archived transactions */
+        includeArchived?: boolean;
+        /** @description Page number (default: 1) */
+        page?: number;
+        /** @description Number of items per page (default: 20, max: 100) */
+        limit?: number;
+      };
+      header: {
+        /** @description Active Profile ID */
+        'x-profile-id': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Totals of the matching transactions. */
+      200: {
         headers: {
           [name: string]: unknown;
         };
@@ -5773,6 +6048,12 @@ export interface operations {
         categorySlug?: string;
         /** @description Filter by Tag slug */
         tagSlug?: string;
+        /** @description Tag slugs (repeated or comma-separated); entries must carry all of them */
+        tagSlugs?: string[];
+        /** @description Only income and expenses that have no category */
+        uncategorized?: boolean;
+        /** @description Only entries without any tag */
+        untagged?: boolean;
         /** @description Filter by associated Person ID */
         personId?: string;
         /** @description Search keyword across description or category */

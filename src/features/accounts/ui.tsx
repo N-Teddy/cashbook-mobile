@@ -245,10 +245,13 @@ export function Fab({
   label,
   onPress,
   icon = 'plus',
+  low,
 }: {
   label: string;
   onPress: () => void;
   icon?: IconName;
+  /** On a page without the tab bar (design .organize .pAdd). */
+  low?: boolean;
 }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -260,7 +263,7 @@ export function Fab({
       style={({ pressed }) => ({
         position: 'absolute',
         right: 20,
-        bottom: insets.bottom + 96,
+        bottom: insets.bottom + (low ? 40 : 96),
         width: 58,
         height: 58,
         borderRadius: 19,

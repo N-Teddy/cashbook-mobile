@@ -1,9 +1,11 @@
+import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import type { Transaction } from '@/api';
 import type { IconName } from '@/components/icon';
 import { AppText } from '@/components/ui';
 import { type Tint, txLook } from '@/features/home';
 import { Panel, Token } from '@/features/home/ui';
+import { LabelMark, Trail } from '@/features/labels/ui';
 import { useI18n } from '@/i18n';
 import { formatDate, formatMoney } from '@/lib/format';
 import { useTheme } from '@/theme';
@@ -19,6 +21,9 @@ export function EntryRow({
   first,
   dim,
   tokenSize = 39,
+  mark,
+  trail,
+  top,
   onPress,
 }: {
   icon: IconName;
@@ -30,6 +35,12 @@ export function EntryRow({
   first?: boolean;
   dim?: boolean;
   tokenSize?: number;
+  /** Shown in place of the token (a category's mark). */
+  mark?: ReactNode;
+  /** More lines under the name (category, tags). */
+  trail?: ReactNode;
+  /** Align to the top: the row is tall because of its tags (design .pRow:has(.txMini)). */
+  top?: boolean;
   onPress: () => void;
 }) {
   const { colors } = useTheme();
@@ -39,16 +50,16 @@ export function EntryRow({
       onPress={onPress}
       style={({ pressed }) => ({
         minHeight: 67,
-        paddingVertical: 10,
+        paddingVertical: top ? 14 : 10,
         flexDirection: 'row',
-        alignItems: 'center',
+        alignItems: top ? 'flex-start' : 'center',
         gap: 12,
         borderTopWidth: first ? 0 : 1,
         borderColor: colors.line,
         opacity: pressed ? 0.7 : dim ? 0.5 : 1,
       })}
     >
-      <Token icon={icon} tint={tint} size={tokenSize} />
+      {mark ?? <Token icon={icon} tint={tint} size={tokenSize} />}
       <View style={{ flex: 1 }}>
         <AppText variant="bodyStrong" numberOfLines={1} style={{ fontSize: 14.5 }}>
           {title}
@@ -56,6 +67,7 @@ export function EntryRow({
         <AppText variant="small" numberOfLines={1} style={{ fontSize: 12.5, marginTop: 2 }}>
           {sub}
         </AppText>
+        {trail}
       </View>
       <AppText
         variant="bodyStrong"
@@ -103,6 +115,9 @@ export function EntryRows({
             })}
             positive={look.sign > 0}
             dim={tx.isReversed}
+            mark={tx.category ? <LabelMark item={tx.category} size={39} /> : undefined}
+            trail={<Trail category={tx.category} tags={tx.tags} />}
+            top={!!tx.tags?.length}
             onPress={() => onPress(tx)}
           />
         );
@@ -120,9 +135,12 @@ export function Receipt({
   positive,
   note,
   done,
+  mark,
 }: {
   icon: IconName;
   tint: Tint;
+  /** Shown in place of the token (the entry's category). */
+  mark?: ReactNode;
   title: string;
   amount: string;
   positive?: boolean;
@@ -138,7 +156,7 @@ export function Receipt({
           <Token icon="check" tint="mint" size={84} iconSize={40} round />
         </View>
       ) : (
-        <Token icon={icon} tint={tint} size={62} iconSize={30} />
+        (mark ?? <Token icon={icon} tint={tint} size={62} iconSize={30} />)
       )}
       <AppText variant="heading" center style={{ fontSize: 22 }}>
         {title}

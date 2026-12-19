@@ -1,11 +1,19 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Icon } from '@/components/icon';
 import { AppText, Button, EmptyState } from '@/components/ui';
 import { useHomePrefs } from '@/features/home';
 import { SectionLine } from '@/features/home/ui';
-import { useTransactions } from '@/features/transactions';
+import {
+  filterNames,
+  filterQuery,
+  NO_FILTER,
+  setLedgerFilter,
+  useLedgerFilter,
+  useTransactions,
+} from '@/features/transactions';
 import { EntryRows } from '@/features/transactions/ui';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme';
@@ -16,7 +24,11 @@ export default function Ledger() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { hidden } = useHomePrefs();
-  const { items, total, hasMore, loading, failed, more, reload } = useTransactions();
+  const filter = useLedgerFilter();
+  const names = filterNames(filter, t('labels.filter.uncategorized'), t('labels.filter.noTags'));
+  const { items, total, hasMore, loading, failed, more, reload } = useTransactions(
+    filterQuery(filter),
+  );
   const [refreshing, setRefreshing] = useState(false);
 
   const refresh = async () => {
@@ -46,6 +58,47 @@ export default function Ledger() {
           <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.green} />
         }
       >
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 8,
+            marginTop: 9,
+            marginBottom: 3,
+          }}
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('labels.filter.title')}
+            onPress={() => router.push('/transactions/filter')}
+            style={({ pressed }) => ({
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+              flexShrink: 1,
+              minHeight: 36,
+              paddingVertical: 8,
+              paddingHorizontal: 12,
+              borderRadius: 20,
+              borderWidth: 1,
+              borderColor: pressed ? colors.pressedBorder : colors.line,
+              backgroundColor: pressed ? colors.pressedBg : colors.paper,
+            })}
+          >
+            <Icon name="sliders" color={colors.link} size={16} />
+            <AppText variant="link" style={{ fontSize: 13, flexShrink: 1, color: colors.link }}>
+              {names.join(' · ') || t('labels.filter.pill')}
+            </AppText>
+          </Pressable>
+          {names.length ? (
+            <Button
+              kind="link"
+              label={t('labels.filter.clear')}
+              onPress={() => setLedgerFilter(NO_FILTER)}
+            />
+          ) : null}
+        </View>
         {!items && !failed && <ActivityIndicator color={colors.green} style={{ marginTop: 60 }} />}
         {!items && failed && (
           <EmptyState
@@ -75,6 +128,12 @@ export default function Ledger() {
               </View>
             ) : null}
           </>
+        ) : items && names.length ? (
+          <EmptyState
+            icon="search"
+            title={t('labels.filter.noMatchTitle')}
+            text={t('labels.filter.noMatchText')}
+          />
         ) : items ? (
           <EmptyState icon="ledger" title={t('tx.emptyTitle')} text={t('tx.emptyText')} />
         ) : null}

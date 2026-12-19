@@ -14,6 +14,8 @@ import {
 import { lookOf, recentDays, useAccounts, useStepBack } from '@/features/accounts';
 import { Desk } from '@/features/home/desk';
 import { Panel, Token } from '@/features/home/ui';
+import { LabelFields, LabelLines, NO_LABELS } from '@/features/labels/fields';
+import { LabelMark } from '@/features/labels/ui';
 import { AmountCard, Line } from '@/features/people/ui';
 import { loadCurrencies, useActiveProfile, useLoad } from '@/features/profiles';
 import { entryKind } from '@/features/transactions';
@@ -42,6 +44,7 @@ export default function RecordTransaction() {
   const [accountId, setAccountId] = useState(params.accountId);
   const [day, setDay] = useState(toIsoDate(new Date()));
   const [note, setNote] = useState('');
+  const [labels, setLabels] = useState(NO_LABELS);
   const [pick, setPick] = useState<'account' | 'day' | null>(null);
   const [step, setStep] = useState<Step>('form');
   const [error, setError] = useState<string>();
@@ -107,6 +110,8 @@ export default function RecordTransaction() {
             date: day === days[0] ? new Date().toISOString() : day,
             accountId: account.id,
             ...(note.trim() ? { description: note.trim() } : {}),
+            ...(labels.category ? { categorySlug: labels.category.slug } : {}),
+            ...(labels.tags.length ? { tagSlugs: labels.tags.map((x) => x.slug) } : {}),
           },
         }),
       { quiet: true },
@@ -124,12 +129,20 @@ export default function RecordTransaction() {
         done={done}
         icon={incoming ? 'incoming' : 'outgoing'}
         tint="mint"
-        title={done ? t(incoming ? 'tx.incomeSaved' : 'tx.expenseSaved') : note.trim() || label}
+        mark={
+          labels.category ? <LabelMark item={labels.category} size={60} iconSize={27} /> : undefined
+        }
+        title={
+          done
+            ? t(incoming ? 'tx.incomeSaved' : 'tx.expenseSaved')
+            : note.trim() || labels.category?.name || label
+        }
         amount={money(incoming ? value : -value)}
       />
       <Panel style={{ paddingHorizontal: 15, borderRadius: 22 }}>
         <Line first label={t('accounts.account')} value={account?.name ?? '—'} />
         <Line label={t('accounts.date')} value={formatDate(day, lang, 'medium')} />
+        <LabelLines value={labels} />
       </Panel>
     </>
   );
@@ -198,6 +211,7 @@ export default function RecordTransaction() {
         leading={account ? <Token {...lookOf(account)} size={36} iconSize={20} /> : undefined}
         onPress={(accounts?.length ?? 0) > 1 ? () => setPick('account') : undefined}
       />
+      <LabelFields entry={kind} value={labels} onChange={setLabels} />
       <SelectField
         label={t('accounts.date')}
         value={dayLabel(day)}

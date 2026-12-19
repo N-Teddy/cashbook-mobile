@@ -8,8 +8,10 @@ import { ConfirmSheet } from '@/features/accounts/ui';
 import { txLook, useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
 import { Panel, Token } from '@/features/home/ui';
+import { LabelFields, LabelLines, NO_LABELS } from '@/features/labels/fields';
+import { LabelMark } from '@/features/labels/ui';
 import { Line } from '@/features/people/ui';
-import { canEdit, canReverse } from '@/features/transactions';
+import { canEdit, canReverse, entryKind } from '@/features/transactions';
 import { Receipt } from '@/features/transactions/ui';
 import { report, useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
@@ -28,6 +30,7 @@ export default function TransactionDetails() {
   const [tx, setTx] = useState<Transaction>();
   const [editing, setEditing] = useState(false);
   const [note, setNote] = useState('');
+  const [labels, setLabels] = useState(NO_LABELS);
   const [asking, setAsking] = useState(false);
   const { submit, busy } = useSubmit();
   const stopEditing = useCallback(() => setEditing(false), []);
@@ -59,10 +62,18 @@ export default function TransactionDetails() {
   const save = async () => {
     const description = note.trim();
     const r = await submit(() =>
-      api.patch('/transactions/{id}/metadata', { params: { id }, body: { description } }),
+      api.patch('/transactions/{id}/metadata', {
+        params: { id },
+        // An empty slug clears the category; the tag list replaces the old one.
+        body: {
+          description,
+          categorySlug: labels.category?.slug ?? '',
+          tagSlugs: labels.tags.map((x) => x.slug),
+        },
+      }),
     );
     if (!r.ok) return;
-    setTx({ ...tx, description: description || null });
+    setTx(r.data);
     setEditing(false);
   };
   const reverse = async () => {
@@ -113,6 +124,7 @@ export default function TransactionDetails() {
             {amount}
           </AppText>
         </View>
+        <LabelFields entry={entryKind(tx.type)} value={labels} onChange={setLabels} />
         <TextField
           label={t('accounts.optional', { label: t('accounts.note') })}
           value={note}
@@ -142,6 +154,7 @@ export default function TransactionDetails() {
       <Receipt
         icon={look.icon}
         tint={look.tint}
+        mark={tx.category ? <LabelMark item={tx.category} size={60} iconSize={26} /> : undefined}
         title={title}
         amount={amount}
         positive={look.sign > 0}
@@ -151,6 +164,12 @@ export default function TransactionDetails() {
         <Line first label={t('accounts.account')} value={tx.account?.name ?? '—'} />
         <Line label={t('accounts.date')} value={formatDate(tx.date, lang, 'full')} />
         {tx.description ? <Line label={t('accounts.note')} value={tx.description} /> : null}
+        <LabelLines
+          value={{ category: tx.category, tags: tx.tags ?? [] }}
+          onOpen={(kind, slug) =>
+            router.push({ pathname: '/labels/[slug]', params: { slug, kind } })
+          }
+        />
         {canEdit(tx) ? (
           <View style={{ borderTopWidth: 1, borderColor: colors.line, paddingVertical: 4 }}>
             <Button
@@ -159,6 +178,7 @@ export default function TransactionDetails() {
               label={t('tx.editDetails')}
               onPress={() => {
                 setNote(tx.description ?? '');
+                setLabels({ category: tx.category, tags: tx.tags ?? [] });
                 setEditing(true);
               }}
             />

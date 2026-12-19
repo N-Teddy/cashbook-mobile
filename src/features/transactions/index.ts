@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
 import { api, type PageMeta, type Transaction } from '@/api';
 import { report } from '@/feedback';
 
@@ -28,37 +28,57 @@ export const canReverse = (tx: Transaction) =>
 
 const PAGE = 20;
 
-/** The profile's entries, newest first, one page at a time. Reloads when the screen comes back. */
-export function useTransactions() {
+/** The list filters the app uses (query of GET /transactions and of its summary). */
+export type TxQuery = {
+  categorySlug?: string;
+  tagSlug?: string;
+  tagSlugs?: string[];
+  uncategorized?: boolean;
+  untagged?: boolean;
+  startDate?: string;
+  endDate?: string;
+};
+
+/**
+ * The profile's entries, newest first, one page at a time, narrowed by `query`. Reloads when the
+ * screen comes back and when the query changes.
+ */
+export function useTransactions(query: TxQuery = {}) {
   const [items, setItems] = useState<Transaction[]>();
   const [page, setPage] = useState({ current: 1, pages: 1, total: 0 });
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   // Only the latest request may write: a slow page 2 must not land after a reload.
   const latest = useRef(0);
+  const key = JSON.stringify(query);
 
-  const load = useCallback(async (n: number) => {
-    const mine = ++latest.current;
-    setLoading(true);
-    try {
-      const r = await api.get('/transactions', { query: { page: n, limit: PAGE } });
-      if (mine !== latest.current) return;
-      const meta = r.meta as PageMeta | undefined;
-      setItems((cur) => (n === 1 ? r.data : [...(cur ?? []), ...r.data]));
-      setPage({
-        current: n,
-        pages: meta?.totalPages ?? 1,
-        total: meta?.totalItems ?? r.data.length,
-      });
-      setFailed(false);
-    } catch (e) {
-      if (mine !== latest.current) return;
-      report(e);
-      setFailed(true);
-    } finally {
-      if (mine === latest.current) setLoading(false);
-    }
-  }, []);
+  const load = useCallback(
+    async (n: number) => {
+      const mine = ++latest.current;
+      setLoading(true);
+      try {
+        const r = await api.get('/transactions', {
+          query: { ...(JSON.parse(key) as TxQuery), page: n, limit: PAGE },
+        });
+        if (mine !== latest.current) return;
+        const meta = r.meta as PageMeta | undefined;
+        setItems((cur) => (n === 1 ? r.data : [...(cur ?? []), ...r.data]));
+        setPage({
+          current: n,
+          pages: meta?.totalPages ?? 1,
+          total: meta?.totalItems ?? r.data.length,
+        });
+        setFailed(false);
+      } catch (e) {
+        if (mine !== latest.current) return;
+        report(e);
+        setFailed(true);
+      } finally {
+        if (mine === latest.current) setLoading(false);
+      }
+    },
+    [key],
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -76,3 +96,52 @@ export function useTransactions() {
     reload: () => load(1),
   };
 }
+
+/* ---------- The history's category and tag filter (design txFilters) ---------- */
+
+type CategoryRef = NonNullable<Transaction['category']>;
+type TagRef = NonNullable<Transaction['tags']>[number];
+export type LedgerFilter = {
+  category: CategoryRef | null;
+  tags: TagRef[];
+  noCategory: boolean;
+  noTags: boolean;
+};
+export const NO_FILTER: LedgerFilter = {
+  category: null,
+  tags: [],
+  noCategory: false,
+  noTags: false,
+};
+
+let ledgerFilter = NO_FILTER;
+const watchers = new Set<() => void>();
+export function setLedgerFilter(next: LedgerFilter) {
+  ledgerFilter = next;
+  for (const w of watchers) w();
+}
+/** Kept while the app runs, so the history stays filtered when coming back from an entry. */
+export const useLedgerFilter = () =>
+  useSyncExternalStore(
+    (w) => {
+      watchers.add(w);
+      return () => watchers.delete(w);
+    },
+    () => ledgerFilter,
+  );
+
+export const filterQuery = (f: LedgerFilter): TxQuery => ({
+  ...(f.category ? { categorySlug: f.category.slug } : {}),
+  ...(f.tags.length ? { tagSlugs: f.tags.map((x) => x.slug) } : {}),
+  ...(f.noCategory ? { uncategorized: true } : {}),
+  ...(f.noTags ? { untagged: true } : {}),
+});
+
+/** What the filter narrows by, for the pill above the history; empty when nothing is set. */
+export const filterNames = (f: LedgerFilter, uncategorized: string, noTags: string) =>
+  [
+    f.category?.name,
+    ...f.tags.map((x) => `#${x.name}`),
+    f.noCategory ? uncategorized : '',
+    f.noTags ? noTags : '',
+  ].filter(Boolean) as string[];

@@ -55,6 +55,8 @@ const DATE_STYLES = {
   full: { weekday: 'long', day: 'numeric', month: 'long' },
   /** 14:05 */
   time: { hour: '2-digit', minute: '2-digit' },
+  /** December 2026 · décembre 2026 */
+  month: { month: 'long', year: 'numeric' },
 } satisfies Record<string, Intl.DateTimeFormatOptions>;
 
 export type DateStyle = keyof typeof DATE_STYLES;
