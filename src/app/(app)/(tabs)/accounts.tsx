@@ -11,9 +11,12 @@ import {
   AllocationBar,
   Fab,
   MoneyCard,
+  MoneyTabs,
   onCard,
   SheetOption,
 } from '@/features/accounts/ui';
+import { FundsHome } from '@/features/funds/overview';
+import { useMoneyTab } from '@/features/funds/tab';
 import { setHomePrefs, useHomePrefs } from '@/features/home';
 import { RoundButton, SectionLine } from '@/features/home/ui';
 import { useActiveProfile } from '@/features/profiles';
@@ -21,8 +24,13 @@ import { useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
 import { useTheme } from '@/theme';
 
-/** My money (design "accounts"): total, Accounts / Funds / Shared funds, account cards. */
+/** My money: the accounts half or the funds half (design moneyTabs). */
 export default function MyMoney() {
+  return useMoneyTab() === 'funds' ? <FundsHome /> : <AccountsHome />;
+}
+
+/** Design "accounts": total, Accounts / Funds / Shared funds, account cards. */
+function AccountsHome() {
   const { t, lang } = useI18n();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -124,7 +132,7 @@ export default function MyMoney() {
                 />
               ) : null}
             </MoneyCard>
-            <Segments />
+            <MoneyTabs value="accounts" />
             {accounts.length ? (
               <>
                 <SectionLine
@@ -207,63 +215,6 @@ export default function MyMoney() {
           />
         ))}
       </BottomSheet>
-    </View>
-  );
-}
-
-/** Accounts / Funds / Shared funds (design moneyTabs). Funds open their modules once built. */
-function Segments() {
-  const { t } = useI18n();
-  const { colors } = useTheme();
-  const tabs = [
-    { key: 'accounts', label: t('accounts.tabs.accounts') },
-    { key: 'funds', label: t('accounts.tabs.funds') },
-    { key: 'shared', label: t('accounts.tabs.shared') },
-  ] as const;
-  return (
-    <View
-      accessibilityRole="tablist"
-      style={{
-        flexDirection: 'row',
-        marginTop: 16,
-        padding: 4,
-        borderRadius: 16,
-        backgroundColor: colors.paper,
-        borderWidth: 1,
-        borderColor: colors.line,
-      }}
-    >
-      {tabs.map((tab) => {
-        const on = tab.key === 'accounts';
-        return (
-          <Pressable
-            key={tab.key}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: on }}
-            onPress={
-              on
-                ? undefined
-                : () => router.push({ pathname: '/soon', params: { title: `modules.${tab.key}` } })
-            }
-            style={{
-              flex: 1,
-              height: 38,
-              borderRadius: 12,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: on ? colors.green : 'transparent',
-            }}
-          >
-            <AppText
-              variant="label"
-              numberOfLines={1}
-              style={{ fontSize: 13, color: on ? colors.onGreen : colors.muted }}
-            >
-              {tab.label}
-            </AppText>
-          </Pressable>
-        );
-      })}
     </View>
   );
 }

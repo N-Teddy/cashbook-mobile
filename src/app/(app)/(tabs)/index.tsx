@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useNavigation } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -32,6 +32,9 @@ export default function Home() {
   const [data, setData] = useState<Dashboard>();
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  // Switch tab the way the tab bar does (see openModule).
+  const navigation = useNavigation();
+  const jump = (tab: 'accounts' | 'ledger') => navigation.navigate(tab as never);
 
   const load = useCallback(async () => {
     try {
@@ -137,7 +140,7 @@ export default function Home() {
                   icon={MODULES[id].icon}
                   tint={MODULES[id].tint}
                   label={t(`modules.${id}`)}
-                  onPress={() => openModule(id)}
+                  onPress={() => openModule(id, jump)}
                 />
               ))}
               <Shortcut
@@ -150,7 +153,7 @@ export default function Home() {
             <SectionLine
               title={t('home.recent')}
               link={data.recentTransactions.length ? t('home.seeAll') : undefined}
-              onLink={() => router.navigate('/ledger')}
+              onLink={() => jump('ledger')}
             />
             {data.recentTransactions.length ? (
               <TransactionDays

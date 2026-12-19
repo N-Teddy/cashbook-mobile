@@ -213,6 +213,7 @@ export function PersonConfirm({
   onClose,
   danger,
   busy,
+  other,
 }: {
   visible: boolean;
   icon: IconName;
@@ -224,6 +225,8 @@ export function PersonConfirm({
   onClose: () => void;
   danger?: boolean;
   busy?: boolean;
+  /** A second way out, in place of Cancel. */
+  other?: { label: string; onPress: () => void };
 }) {
   const { t } = useI18n();
   return (
@@ -244,7 +247,11 @@ export function PersonConfirm({
           loading={busy}
           onPress={onConfirm}
         />
-        <Button kind="link" label={t('common.cancel')} onPress={onClose} />
+        <Button
+          kind="link"
+          label={other?.label ?? t('common.cancel')}
+          onPress={other?.onPress ?? onClose}
+        />
       </View>
     </BottomSheet>
   );

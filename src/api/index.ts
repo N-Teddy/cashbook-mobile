@@ -73,6 +73,21 @@ export interface ApiResponses {
   'post /tags/{slug}/share': LabelShare[];
   'get /tags/{slug}/shares': LabelShare[];
   'get /dashboard': Dashboard;
+  'get /funds': Fund[];
+  'post /funds': Fund;
+  'get /funds/{id}': Fund;
+  'patch /funds/{id}': Fund;
+  'delete /funds/{id}': null;
+  'post /funds/{id}/default': Fund;
+  'post /funds/{id}/archive': Fund;
+  'post /funds/{id}/unarchive': Fund;
+  'get /funds/{id}/breakdown': FundBreakdown;
+  'post /funds/{id}/deposit': Transaction;
+  'post /funds/{id}/withdraw': Transaction;
+  'post /funds/{id}/allocate': unknown;
+  'post /funds/{id}/release': unknown;
+  'post /funds/{id}/transfer': unknown;
+  'post /funds/transfer': unknown;
   'get /people': Person[];
   'post /people': Person;
   'get /people/{id}': Person;
@@ -216,6 +231,41 @@ export type LabelShare = {
   createdAt: string;
 };
 
+export type FundType =
+  | 'personal'
+  | 'restricted'
+  | 'project'
+  | 'travel'
+  | 'business'
+  | 'custom'
+  | 'shared';
+
+/**
+ * database/entities/fund.entity.ts. Reads add `currentBalance`; the list adds `accountCount`
+ * (accounts holding part of the fund). `goalAmount` is a decimal string.
+ */
+export type Fund = {
+  id: string;
+  name: string;
+  type: FundType;
+  icon: string | null;
+  color: string | null;
+  isDefault: boolean;
+  notes: string | null;
+  goalAmount: string | null;
+  goalDate: string | null;
+  archivedAt: string | null;
+  currentBalance?: number;
+  accountCount?: number;
+};
+
+/** modules/funds: getPhysicalAccountBreakdown(): where a fund's money is. */
+export type FundBreakdown = {
+  fundId: string;
+  totalAllocated: number;
+  accountBreakdown: { accountId: string; accountName: string; allocatedAmount: number }[];
+};
+
 /** modules/transactions: summary() for the same filters as the list. */
 export type TransactionSummary = { count: number; income: number; expense: number };
 
@@ -244,6 +294,8 @@ export type Transaction = {
   account: Pick<Account, 'id' | 'name' | 'type'> | null;
   category: Pick<Category, 'slug' | 'name' | 'icon' | 'color'> | null;
   tags?: Pick<Tag, 'slug' | 'name' | 'color'>[];
+  fundId?: string | null;
+  people?: Pick<Person, 'id' | 'name' | 'image'>[];
   isReversed?: boolean;
   linkedTransactionId?: string | null;
   reversesTransactionId?: string | null;

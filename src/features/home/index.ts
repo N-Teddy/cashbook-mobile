@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useSyncExternalStore } from 'react';
 import type { Transaction } from '@/api';
 import type { IconName } from '@/components/icon';
+import { setMoneyTab } from '@/features/funds/tab';
 import type { TKey } from '@/i18n/translate';
 import { toDate } from '@/lib/format';
 import { type Prefs, readPrefs, writePrefs } from '@/lib/prefs';
@@ -146,11 +147,18 @@ export function useHomePrefs() {
   return { hidden: p.hideBalances, shortcuts: p.shortcuts.filter(isModule).slice(0, 5) };
 }
 
-/** Where a tool shortcut goes: a built screen, or "coming soon" until its module lands. */
-export function openModule(id: ModuleId | 'tools') {
+/**
+ * Where a tool shortcut goes: a built screen, or "coming soon" until its module lands. Inside the
+ * tabs, `jump` switches tab through the tab navigator, like the tab bar: router.navigate from a
+ * tab page left that page unable to take touches afterwards.
+ */
+export function openModule(id: ModuleId | 'tools', jump?: (tab: 'accounts') => void) {
   if (id === 'tools') router.push('/tools');
-  else if (id === 'accounts') router.navigate('/accounts');
-  else if (id === 'categories' || id === 'tags')
+  else if (id === 'accounts' || id === 'funds') {
+    setMoneyTab(id);
+    if (jump) jump('accounts');
+    else router.navigate('/accounts');
+  } else if (id === 'categories' || id === 'tags')
     router.push({ pathname: '/labels', params: { kind: id === 'tags' ? 'tag' : 'category' } });
   else router.push({ pathname: '/soon', params: { title: `modules.${id}` } });
 }

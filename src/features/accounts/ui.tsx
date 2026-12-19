@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -5,6 +6,8 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { Account } from '@/api';
 import { Icon, type IconName } from '@/components/icon';
 import { AppText, BottomSheet, Button } from '@/components/ui';
+import { type MoneyTab, setMoneyTab } from '@/features/funds/tab';
+import type { Tint } from '@/features/home';
 import { Token } from '@/features/home/ui';
 import { useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
@@ -376,5 +379,132 @@ export function Chips<K extends string>({
         );
       })}
     </View>
+  );
+}
+
+/** Accounts / Funds / Shared funds (design moneyTabs). Shared funds open once built. */
+export function MoneyTabs({ value }: { value: MoneyTab }) {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  const tabs = [
+    { key: 'accounts', label: t('accounts.tabs.accounts') },
+    { key: 'funds', label: t('accounts.tabs.funds') },
+    { key: 'shared', label: t('accounts.tabs.shared') },
+  ] as const;
+  return (
+    <View
+      accessibilityRole="tablist"
+      style={{
+        flexDirection: 'row',
+        marginTop: 16,
+        padding: 4,
+        borderRadius: 16,
+        backgroundColor: colors.paper,
+        borderWidth: 1,
+        borderColor: colors.line,
+      }}
+    >
+      {tabs.map((tab) => {
+        const on = tab.key === value;
+        return (
+          <Pressable
+            key={tab.key}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            onPress={() =>
+              tab.key === 'shared'
+                ? router.push({ pathname: '/soon', params: { title: 'modules.shared' } })
+                : setMoneyTab(tab.key)
+            }
+            style={{
+              flex: 1,
+              height: 38,
+              borderRadius: 12,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: on ? colors.green : 'transparent',
+            }}
+          >
+            <AppText
+              variant="label"
+              numberOfLines={1}
+              style={{ fontSize: 13, color: on ? colors.onGreen : colors.muted }}
+            >
+              {tab.label}
+            </AppText>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** Round colour choice of the appearance sheets (design .aSwatches). */
+export function Swatch({ tint, on, onPress }: { tint: Tint; on: boolean; onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityLabel={tint}
+      accessibilityState={{ checked: on }}
+      onPress={onPress}
+      style={{
+        width: 46,
+        height: 46,
+        borderRadius: 23,
+        borderWidth: 3,
+        borderColor: on ? colors.green : 'transparent',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <View
+        style={{
+          width: 34,
+          height: 34,
+          borderRadius: 17,
+          backgroundColor: colors.tints[tint].bg,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        {on ? <Icon name="check" color={colors.tints[tint].fg} size={18} /> : null}
+      </View>
+    </Pressable>
+  );
+}
+
+/** Icon choice of the appearance sheets (design .oIcons). */
+export function IconChoice({
+  name,
+  tint,
+  on,
+  onPress,
+}: {
+  name: IconName;
+  tint: Tint;
+  on: boolean;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityLabel={name}
+      accessibilityState={{ checked: on }}
+      onPress={onPress}
+      style={{
+        width: 52,
+        height: 52,
+        borderRadius: 17,
+        borderWidth: 2,
+        borderColor: on ? colors.green : colors.line,
+        backgroundColor: on ? colors.tints[tint].bg : colors.paper,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Icon name={name} color={on ? colors.tints[tint].fg : colors.ink} size={23} />
+    </Pressable>
   );
 }

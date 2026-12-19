@@ -30,6 +30,10 @@ const PAGE = 20;
 
 /** The list filters the app uses (query of GET /transactions and of its summary). */
 export type TxQuery = {
+  fundId?: string;
+  accountId?: string;
+  type?: Transaction['type'];
+  search?: string;
   categorySlug?: string;
   tagSlug?: string;
   tagSlugs?: string[];

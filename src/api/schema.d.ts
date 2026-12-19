@@ -1071,6 +1071,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/funds/{id}/allocate': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Set aside cash no fund holds, from one account, in this fund */
+    post: operations['FundMovementsController_allocate'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/funds/{id}/release': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Release fund money in one account back to unallocated cash */
+    post: operations['FundMovementsController_release'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/funds/{id}/deposit': {
     parameters: {
       query?: never;
@@ -2478,6 +2512,16 @@ export interface components {
        */
       notes?: string;
       /**
+       * @description Savings target amount
+       * @example 250000
+       */
+      goalAmount?: number;
+      /**
+       * @description Date to reach the target by
+       * @example 2027-06-30
+       */
+      goalDate?: string;
+      /**
        * @description Initial starting amount for the fund
        * @example 500
        */
@@ -2525,6 +2569,16 @@ export interface components {
        * @example Updated description
        */
       notes?: string;
+      /**
+       * @description Savings target amount (null removes it)
+       * @example 250000
+       */
+      goalAmount?: number | null;
+      /**
+       * @description Date to reach the target by (null removes it)
+       * @example 2027-06-30
+       */
+      goalDate?: string | null;
     };
     TransferFundBalanceDto: {
       /** @description Source logical fund ID */
@@ -2567,6 +2621,21 @@ export interface components {
        * @example Reallocating unused travel budget to emergency fund
        */
       notes?: string;
+      /**
+       * @description Transfer date
+       * @example 2026-09-03T10:00:00Z
+       */
+      date?: string;
+    };
+    MoveFundCashDto: {
+      /** @description Physical account whose cash is set aside or released */
+      accountId: string;
+      /** @example 50000 */
+      amount: number;
+      /** @example 2026-09-03T10:00:00Z */
+      date?: string;
+      /** @example Set aside for the trip */
+      description?: string;
     };
     DepositFundDto: {
       /** @description Physical account ID receiving the cash deposit */
@@ -2580,6 +2649,8 @@ export interface components {
       personId?: string;
       /** @description Optional category slug for the deposit */
       categorySlug?: string;
+      /** @description Tag slugs */
+      tagSlugs?: string[];
       /**
        * @description Deposit date
        * @example 2026-09-03T10:00:00Z
@@ -2603,6 +2674,8 @@ export interface components {
       personId?: string;
       /** @description Optional category slug for the withdrawal */
       categorySlug?: string;
+      /** @description Tag slugs */
+      tagSlugs?: string[];
       /**
        * @description Withdrawal date
        * @example 2026-09-03T10:00:00Z
@@ -5192,6 +5265,58 @@ export interface operations {
     responses: {
       /** @description Purpose transfer completed successfully. */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  FundMovementsController_allocate: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Active Profile ID */
+        'x-profile-id': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['MoveFundCashDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  FundMovementsController_release: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Active Profile ID */
+        'x-profile-id': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['MoveFundCashDto'];
+      };
+    };
+    responses: {
+      201: {
         headers: {
           [name: string]: unknown;
         };

@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | 1 | Transactions and Ledger | done, tested on the phone 19 Dec |
 | 2 | Categories and Tags | done, tested on the phone 19 Dec |
-| 3 | Funds | todo |
+| 3 | Funds | done, tested on the phone 19 Dec |
 | 4 | People: fund source | todo |
 | 5 | Shared funds | todo |
 | 6 | Places | todo |
@@ -124,3 +124,54 @@ Choices to confirm:
 - The history filter is kept while the app runs and resets when it restarts.
 - Home's recent transactions keep their own row style, without category marks or tags.
 - Pages with a footer button now lift it above the keyboard (all `Desk` pages).
+
+## 3. Funds
+
+Screens: the funds half of My money (`features/funds/overview.tsx`: hero with allocated money,
+bar, total and unallocated, account breakdown; My funds with type filter; tools; first-fund empty
+state; coin FAB), `funds/form.tsx` (type, new and edit, appearance sheet, savings target),
+`funds/start.tsx` (starting money), `funds/[id].tsx` (fund page, options, Add money, Move money,
+the confirmations and "choose a new default"), `funds/move.tsx` (allocate, record new money,
+spend, move between funds, change account, release: form, review, done), `funds/target.tsx`,
+`funds/statement.tsx` (search, account / period / entry type filter), `funds/info.tsx`,
+`funds/search.tsx`, `funds/archived.tsx`. The + sheet's "Fund deposit" records into the default
+fund. Home and Tools "Funds" open the funds half of My money.
+
+API changes (on the API's `next-modules`): savings target (`goalAmount`, `goalDate`) on funds,
+`POST /funds/:id/allocate` and `/release` (unallocated money in one account, as a linked pair),
+`POST /funds/transfer` accepts the same fund on two accounts (change account), `tagSlugs` on
+deposit and withdraw, a date on the automatic fund-to-fund transfer, `accountCount` on the list.
+
+Tested on the phone on 19 Dec: create a fund (type, empty-name error, starting money → allocate),
+allocate, spend with payee and category (over-balance error), automatic move to another fund,
+change account, release one account, set a target (zero error, month-end date, progress on the
+page and card), statement with the expenses filter, archive and delete guards (money still set
+aside, keep the history → archive), archived list, restore, + → Fund deposit with a tag, create
+with a custom look and start at zero, edit fund, delete an unused fund, archive the default fund →
+choose a new default, Home → Funds. Not tried: French, hidden amounts, a currency mismatch on
+change account, the "No other fund" sheet, "Move from another fund" from Add money and from
+starting money, the statement search and account filter, Load more.
+
+Fixed on the way (older bug): after opening a tab from a Home shortcut, Home and Ledger ignored
+taps (the off-screen My money page kept catching them). Off-screen pager pages no longer take
+touches (`features/home/pager-tabs.tsx`); Home switches tabs through the tab navigator.
+
+Left for later or not built:
+
+- Split payment across accounts (design fSplit): the ledger keeps a fund's share per primary
+  account only, so a split spend needs ledger work first.
+- "Release from all accounts": release works one account at a time.
+- "Add a person" inside the payee picker: people are picked from the existing list.
+- Fund entry details (design fRecord): entries open the general transaction details, which already
+  reverse an entry with its linked half.
+- Changing the fund from the top row of a movement form (design fund:select).
+
+Choices to confirm:
+
+- Shift and moves between accounts show two rows in the statement (out of one account, into the
+  other), where the design shows one.
+- Statement entry types are what the ledger can tell apart: Money in, Expenses, Moved out.
+- The savings target date is picked from month ends (the next three years), like the period trays.
+- Entry descriptions default to short translated text ("Set aside in Vacation") when no note is
+  given.
+

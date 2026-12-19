@@ -7,7 +7,6 @@ import type { TKey } from '@/i18n/translate';
 import type { Tint } from './index';
 import { Shortcut } from './ui';
 
-const soon = (title: TKey) => () => router.push({ pathname: '/soon', params: { title } });
 const record = (kind: 'income' | 'expense') => () =>
   router.push({ pathname: '/transactions/record', params: { kind } });
 // Lending and borrowing start from the person they are with.
@@ -22,12 +21,17 @@ const ENTRIES: { key: TKey; icon: IconName; tint: Tint; open: () => void }[] = [
     tint: 'sky',
     open: () => router.push('/accounts/transfer'),
   },
-  { key: 'quickAdd.deposit', icon: 'coin', tint: 'gold', open: soon('quickAdd.deposit') },
+  {
+    key: 'quickAdd.deposit',
+    icon: 'coin',
+    tint: 'gold',
+    open: () => router.push({ pathname: '/funds/move', params: { kind: 'deposit' } }),
+  },
   { key: 'quickAdd.lend', icon: 'user', tint: 'lilac', open: people },
   { key: 'quickAdd.borrow', icon: 'people', tint: 'stone', open: people },
 ];
 
-/** The + in the tab bar (design "quickAdd"): kinds of entry. Fund deposits arrive with the funds module. */
+/** The + in the tab bar (design "quickAdd"): kinds of entry. */
 export function QuickAdd({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { t } = useI18n();
   return (

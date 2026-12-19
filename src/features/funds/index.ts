@@ -1,0 +1,143 @@
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { type Account, api, type Fund, type FundBreakdown, type FundType } from '@/api';
+import type { IconName } from '@/components/icon';
+import { ICON_PATHS } from '@/components/icon-paths';
+import { TINTS } from '@/features/accounts';
+import type { Tint } from '@/features/home';
+import { report } from '@/feedback';
+import { toIsoDate } from '@/lib/format';
+
+/** Fund types offered when creating, with their default icon and tint (design `kinds`). */
+export const FUND_TYPES = [
+  'personal',
+  'restricted',
+  'project',
+  'travel',
+  'business',
+  'custom',
+] as const;
+
+const KIND: Record<FundType, { icon: IconName; tint: Tint }> = {
+  personal: { icon: 'wallet', tint: 'mint' },
+  restricted: { icon: 'shield', tint: 'gold' },
+  project: { icon: 'folder', tint: 'lilac' },
+  travel: { icon: 'plane', tint: 'sky' },
+  business: { icon: 'bag', tint: 'rose' },
+  custom: { icon: 'star', tint: 'mint' },
+  shared: { icon: 'shared', tint: 'sky' },
+};
+export const kindLook = (type: FundType) => KIND[type] ?? KIND.custom;
+
+/** Icons offered in the appearance sheet (design fStyle). */
+export const FUND_ICONS: IconName[] = [
+  'shield',
+  'home',
+  'plane',
+  'book',
+  'bag',
+  'car',
+  'basket',
+  'gift',
+  'star',
+  'wallet',
+  'folder',
+  'coin',
+];
+
+/** Tint and icon of a fund: its own choice when set, else the defaults of its type. */
+export function lookOf(f: Pick<Fund, 'type' | 'icon' | 'color'>): { tint: Tint; icon: IconName } {
+  const kind = kindLook(f.type);
+  return {
+    tint: TINTS.includes(f.color as Tint) ? (f.color as Tint) : kind.tint,
+    icon: f.icon && f.icon in ICON_PATHS ? (f.icon as IconName) : kind.icon,
+  };
+}
+
+export const balanceOf = (f: Pick<Fund, 'currentBalance'>) => Number(f.currentBalance ?? 0);
+export const goalOf = (f: Pick<Fund, 'goalAmount'>) => Number(f.goalAmount ?? 0);
+
+/** Share of the savings target reached, 0 to 100, rounded down so 100 means reached. */
+export const goalPercent = (balance: number, goal: number) =>
+  goal > 0 ? Math.min(100, Math.max(0, Math.floor((100 * balance) / goal))) : 0;
+
+export function matchesFund(f: Fund, query: string, type?: FundType) {
+  return (
+    (!type || f.type === type) &&
+    f.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())
+  );
+}
+
+/** Why a fund cannot be archived or deleted yet, in the order the design asks (fund:remove). */
+export function removeStep(
+  f: Fund,
+  others: number,
+  want: 'archive' | 'delete',
+  entries: number,
+): 'replace' | 'remaining' | 'used' | 'archive' | 'delete' {
+  if (f.isDefault && others > 0) return 'replace';
+  if (balanceOf(f) !== 0) return 'remaining';
+  if (want === 'archive') return 'archive';
+  return entries ? 'used' : 'delete';
+}
+
+/** What a movement does with money (design `actions`). */
+export const MOVES = ['allocate', 'deposit', 'spend', 'transfer', 'shift', 'release'] as const;
+export type Move = (typeof MOVES)[number];
+export const moveOf = (v: unknown): Move => (MOVES.includes(v as Move) ? (v as Move) : 'allocate');
+
+/** Money of an account that no fund holds. */
+export const freeIn = (a: Account) =>
+  Number(a.currentBalance ?? 0) - Number(a.allocatedBalance ?? 0);
+
+/** Month ends offered as a target date: this month and the 35 after it. */
+export function targetMonths(now = new Date()) {
+  return Array.from({ length: 36 }, (_, i) =>
+    toIsoDate(new Date(now.getFullYear(), now.getMonth() + i + 1, 0)),
+  );
+}
+
+/** The profile's funds, default first, reloaded each time the screen comes into view. */
+export function useFunds(includeArchived = false) {
+  const [funds, setFunds] = useState<Fund[]>();
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(async () => {
+    try {
+      setFunds((await api.get('/funds', { query: { includeArchived } })).data);
+      setFailed(false);
+    } catch (e) {
+      report(e);
+      setFailed(true);
+    }
+  }, [includeArchived]);
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
+  return { funds, failed, reload: load };
+}
+
+/** One fund and the accounts that hold its money, reloaded on focus. */
+export function useFund(id: string) {
+  const [fund, setFund] = useState<Fund>();
+  const [parts, setParts] = useState<FundBreakdown['accountBreakdown']>();
+  const load = useCallback(async () => {
+    try {
+      const [f, b] = await Promise.all([
+        api.get('/funds/{id}', { params: { id } }),
+        api.get('/funds/{id}/breakdown', { params: { id } }),
+      ]);
+      setFund(f.data);
+      setParts(b.data.accountBreakdown.filter((p) => p.allocatedAmount > 0));
+    } catch (e) {
+      report(e);
+    }
+  }, [id]);
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
+  return { fund, parts, reload: load };
+}

@@ -52,8 +52,9 @@ function PagerTabsNavigator({
             <View
               key={route.key}
               style={StyleSheet.absoluteFill}
-              // The wrapper stays put while its page slides; let touches reach the page underneath.
-              pointerEvents="box-none"
+              // The wrapper stays put while its page slides. Only the current page takes touches: an
+              // off-screen page could keep its old hit area and swallow taps meant for Home.
+              pointerEvents={index === state.index ? 'box-none' : 'none'}
               // Off-screen tabs are hidden from screen readers.
               importantForAccessibility={index === state.index ? 'auto' : 'no-hide-descendants'}
               accessibilityElementsHidden={index !== state.index}

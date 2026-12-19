@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { type AccountType, api } from '@/api';
-import { Icon, type IconName } from '@/components/icon';
+import { Icon } from '@/components/icon';
 import { AppText, BottomSheet, Button, ListRow, Notice, TextField, Toggle } from '@/components/ui';
 import {
   ACCOUNT_ICONS,
@@ -12,7 +12,7 @@ import {
   useAccount,
   useAccounts,
 } from '@/features/accounts';
-import type { Tint } from '@/features/home';
+import { IconChoice, Swatch } from '@/features/accounts/ui';
 import { Desk } from '@/features/home/desk';
 import { Token } from '@/features/home/ui';
 import { loadCurrencies, useActiveProfile, useLoad } from '@/features/profiles';
@@ -233,73 +233,5 @@ function Editor({
         </View>
       </BottomSheet>
     </Desk>
-  );
-}
-
-function Swatch({ tint, on, onPress }: { tint: Tint; on: boolean; onPress: () => void }) {
-  const { colors } = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityLabel={tint}
-      accessibilityState={{ checked: on }}
-      onPress={onPress}
-      style={{
-        width: 46,
-        height: 46,
-        borderRadius: 23,
-        borderWidth: 3,
-        borderColor: on ? colors.green : 'transparent',
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <View
-        style={{
-          width: 34,
-          height: 34,
-          borderRadius: 17,
-          backgroundColor: colors.tints[tint].bg,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        {on ? <Icon name="check" color={colors.tints[tint].fg} size={18} /> : null}
-      </View>
-    </Pressable>
-  );
-}
-
-function IconChoice({
-  name,
-  tint,
-  on,
-  onPress,
-}: {
-  name: IconName;
-  tint: Tint;
-  on: boolean;
-  onPress: () => void;
-}) {
-  const { colors } = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityLabel={name}
-      accessibilityState={{ checked: on }}
-      onPress={onPress}
-      style={{
-        width: 52,
-        height: 52,
-        borderRadius: 17,
-        borderWidth: 2,
-        borderColor: on ? colors.green : colors.line,
-        backgroundColor: on ? colors.tints[tint].bg : colors.paper,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <Icon name={name} color={on ? colors.tints[tint].fg : colors.ink} size={23} />
-    </Pressable>
   );
 }
