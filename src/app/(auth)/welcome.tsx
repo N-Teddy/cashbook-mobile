@@ -2,10 +2,11 @@ import { Redirect, router } from 'expo-router';
 import { View } from 'react-native';
 import { SceneArt } from '@/art';
 import { Logo } from '@/components/logo';
-import { Button, Heading, PromptLink, Screen } from '@/components/ui';
+import { AppText, Button, PromptLink, Screen, Title } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { readPrefs } from '@/lib/prefs';
 import { useSession } from '@/session';
+import { fontFamily } from '@/theme';
 
 /** Signed-out landing (design "welcome"). Forwards to the intro once, and to "Sign in again" after a revoked session. */
 export default function Welcome() {
@@ -24,11 +25,21 @@ export default function Welcome() {
             link={t('auth.signIn')}
             onPress={() => router.push('/sign-in')}
           />
-          <Button
-            kind="link"
-            label={t('auth.forgotPassword')}
-            onPress={() => router.push('/forgot')}
-          />
+          <View style={{ marginTop: -10 }}>
+            <Button
+              kind="link"
+              label={t('auth.forgotPassword')}
+              onPress={() => router.push('/forgot')}
+            >
+              <AppText
+                variant="link"
+                tone="link"
+                style={{ fontSize: 14, fontFamily: fontFamily(600) }}
+              >
+                {t('auth.forgotPassword')}
+              </AppText>
+            </Button>
+          </View>
         </>
       }
     >
@@ -40,7 +51,10 @@ export default function Welcome() {
           <SceneArt scene={1} width={300} />
         </View>
       </View>
-      <Heading center title={t('auth.welcomeTitle')} lead={t('auth.welcomeLead')} />
+      <Title center text={t('auth.welcomeTitle')} style={{ fontSize: 29, lineHeight: 35 }} />
+      <AppText center style={{ marginTop: 12 }}>
+        {t('auth.welcomeLead')}
+      </AppText>
     </Screen>
   );
 }

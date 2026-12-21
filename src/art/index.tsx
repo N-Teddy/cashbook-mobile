@@ -1,10 +1,48 @@
-import { Image, type ImageStyle, type StyleProp } from 'react-native';
+import { Image, type ImageStyle, type StyleProp, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
+import { useTheme } from '@/theme';
 import { sceneXml } from './scenes';
+import { cornerXml, type SpotName, spotXml } from './spots';
 
 /** Onboarding illustration: 0 wallet, 1 village, 2 growth. Drawn at 360x310 and scaled to `width`. */
 export function SceneArt({ scene, width }: { scene: 0 | 1 | 2; width: number }) {
   return <SvgXml xml={sceneXml(scene)} width={width} height={(width * 310) / 360} />;
+}
+
+/** Illustration above the title of a sign-in or recovery message (design .spot); large when centred. */
+export function SpotArt({
+  name,
+  sun,
+  center,
+}: {
+  name: SpotName;
+  sun?: boolean;
+  center?: boolean;
+}) {
+  const { stage } = useTheme().colors;
+  const width = center ? 262 : 172;
+  return (
+    <SvgXml
+      xml={spotXml(name, sun ? stage.sun : stage.mint, stage.ground)}
+      width={width}
+      height={(width * 170) / 200}
+      style={
+        center
+          ? { alignSelf: 'center', marginBottom: 26 }
+          : { marginTop: -22, marginBottom: 20, marginLeft: -16 }
+      }
+    />
+  );
+}
+
+/** Scene in the top right corner of form screens (design .corner), behind the content. */
+export function CornerArt() {
+  const { stage } = useTheme().colors;
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', top: 0, right: 0 }}>
+      <SvgXml xml={cornerXml(stage.sun)} width={200} height={180} />
+    </View>
+  );
 }
 
 const ACCOUNT_ART = {

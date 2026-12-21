@@ -11,4 +11,5 @@ export { ListRow, Tile } from './row';
 export { Heading, Screen, TopBar } from './screen';
 export { BottomSheet, PickerSheet } from './sheet';
 export { AppText } from './text';
+export { Title } from './title';
 export { Toggle } from './toggle';

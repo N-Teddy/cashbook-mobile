@@ -32,7 +32,10 @@ export default function NewPassword() {
   };
 
   return (
-    <Screen footer={<Button label={t('auth.resetPassword')} loading={busy} onPress={reset} />}>
+    <Screen
+      corner
+      footer={<Button label={t('auth.resetPassword')} loading={busy} onPress={reset} />}
+    >
       <TopBar back />
       <Heading title={t('auth.newPassTitle')} lead={t('auth.newPassLead')} />
       <TextField

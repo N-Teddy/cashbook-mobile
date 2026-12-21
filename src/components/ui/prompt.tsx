@@ -1,4 +1,10 @@
 import { View } from 'react-native';
+import Animated, {
+  interpolate,
+  interpolateColor,
+  type SharedValue,
+  useAnimatedStyle,
+} from 'react-native-reanimated';
 import { useTheme } from '@/theme';
 import { Button } from './button';
 import { AppText } from './text';
@@ -29,17 +35,17 @@ export function PromptLink({
   );
 }
 
-/** Page dots (design .dots): the current page is a wide pill. */
+/** Page dots (design .dots): the current page is a wide pill, which slides over as `position` moves. */
 export function Dots({
   count,
-  current,
+  position,
   onPress,
 }: {
   count: number;
-  current: number;
+  /** Pager position in pages: 0.5 = halfway between the first and second. */
+  position: SharedValue<number>;
   onPress?: (i: number) => void;
 }) {
-  const { colors } = useTheme();
   return (
     <View
       style={{
@@ -51,17 +57,33 @@ export function Dots({
       }}
     >
       {[...Array(count).keys()].map((i) => (
-        <View
-          key={i}
-          onTouchEnd={onPress ? () => onPress(i) : undefined}
-          style={{
-            width: i === current ? 26 : 8,
-            height: 8,
-            borderRadius: 6,
-            backgroundColor: i === current ? colors.green : colors.dotOff,
-          }}
-        />
+        <Dot key={i} index={i} position={position} onPress={onPress} />
       ))}
     </View>
+  );
+}
+
+function Dot({
+  index,
+  position,
+  onPress,
+}: {
+  index: number;
+  position: SharedValue<number>;
+  onPress?: (i: number) => void;
+}) {
+  const { colors } = useTheme();
+  const style = useAnimatedStyle(() => {
+    const away = Math.min(1, Math.abs(position.value - index));
+    return {
+      width: interpolate(away, [0, 1], [26, 8]),
+      backgroundColor: interpolateColor(away, [0, 1], [colors.green, colors.dotOff]),
+    };
+  });
+  return (
+    <Animated.View
+      onTouchEnd={onPress ? () => onPress(index) : undefined}
+      style={[{ height: 8, borderRadius: 6 }, style]}
+    />
   );
 }

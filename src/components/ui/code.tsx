@@ -36,14 +36,22 @@ export function CodeInput({
                 borderRadius: radius.code,
                 backgroundColor: colors.paper,
                 borderWidth: current ? 2 : 1,
-                borderColor: error ? colors.warn : current ? colors.pressedBorder : colors.line,
+                borderColor: error
+                  ? colors.code.error
+                  : current
+                    ? colors.code.current
+                    : colors.code.line,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <AppText variant="heading" style={{ fontSize: 25 }}>
-                {value[i] ?? ''}
-              </AppText>
+              {current ? (
+                <View style={{ width: 2, height: 24, backgroundColor: colors.code.caret }} />
+              ) : (
+                <AppText variant="heading" style={{ fontSize: 25 }}>
+                  {value[i] ?? ''}
+                </AppText>
+              )}
             </View>
           );
         })}

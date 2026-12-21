@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Badge, Button, Heading, Screen, TopBar } from '@/components/ui';
+import { SpotArt } from '@/art';
+import { Button, Heading, Screen, TopBar } from '@/components/ui';
 import { WithEmail } from '@/features/auth';
 import { useI18n } from '@/i18n';
 
@@ -21,7 +22,7 @@ export default function AlreadyRegistered() {
       }
     >
       <TopBar back />
-      <Badge icon="user" />
+      <SpotArt name="user" />
       <Heading
         title={t('auth.existsTitle')}
         lead={<WithEmail k="auth.existsLead" email={email} />}

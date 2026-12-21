@@ -36,9 +36,12 @@ export default function LinkPassword() {
   };
 
   return (
-    <Screen footer={<Button label={t('auth.linkAndSignIn')} loading={busy} onPress={link} />}>
+    <Screen
+      corner
+      footer={<Button label={t('auth.linkAndSignIn')} loading={busy} onPress={link} />}
+    >
       <TopBar back />
-      <Heading title={t('auth.addPassword')} lead={<WithEmail k="auth.linkLead" email={email} />} />
+      <Heading title={t('auth.linkTitle')} lead={<WithEmail k="auth.linkLead" email={email} />} />
       <CodeInput label={t('auth.code')} value={code} onChange={setCode} error={!!codeError} />
       {codeError && (
         <AppText variant="small" tone="warn" style={{ marginTop: 9 }} accessibilityRole="alert">

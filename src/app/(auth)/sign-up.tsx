@@ -39,6 +39,7 @@ export default function SignUp() {
 
   return (
     <Screen
+      corner
       footer={
         <PromptLink
           text={t('auth.alreadyRegistered')}
@@ -48,7 +49,7 @@ export default function SignUp() {
       }
     >
       <TopBar back />
-      <Heading title={t('auth.signUpEmail')} lead={t('auth.signUpLead')} />
+      <Heading title={t('auth.signUpTitle')} lead={t('auth.signUpLead')} />
       <TextField
         label={t('auth.email')}
         icon="mail"

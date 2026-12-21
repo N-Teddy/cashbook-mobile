@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 import { api } from '@/api';
-import { Badge, Button, Heading, Screen, TopBar } from '@/components/ui';
+import { SpotArt } from '@/art';
+import { Button, Heading, Screen, TopBar } from '@/components/ui';
 import { WithEmail } from '@/features/auth';
 import { useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
@@ -30,7 +31,7 @@ export default function GoogleAccount() {
       }
     >
       <TopBar back />
-      <Badge icon="user" />
+      <SpotArt name="user" />
       <Heading
         title={t('auth.googleTitle')}
         lead={<WithEmail k="auth.googleLead" email={email} />}

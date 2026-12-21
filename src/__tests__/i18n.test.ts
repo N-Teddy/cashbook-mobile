@@ -8,10 +8,20 @@ const keys = (o: object, p = ''): string[] =>
     typeof v === 'string' ? [`${p}${k}`] : keys(v as object, `${p}${k}.`),
   );
 
+const text = (o: object, k: string) => translate(o === fr ? 'fr' : 'en', k as TKey);
+
 describe('i18n', () => {
   it('French has exactly the English keys, none empty', () => {
     expect(keys(fr).sort()).toEqual(keys(en).sort());
     expect(keys(fr).every((k) => translate('fr', k as TKey).trim() !== '')).toBe(true);
+  });
+
+  it('marks underlined words at the end of the same titles in both languages', () => {
+    const marked = (o: object) => keys(o).filter((k) => /\*/.test(text(o, k)));
+    expect(marked(en).length).toBeGreaterThan(0);
+    expect(marked(fr)).toEqual(marked(en));
+    for (const o of [en, fr])
+      for (const k of marked(o)) expect(text(o, k)).toMatch(/^[^*]*\*[^*]+\*$/);
   });
 
   it('translates, interpolates and falls back to the key', () => {

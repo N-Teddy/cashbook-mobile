@@ -42,6 +42,7 @@ export default function SignIn() {
 
   return (
     <Screen
+      corner
       footer={
         <PromptLink
           text={t('auth.newHere')}

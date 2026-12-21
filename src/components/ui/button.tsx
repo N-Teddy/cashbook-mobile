@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, type PressableProps, View } from 'react-native';
 import { radius, useTheme } from '@/theme';
 import { Icon, type IconName } from '../icon';
@@ -12,6 +13,7 @@ export function Button({
   iconAfter,
   loading,
   disabled,
+  children,
   ...rest
 }: Omit<PressableProps, 'children'> & {
   label: string;
@@ -20,6 +22,8 @@ export function Button({
   /** Put the icon after the label (the design's arrow actions). */
   iconAfter?: boolean;
   loading?: boolean;
+  /** Drawn in place of the label text, e.g. an animated one; `label` stays the accessible name. */
+  children?: ReactNode;
 }) {
   const { colors } = useTheme();
   const fg =
@@ -32,6 +36,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={children ? label : undefined}
       accessibilityState={{ disabled: !!off, busy: !!loading }}
       disabled={off}
       hitSlop={kind === 'link' ? 8 : undefined}
@@ -75,9 +80,11 @@ export function Button({
         ) : (
           icon && !iconAfter && <Icon name={icon} color={fg} size={20} />
         )}
-        <AppText variant={kind === 'link' ? 'link' : 'button'} style={{ color: fg }}>
-          {label}
-        </AppText>
+        {children ?? (
+          <AppText variant={kind === 'link' ? 'link' : 'button'} style={{ color: fg }}>
+            {label}
+          </AppText>
+        )}
         {!loading && icon && iconAfter && <Icon name={icon} color={fg} size={20} />}
       </View>
     </Pressable>

@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { api } from '@/api';
-import { Badge, Button, Heading, Screen, TextField, TopBar } from '@/components/ui';
+import { SpotArt } from '@/art';
+import { Button, Heading, Screen, TextField, TopBar } from '@/components/ui';
 import { cleanEmail, isValidEmail } from '@/features/auth';
 import { useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
@@ -47,7 +48,7 @@ export default function ForgotPassword() {
       }
     >
       <TopBar back />
-      <Badge icon="key" />
+      <SpotArt name="key" />
       <Heading title={t('auth.forgotTitle')} lead={t('auth.forgotLead')} />
       <TextField
         label={t('auth.email')}

@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import type { ApiResult } from '@/api';
-import { AppText, Badge, Button, CodeInput, Heading, Screen, TopBar } from '@/components/ui';
+import { SpotArt } from '@/art';
+import { AppText, Button, CodeInput, Heading, Screen, TopBar } from '@/components/ui';
 import { errorCode, useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
 import type { TKey } from '@/i18n/translate';
@@ -9,7 +10,7 @@ import { CODE_ERRORS, CodeHint, WithEmail } from './index';
 
 /**
  * Six-digit code screen shared by email verification and password reset (design "verify", "resetcode",
- * "wrongcode"): badge, title, code boxes, expiry + resend, main action and a way back.
+ * "wrongcode"): illustration, title, code boxes, expiry + resend, main action and a way back.
  */
 export function OtpScreen<T>({
   email,
@@ -69,7 +70,7 @@ export function OtpScreen<T>({
       }
     >
       <TopBar back />
-      <Badge icon="mail" />
+      <SpotArt name="mail" />
       <Heading title={t(title)} lead={<WithEmail k={lead} email={email} vars={vars} />} />
       <CodeInput
         label={t('auth.code')}

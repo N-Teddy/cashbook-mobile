@@ -28,6 +28,9 @@ export const light = {
   error: { bg: '#fbe5d8', fg: '#953522' },
   toggleOff: '#d6dcd6',
   dotOff: '#d1dcd1',
+  // One-time code boxes: resting, the one being typed (and its caret), wrong code.
+  code: { line: '#d3ded6', current: '#438765', caret: '#236949', error: '#c97256' },
+  stage: { mint: '#e1ebd9', sun: '#f8e8c9', ground: '#d4deca' }, // backdrop of the auth illustrations
   scrim: 'rgba(10, 38, 30, 0.35)',
   handle: '#dbdfdc',
   // Home tints (design .gold/.mint/…): token backgrounds and icons, same in both themes.
@@ -79,6 +82,8 @@ export const dark: Palette = {
   error: { bg: '#55372f', fg: '#ffd5c6' },
   toggleOff: '#3d5a4d',
   dotOff: '#3d5a4d',
+  code: { line: '#3d5a4d', current: '#9fe7bd', caret: '#9fe7bd', error: '#ffbb97' },
+  stage: { mint: '#2b4b3d', sun: '#4b4630', ground: '#1b352b' },
   scrim: 'rgba(6, 16, 12, 0.67)',
   handle: '#3d5a4d',
   tints: light.tints,

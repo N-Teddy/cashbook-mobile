@@ -6,6 +6,7 @@ import { Icon } from '@/components/icon';
 import { AppText } from '@/components/ui';
 import { currentLang, useI18n } from '@/i18n';
 import { translate } from '@/i18n/translate';
+import { useKeyboardHeight } from '@/lib/keyboard';
 import { useTheme } from '@/theme';
 
 export type Toast = { id: number; text: string; kind: 'info' | 'error' };
@@ -106,6 +107,7 @@ function subscribe(l: () => void) {
 export function ToastHost() {
   const current = useSyncExternalStore(subscribe, currentToast);
   const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardHeight();
   const { colors } = useTheme();
   const { t } = useI18n();
 
@@ -126,8 +128,8 @@ export function ToastHost() {
       pointerEvents="box-none"
       style={{
         position: 'absolute',
-        // Above the tab bar and a screen's main button, below the thumb's reach of the keypad.
-        bottom: insets.bottom + 96,
+        // Above the tab bar and a screen's main button, and above the keyboard that lifts that button.
+        bottom: insets.bottom + 96 + keyboard,
         left: 20,
         right: 20,
         alignItems: 'center',

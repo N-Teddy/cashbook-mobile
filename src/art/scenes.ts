@@ -1,6 +1,6 @@
 // Generated from cashbook-design/art.js: onboarding illustrations as SVG markup for <SvgXml>.
 // The grain texture filter is dropped (react-native-svg has no feTurbulence).
-const coin = (
+export const coin = (
   x: number,
   y: number,
   s = 1,
@@ -19,7 +19,7 @@ function stack(x: number, y: number, n: number) {
     '</g>'
   );
 }
-const sprig = (
+export const sprig = (
   x: number,
   y: number,
   s = 1,
@@ -30,7 +30,7 @@ const sprig = (
 <path fill="#478765" d="M-10-60Q-18-98 14-111Q21-78-10-60M-3-20Q-46-17-62-51Q-21-51-3-20"/>
 <path fill="#25664f" d="M-11-49Q-51-48-64-87Q-24-81-11-49M-4-29Q-4-63 35-80Q33-41-4-29"/>
 <path fill="none" stroke="#b0c798" stroke-width="1.2" d="M-11-50L-47-73M-5-28L22-63M-2-18L-48-44M-19-84L-39-123"/></g>`;
-const sparkle = (x: number, y: number, s = 1, c = '#eea137') =>
+export const sparkle = (x: number, y: number, s = 1, c = '#eea137') =>
   `<path transform="translate(${x} ${y}) scale(${s})" fill="${c}" d="M0-16Q2-2 12 0Q2 2 0 16Q-2 2-12 0Q-2-2 0-16"/>`;
 const orbit = `<path d="M43 177C-6 83 179 62 207 91S163 133 180 86S303 13 310 148" fill="none" stroke="#8ea892" stroke-width="1.4" stroke-dasharray="4 6"/>`;
 function wallet() {
@@ -88,12 +88,13 @@ function growth() {
   <path d="M120 129H231" stroke="#689c7c" stroke-width="3" stroke-linecap="round"/>
   ${coin(275, 251, 0.86, 15)}${sparkle(81, 113, 1.2)}${sparkle(289, 131, 0.78)}${sparkle(178, 38, 0.55, '#367757')}`;
 }
+export const defs = `<defs>
+  <linearGradient id="jade" x2=".9" y2="1"><stop stop-color="#357f64"/><stop offset="1" stop-color="#114534"/></linearGradient>
+  </defs>`;
 export function sceneXml(scene: 0 | 1 | 2) {
   const shape = [wallet, village, growth][scene];
   return `<svg viewBox="0 0 360 310">
-  <defs>
-  <linearGradient id="jade" x2=".9" y2="1"><stop stop-color="#357f64"/><stop offset="1" stop-color="#114534"/></linearGradient>
-  </defs>
+  ${defs}
   <circle cx="180" cy="158" r="131" fill="${['#e1ebd9', '#f8e8c9', '#e3eddf'][scene]}"/>
   <ellipse cx="181" cy="269" rx="146" ry="11" fill="#d4deca"/>
   ${shape()}

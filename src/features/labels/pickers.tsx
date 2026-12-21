@@ -1,11 +1,12 @@
-import { type ReactNode, useEffect, useState } from 'react';
-import { Keyboard, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { type ReactNode, useState } from 'react';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { api, type Category, type Tag } from '@/api';
 import { Icon } from '@/components/icon';
 import { AppText, BottomSheet, Button, EmptyState, SearchField } from '@/components/ui';
 import { RoundButton } from '@/features/home/ui';
 import { report } from '@/feedback';
 import { useI18n } from '@/i18n';
+import { useKeyboardHeight } from '@/lib/keyboard';
 import { useTheme } from '@/theme';
 import { COLORS, frequent, isActive, matchesName, norm, offeredFor, recent, revive } from './index';
 import { Cloud, LabelMark, TagChip } from './ui';
@@ -36,17 +37,7 @@ function Picker({
   const { t } = useI18n();
   const { height } = useWindowDimensions();
   // The tray has a fixed height, so it must give way to the keyboard to keep its action in view.
-  const [keyboard, setKeyboard] = useState(0);
-  useEffect(() => {
-    const show = Keyboard.addListener('keyboardDidShow', (e) =>
-      setKeyboard(e.endCoordinates.height),
-    );
-    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboard(0));
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
+  const keyboard = useKeyboardHeight();
   return (
     <BottomSheet visible={visible} onClose={onClose}>
       <View style={{ height: Math.min(650, height * 0.72, height - keyboard - 130) }}>

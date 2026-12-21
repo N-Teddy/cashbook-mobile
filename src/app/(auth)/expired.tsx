@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { api } from '@/api';
-import { Badge, Button, Heading, Screen, TopBar } from '@/components/ui';
+import { SpotArt } from '@/art';
+import { Button, Heading, Screen, TopBar } from '@/components/ui';
 import { WithEmail } from '@/features/auth';
 import { useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
@@ -33,7 +34,7 @@ export default function CodeExpired() {
       }
     >
       <TopBar back />
-      <Badge icon="clock" />
+      <SpotArt name="clock" sun />
       <Heading
         title={t('auth.expiredTitle')}
         lead={<WithEmail k="auth.expiredLead" email={email} />}

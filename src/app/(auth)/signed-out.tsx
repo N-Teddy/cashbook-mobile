@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect } from 'react';
-import { Badge, Button, Heading, Screen, TopBar } from '@/components/ui';
+import { SpotArt } from '@/art';
+import { Button, Heading, Screen, TopBar } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { acknowledgeEnded } from '@/session';
 
@@ -22,7 +23,7 @@ export default function SignedOut() {
       }
     >
       <TopBar back={() => router.replace('/welcome')} />
-      <Badge icon="lock" />
+      <SpotArt name="lock" />
       <Heading title={t('auth.signedOutTitle')} lead={t('auth.signedOutLead')} />
     </Screen>
   );

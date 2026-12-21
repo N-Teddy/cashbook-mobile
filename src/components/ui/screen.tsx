@@ -2,11 +2,13 @@ import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CornerArt } from '@/art';
 import { useI18n } from '@/i18n';
 import { space, useTheme } from '@/theme';
 import { Logo } from '../logo';
 import { BackButton } from './button';
 import { AppText } from './text';
+import { Title } from './title';
 
 /** Top bar: back button (or the logo) on the left, optional content on the right. 44px tall, 31px gap below. */
 export function TopBar({ back, right }: { back?: boolean | (() => void); right?: ReactNode }) {
@@ -36,10 +38,13 @@ export function Screen({
   children,
   footer,
   scroll = true,
+  corner,
 }: {
   children: ReactNode;
   footer?: ReactNode;
   scroll?: boolean;
+  /** Illustration in the top right corner, for form screens (design .corner). */
+  corner?: boolean;
 }) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -50,6 +55,7 @@ export function Screen({
       behavior="padding"
       style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + space.screenTop }}
     >
+      {corner && <CornerArt />}
       {scroll ? (
         <ScrollView
           keyboardShouldPersistTaps="handled"
@@ -80,6 +86,7 @@ export function Heading({
   lead,
   center,
 }: {
+  /** May mark its last words for the pen underline, see Title. */
   title: string;
   /** Text, or text with nested <AppText> (e.g. a bold email). */
   lead?: ReactNode;
@@ -87,9 +94,7 @@ export function Heading({
 }) {
   return (
     <View>
-      <AppText variant="title" accessibilityRole="header" center={center}>
-        {title}
-      </AppText>
+      <Title text={title} center={center} />
       {lead ? (
         <AppText center={center} style={{ marginTop: 12 }}>
           {lead}

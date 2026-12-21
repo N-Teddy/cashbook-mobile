@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
-import { Badge, Button, Heading, Screen, TopBar } from '@/components/ui';
+import { SpotArt } from '@/art';
+import { Button, Heading, Screen, TopBar } from '@/components/ui';
 import { useI18n } from '@/i18n';
 
 /** Password reset finished (design "passdone"). */
@@ -11,7 +12,7 @@ export default function PasswordDone() {
     <Screen footer={<Button label={t('auth.backToSignIn')} onPress={toSignIn} />}>
       <TopBar back={toSignIn} />
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-        <Badge icon="check" center large />
+        <SpotArt name="check" center />
         <Heading center title={t('auth.doneTitle')} lead={t('auth.doneLead')} />
       </View>
     </Screen>
