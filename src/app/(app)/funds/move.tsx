@@ -206,13 +206,8 @@ function MoveForm({
 
   // Today keeps the time of day so entries stay in the order they were made.
   const date = day === today ? new Date().toISOString() : day;
-  const description =
-    note.trim() ||
-    t(`funds.moves.${kind}.entry`, {
-      name: fund.name,
-      other: other?.name ?? '',
-      account: toAccount?.name ?? '',
-    });
+  // Without one the API names the entry, and the app shows that name in its own language.
+  const description = note.trim() || undefined;
   const apply = async () => {
     if (!from && !auto) return;
     const base = { amount: value, date, description };
