@@ -1,29 +1,40 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { type Account, api } from '@/api';
 import { SpotArt } from '@/art';
-import { Icon } from '@/components/icon';
-import { AppText, BottomSheet, Button, DaySheet, Input, Notice, sink } from '@/components/ui';
+import { AppText, BottomSheet, Button, DashedLine, Notice } from '@/components/ui';
 import { useAccounts, useStepBack } from '@/features/accounts';
-import { AccountDisc, AccountPicker, Outcome } from '@/features/accounts/ui';
+import {
+  AccountDisc,
+  AccountPicker,
+  MoneySlip,
+  Outcome,
+  SlipAccount,
+} from '@/features/accounts/ui';
 import { freeIn } from '@/features/funds';
 import { useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
-import { Amount, Panel, SectionLine, STITCH } from '@/features/home/ui';
-import { DetailInput, DetailRow } from '@/features/labels/fields';
+import { Amount, Panel, SectionLine } from '@/features/home/ui';
+import {
+  DateRow,
+  DetailInput,
+  DetailRow,
+  LabelFields,
+  LabelLines,
+  NO_LABELS,
+} from '@/features/labels/fields';
 import { AmountCard, Line, PersonConfirm } from '@/features/people/ui';
 import { loadCurrencies, useLoad } from '@/features/profiles';
-import { DashedLine, HeroPanel } from '@/features/profiles/ui';
 import { useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
 import { formatDate, formatMoney, toAmount, toIsoDate } from '@/lib/format';
-import { groupDigits, sanitizeAmount } from '@/lib/money';
+import { sanitizeAmount } from '@/lib/money';
 import { useTheme } from '@/theme';
 
 /**
  * Transfer between two accounts (design aTransfer / aSource / aDestination / aFee / aLow / aReserved /
- * aReview / aSent / aOnly).
+ * aReview / aSent / aOnly, txOnly).
  */
 export default function Transfer() {
   const { from: fromParam, amount: amountParam } = useLocalSearchParams<{
@@ -41,9 +52,11 @@ export default function Transfer() {
   const [amount, setAmount] = useState(amountParam ?? '');
   const [day, setDay] = useState(() => toIsoDate(new Date()));
   const [note, setNote] = useState('');
+  // Focus Mode is for spending and income: a transfer starts without its collection (design aTransfer).
+  const [labels, setLabels] = useState(NO_LABELS);
   const [fee, setFee] = useState('');
   const [feeDraft, setFeeDraft] = useState('');
-  const [pick, setPick] = useState<'from' | 'to' | 'day' | 'fee' | 'reserved' | null>(null);
+  const [pick, setPick] = useState<'from' | 'to' | 'fee' | 'reserved' | null>(null);
   // Balances the API returned, for the last page.
   const [after, setAfter] = useState<[string, number][]>([]);
   const [error, setError] = useState<string>();
@@ -73,7 +86,6 @@ export default function Transfer() {
   // What the user types is always shown; balances follow "hide balances".
   const money = (v: number) => formatMoney(v, currency, lang);
   const held = (v: number) => formatMoney(v, currency, lang, { hidden });
-  const typed = groupDigits(amount);
   const change = (go: () => void) => {
     go();
     setError(undefined);
@@ -107,6 +119,9 @@ export default function Transfer() {
             ...(feeValue > 0 ? { fee: feeValue } : {}),
             ...(day === today ? {} : { date: day }),
             ...(note.trim() ? { description: note.trim() } : {}),
+            ...(labels.tags.length ? { tagSlugs: labels.tags.map((x) => x.slug) } : {}),
+            ...(labels.place ? { placeId: labels.place.id } : {}),
+            ...(labels.collection ? { collectionId: labels.collection.id } : {}),
           },
         }),
       { quiet: true },
@@ -154,6 +169,7 @@ export default function Transfer() {
           <Line label={t('accounts.fee')} value={money(feeValue)} />
           <Line label={t('accounts.totalOut')} value={money(out)} />
           {note.trim() ? <Line label={t('accounts.note')} value={note.trim()} /> : null}
+          <LabelLines value={labels} />
         </Panel>
         <SectionLine title={t('accounts.after')} />
         <Panel style={{ paddingHorizontal: 15, borderRadius: 22 }}>
@@ -165,49 +181,13 @@ export default function Transfer() {
     );
 
   const side = (a: Account | undefined, end: 'from' | 'to') => (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${t(`accounts.${end}`)}: ${a?.name ?? t('accounts.choose')}`}
+    <SlipAccount
+      end={end}
+      account={a}
+      label={t(`accounts.${end}`)}
+      balance={held(Number(a?.currentBalance ?? 0))}
       onPress={() => setPick(end)}
-      style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        minHeight: 67,
-        paddingVertical: 12,
-        ...sink(pressed),
-      })}
-    >
-      <DashedLine color="#ffffff3d" />
-      {a ? <AccountDisc account={a} size={42} sun={end === 'to'} /> : null}
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <AppText
-          style={{
-            color: '#bcd6a7',
-            fontSize: 10.5,
-            lineHeight: 14,
-            fontWeight: '700',
-            letterSpacing: 0.6,
-            textTransform: 'uppercase',
-          }}
-        >
-          {t(`accounts.${end}`)}
-        </AppText>
-        <AppText
-          variant="bodyStrong"
-          numberOfLines={1}
-          style={{ color: '#fff7dc', fontSize: 15, marginTop: 1 }}
-        >
-          {a?.name ?? t('accounts.choose')}
-        </AppText>
-        {a ? (
-          <AppText style={{ color: '#bcd6a7', fontSize: 11.5, lineHeight: 16, fontWeight: '600' }}>
-            {held(Number(a.currentBalance ?? 0))}
-          </AppText>
-        ) : null}
-      </View>
-      <Icon name="down" color="#bcd6a7" size={16} />
-    </Pressable>
+    />
   );
   // Money already set aside in funds cannot be transferred either.
   const locked = (a: Account) =>
@@ -233,92 +213,47 @@ export default function Transfer() {
         />
       }
     >
-      <View style={{ marginTop: 8 }}>
-        <HeroPanel
-          round={24}
-          stitch={STITCH}
-          style={{ paddingTop: 17, paddingHorizontal: 19, paddingBottom: 6 }}
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View
-              style={{
-                width: 22,
-                height: 22,
-                borderRadius: 11,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: colors.flow.both,
-              }}
-            >
-              <Icon name="swap" color="#ffffff" size={12} strokeWidth={3} />
-            </View>
-            <AppText variant="label" style={{ flex: 1, color: '#e0eee1', fontSize: 13 }}>
-              {t('accounts.between')}
-            </AppText>
-            <AppText variant="label" style={{ color: '#bcd6a7', fontSize: 13, letterSpacing: 0.5 }}>
-              {currency}
-            </AppText>
+      <MoneySlip
+        flow="both"
+        label={t('accounts.between')}
+        currency={currency}
+        value={amount}
+        onChange={(v) => change(() => setAmount(sanitizeAmount(v, decimals)))}
+      >
+        <View>
+          {side(from, 'from')}
+          {side(to, 'to')}
+          <View
+            pointerEvents="none"
+            style={{ position: 'absolute', left: 20, top: 56, bottom: 56 }}
+          >
+            <DashedLine vertical color="#ffffff80" />
           </View>
-          <Input
-            accessibilityLabel={t('accounts.amount')}
-            value={typed}
-            onChangeText={(v) =>
-              change(() => setAmount(sanitizeAmount(v.replace(/,/g, ''), decimals)))
-            }
-            placeholder="0"
-            placeholderTextColor="#fff7dc70"
-            selectionColor="#ffca62"
-            keyboardType="decimal-pad"
-            selectTextOnFocus
-            style={{
-              marginTop: 4,
-              marginBottom: 11,
-              paddingVertical: 2,
-              color: '#fff7dc',
-              // Shrinks with the digits like the design's --valueSize.
-              fontSize: Math.max(26, Math.min(44, Math.floor(500 / Math.max(1, typed.length)))),
-              fontWeight: '800',
-              letterSpacing: -1.6,
-              fontVariant: ['tabular-nums'],
-            }}
-          />
-          <View>
-            {side(from, 'from')}
-            {side(to, 'to')}
-            <View
-              pointerEvents="none"
-              style={{ position: 'absolute', left: 20, top: 56, bottom: 56 }}
-            >
-              <DashedLine vertical color="#ffffff80" />
-            </View>
-          </View>
-        </HeroPanel>
-      </View>
+        </View>
+      </MoneySlip>
       {low ? (
         <Notice kind="error" text={t('accounts.lowText', { amount: held(available) })} />
       ) : error ? (
         <Notice kind="error" text={error} />
       ) : null}
-      <Panel
-        style={{
-          marginTop: 14,
-          marginBottom: 4,
-          paddingVertical: 2,
-          paddingHorizontal: 14,
-          borderRadius: 22,
-        }}
+      <LabelFields
+        uncategorized
+        value={labels}
+        onChange={setLabels}
+        before={
+          <DetailRow
+            first
+            icon="coin"
+            label={t('accounts.fee')}
+            caption={feeValue > 0 ? money(feeValue) : t('accounts.addFee')}
+            onPress={() => {
+              setFeeDraft(fee);
+              setPick('fee');
+            }}
+          />
+        }
       >
-        <DetailRow
-          first
-          icon="calendar"
-          tail="down"
-          label={
-            day === today
-              ? `${t('accounts.today')} · ${formatDate(day, lang, 'medium')}`
-              : formatDate(day, lang, 'medium')
-          }
-          onPress={() => setPick('day')}
-        />
+        <DateRow value={day} onChange={setDay} />
         <DetailInput
           icon="edit"
           label={t('accounts.note')}
@@ -327,16 +262,7 @@ export default function Transfer() {
           placeholder={t('tx.notePlaceholder')}
           maxLength={500}
         />
-        <DetailRow
-          icon="coin"
-          label={t('accounts.fee')}
-          caption={feeValue > 0 ? money(feeValue) : t('accounts.addFee')}
-          onPress={() => {
-            setFeeDraft(fee);
-            setPick('fee');
-          }}
-        />
-      </Panel>
+      </LabelFields>
 
       {(['from', 'to'] as const).map((end) => (
         <AccountPicker
@@ -381,13 +307,6 @@ export default function Transfer() {
           />
         </View>
       </BottomSheet>
-      <DaySheet
-        visible={pick === 'day'}
-        title={t('accounts.date')}
-        value={day}
-        onPick={setDay}
-        onClose={() => setPick(null)}
-      />
       <PersonConfirm
         visible={pick === 'reserved'}
         icon="shield"

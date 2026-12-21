@@ -469,7 +469,6 @@ export const fr: Dictionary = {
     },
     loadMore: 'Afficher plus',
     noStatement: 'Essayez une autre période ou un autre type.',
-    entry: 'Opération',
     date: 'Date',
     account: 'Compte',
     note: 'Note',
@@ -792,8 +791,8 @@ export const fr: Dictionary = {
     saveExpense: 'Enregistrer la dépense',
     editIncome: 'Modifier le revenu',
     editExpense: 'Modifier la dépense',
-    incomeSaved: 'Revenu enregistré',
-    expenseSaved: 'Dépense enregistrée',
+    incomeSaved: 'Revenu *enregistré*',
+    expenseSaved: 'Dépense *enregistrée*',
     receiveIn: 'Recevoir sur',
     payFrom: 'Payer depuis',
     chooseAccount: 'Choisir un compte',
@@ -810,6 +809,7 @@ export const fr: Dictionary = {
     reverseText: 'Elle reste dans l’historique, marquée comme annulée, et le solde est rétabli.',
     errors: {
       amount: 'Saisissez un montant.',
+      low: '{{name}} n’a que {{amount}}. Baissez le montant ou choisissez un autre compte.',
     },
     ledger: '*Journal*',
     search: 'Rechercher',
@@ -841,6 +841,9 @@ export const fr: Dictionary = {
       transferTo: 'Transfert vers {{a}}',
       transferFrom: 'Transfert depuis {{a}}',
     },
+    useTemplate: 'Utiliser un modèle',
+    backToCollection: 'Retour à la collection',
+    backToPlace: 'Retour au lieu',
   },
   labels: {
     category: {

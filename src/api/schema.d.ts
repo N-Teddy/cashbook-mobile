@@ -2439,6 +2439,12 @@ export interface components {
       /** @description ISO date, defaults to now */
       date?: string;
       description?: string;
+      /** @description Tags of the transfer, kept on its outgoing entry like the place and collection */
+      tagSlugs?: string[];
+      /** @description Where it was made */
+      placeId?: string;
+      /** @description Open collection it belongs to */
+      collectionId?: string;
     };
     ReconcileAccountDto: {
       /**
@@ -4924,7 +4930,7 @@ export interface operations {
         untagged?: boolean;
         /** @description Filter by associated Person ID */
         personId?: string;
-        /** @description Search keyword across description or category */
+        /** @description Search keyword across description, category or account name */
         search?: string;
         /** @description Filter by Transaction Type */
         type?:
@@ -4993,7 +4999,7 @@ export interface operations {
         untagged?: boolean;
         /** @description Filter by associated Person ID */
         personId?: string;
-        /** @description Search keyword across description or category */
+        /** @description Search keyword across description, category or account name */
         search?: string;
         /** @description Filter by Transaction Type */
         type?:
@@ -5086,7 +5092,7 @@ export interface operations {
         untagged?: boolean;
         /** @description Filter by associated Person ID */
         personId?: string;
-        /** @description Search keyword across description or category */
+        /** @description Search keyword across description, category or account name */
         search?: string;
         /** @description Filter by Transaction Type */
         type?:
@@ -6511,7 +6517,7 @@ export interface operations {
         untagged?: boolean;
         /** @description Filter by associated Person ID */
         personId?: string;
-        /** @description Search keyword across description or category */
+        /** @description Search keyword across description, category or account name */
         search?: string;
         /** @description Filter by Transaction Type */
         type?:

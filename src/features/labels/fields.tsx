@@ -1,13 +1,20 @@
 import { router, useFocusEffect } from 'expo-router';
-import { type ReactNode, useCallback, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, type TextInputProps, View } from 'react-native';
+import { api } from '@/api';
 import { Icon, type IconName } from '@/components/icon';
 import { AppText, DaySheet, Input, rowTint } from '@/components/ui';
-import { type CollectionRef, takeCreatedCollection } from '@/features/collections';
+import {
+  type CollectionRef,
+  isOpen,
+  takeCreatedCollection,
+  useFocusCollection,
+} from '@/features/collections';
 import { CollectionPicker, CollectionThumb } from '@/features/collections/ui';
 import { type PlaceRef, takeCreatedPlace } from '@/features/places';
 import { PlaceMark, PlacePicker } from '@/features/places/ui';
 import { DashedLine } from '@/features/profiles/ui';
+import { report } from '@/feedback';
 import { useI18n } from '@/i18n';
 import { formatDate, toIsoDate } from '@/lib/format';
 import { textStyle, useTheme } from '@/theme';
@@ -23,6 +30,40 @@ export type Labels = {
   collection: CollectionRef | null;
 };
 export const NO_LABELS: Labels = { category: null, tags: [], place: null, collection: null };
+
+/**
+ * The labels of a new entry. The collection in focus is on it once: removing it keeps it off (design
+ * inherit()). Opened from a collection or a place, that one is chosen instead.
+ */
+export function useEntryLabels({
+  collectionId,
+  placeId,
+}: {
+  collectionId?: string;
+  placeId?: string;
+} = {}) {
+  const [labels, setLabels] = useState(NO_LABELS);
+  const { focus } = useFocusCollection();
+  const applied = useRef(false);
+  useEffect(() => {
+    if (!focus || applied.current || !isOpen(focus) || collectionId) return;
+    applied.current = true;
+    setLabels((l) => (l.collection ? l : { ...l, collection: focus }));
+  }, [focus, collectionId]);
+  useEffect(() => {
+    if (!collectionId) return;
+    api
+      .get('/collections/{id}', { params: { id: collectionId } })
+      .then((r) => setLabels((l) => ({ ...l, collection: r.data })), report);
+  }, [collectionId]);
+  useEffect(() => {
+    if (!placeId) return;
+    api
+      .get('/places/{id}', { params: { id: placeId } })
+      .then((r) => setLabels((l) => ({ ...l, place: r.data })), report);
+  }, [placeId]);
+  return { labels, setLabels, focus };
+}
 
 const ROW_TEXT = { fontSize: 14.5, fontWeight: '600' as const };
 
@@ -185,6 +226,7 @@ export function LabelFields({
   focus,
   collectionSlot,
   uncategorized,
+  before,
   children,
 }: {
   entry?: 'income' | 'expense';
@@ -197,6 +239,8 @@ export function LabelFields({
   collectionSlot?: ReactNode;
   /** These entries take no category (loans and repayments are neither income nor spending). */
   uncategorized?: boolean;
+  /** The form's own rows above the collection (a fee). */
+  before?: ReactNode;
   children?: ReactNode;
 }) {
   const { t } = useI18n();
@@ -237,10 +281,11 @@ export function LabelFields({
           backgroundColor: colors.paper,
         }}
       >
+        {before}
         {collectionSlot ?? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <DetailRow
-              first
+              first={!before}
               icon="folder"
               mark={
                 value.collection ? <CollectionThumb c={value.collection} size={45} square /> : null

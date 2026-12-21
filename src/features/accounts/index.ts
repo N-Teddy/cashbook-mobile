@@ -138,15 +138,6 @@ export function entryType(tx: Transaction, t: (k: TKey) => string) {
   return type === txLook(tx, t).title ? '' : type;
 }
 
-/** The last 30 days, today first, for date pickers. */
-export function recentDays(now = new Date()) {
-  return Array.from({ length: 30 }, (_, i) => {
-    const d = new Date(now);
-    d.setDate(now.getDate() - i);
-    return toIsoDate(d);
-  });
-}
-
 export const PERIODS = ['all', 'month', 'lastMonth', 'quarter'] as const;
 export type Period = (typeof PERIODS)[number];
 

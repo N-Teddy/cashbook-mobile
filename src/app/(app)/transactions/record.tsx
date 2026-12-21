@@ -1,28 +1,27 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { type Account, api, type Transaction } from '@/api';
-import { SpotArt } from '@/art';
-import {
-  Button,
-  EmptyState,
-  Notice,
-  PickerSheet,
-  Screen,
-  SelectField,
-  TextField,
-} from '@/components/ui';
-import { lookOf, recentDays, useAccounts, useStepBack } from '@/features/accounts';
-import { isOpen, useFocusCollection } from '@/features/collections';
+import { api, type Transaction } from '@/api';
+import { StageArt } from '@/art';
+import { Button, EmptyState, Notice, Screen } from '@/components/ui';
+import { useAccounts, useStepBack } from '@/features/accounts';
+import { AccountPicker, MoneySlip, SlipAccount } from '@/features/accounts/ui';
+import { useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
 import { Panel, Token } from '@/features/home/ui';
-import { LabelFields, LabelLines, NO_LABELS } from '@/features/labels/fields';
+import {
+  DateRow,
+  DetailInput,
+  LabelFields,
+  LabelLines,
+  useEntryLabels,
+} from '@/features/labels/fields';
 import { LabelMark } from '@/features/labels/ui';
-import { AmountCard, Line } from '@/features/people/ui';
+import { Line } from '@/features/people/ui';
 import { loadCurrencies, useActiveProfile, useLoad } from '@/features/profiles';
 import { entryKind } from '@/features/transactions';
 import { Receipt } from '@/features/transactions/ui';
-import { report, useSubmit } from '@/feedback';
+import { useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
 import { formatDate, formatMoney, toAmount, toIsoDate } from '@/lib/format';
 import { sanitizeAmount } from '@/lib/money';
@@ -47,38 +46,16 @@ export default function RecordTransaction() {
   const { profile } = useActiveProfile();
   const { data: currencies } = useLoad(loadCurrencies);
   const { submit, busy } = useSubmit();
+  const { hidden } = useHomePrefs();
   const [amount, setAmount] = useState('');
   const [accountId, setAccountId] = useState(params.accountId);
   const [day, setDay] = useState(toIsoDate(new Date()));
   const [note, setNote] = useState('');
-  const [labels, setLabels] = useState(NO_LABELS);
-  // Focus Mode: its collection is on the entry once; removing it keeps it off (design inherit).
-  const { focus } = useFocusCollection();
-  const focusApplied = useRef(false);
-  useEffect(() => {
-    if (!focus || focusApplied.current || !isOpen(focus) || params.collectionId) return;
-    focusApplied.current = true;
-    setLabels((l) => (l.collection ? l : { ...l, collection: focus }));
-  }, [focus, params.collectionId]);
-  // Opened from a collection's "Add transaction": that collection is chosen.
-  useEffect(() => {
-    if (!params.collectionId) return;
-    api
-      .get('/collections/{id}', { params: { id: params.collectionId } })
-      .then((r) => setLabels((l) => ({ ...l, collection: r.data })), report);
-  }, [params.collectionId]);
-  // Opened from a place's "Add transaction": that place is chosen.
-  useEffect(() => {
-    if (!params.placeId) return;
-    api
-      .get('/places/{id}', { params: { id: params.placeId } })
-      .then((r) => setLabels((l) => ({ ...l, place: r.data })), report);
-  }, [params.placeId]);
-  const [pick, setPick] = useState<'account' | 'day' | null>(null);
+  const { labels, setLabels, focus } = useEntryLabels(params);
+  const [picking, setPicking] = useState(false);
   const [step, setStep] = useState<Step>('form');
   const [error, setError] = useState<string>();
   const [saved, setSaved] = useState<Transaction>();
-  const days = useMemo(() => recentDays(), []);
   const toForm = useCallback(() => setStep('form'), []);
   useStepBack(step === 'review', toForm);
 
@@ -95,12 +72,10 @@ export default function RecordTransaction() {
   const label = t(incoming ? 'quickAdd.income' : 'quickAdd.expense');
   const title = t(incoming ? 'tx.recordIncome' : 'tx.recordExpense');
   const reviewLabel = t(incoming ? 'tx.reviewIncome' : 'tx.reviewExpense');
-  const dayLabel = (d: string) =>
-    d === days[0]
-      ? t('accounts.today')
-      : d === days[1]
-        ? t('accounts.yesterday')
-        : formatDate(d, lang, 'full');
+  const today = toIsoDate(new Date());
+  // What the user types is always shown; balances follow "hide balances".
+  const balance = Number(account?.currentBalance ?? 0);
+  const held = (v: number) => formatMoney(v, currency, lang, { hidden });
 
   if (accounts && !accounts.length)
     return (
@@ -122,6 +97,8 @@ export default function RecordTransaction() {
 
   const check = () => {
     if (value <= 0) return setError(t('tx.errors.amount'));
+    if (!incoming && value > balance)
+      return setError(t('tx.errors.low', { name: account?.name ?? '', amount: held(balance) }));
     setError(undefined);
     setStep('review');
   };
@@ -136,7 +113,7 @@ export default function RecordTransaction() {
             amount: value,
             currency,
             // Today keeps the time of day so entries stay in the order they were made.
-            date: day === days[0] ? new Date().toISOString() : day,
+            date: day === today ? new Date().toISOString() : day,
             accountId: account.id,
             ...(note.trim() ? { description: note.trim() } : {}),
             ...(labels.category ? { categorySlug: labels.category.slug } : {}),
@@ -154,43 +131,72 @@ export default function RecordTransaction() {
   };
 
   const done = step === 'saved';
+  const mark = (size: number) =>
+    labels.category ? (
+      <LabelMark item={labels.category} size={size} iconSize={27} />
+    ) : (
+      <Token
+        icon={incoming ? 'incoming' : 'outgoing'}
+        tint="mint"
+        size={size}
+        iconSize={30}
+        round
+      />
+    );
   const summary = (
     <>
       <Receipt
-        art={done ? <SpotArt name="check" size="done" /> : undefined}
-        icon={incoming ? 'incoming' : 'outgoing'}
-        tint="mint"
-        mark={
-          labels.category ? <LabelMark item={labels.category} size={60} iconSize={27} /> : undefined
+        art={
+          done ? (
+            <StageArt size={80} glyph={incoming ? 'in' : 'out'}>
+              {mark(80)}
+            </StageArt>
+          ) : undefined
         }
+        mark={mark(68)}
         title={
           done
             ? t(incoming ? 'tx.incomeSaved' : 'tx.expenseSaved')
             : note.trim() || labels.category?.name || label
         }
-        amount={money(incoming ? value : -value)}
+        amount={money(value)}
       />
       <Panel style={{ paddingHorizontal: 15, borderRadius: 22 }}>
         <Line first label={t('accounts.account')} value={account?.name ?? '—'} />
         <Line label={t('accounts.date')} value={formatDate(day, lang, 'medium')} />
+        {done && note.trim() ? <Line label={t('accounts.note')} value={note.trim()} /> : null}
         <LabelLines value={labels} />
       </Panel>
     </>
   );
+  const open = saved && {
+    pathname: '/transactions/[id]' as const,
+    params: { id: saved.id },
+  };
 
   if (done)
     return (
       <Screen
         footer={
           <View style={{ gap: 6 }}>
+            <Button label={t('tx.viewDetails')} onPress={() => open && router.replace(open)} />
             <Button
-              label={t('tx.viewDetails')}
+              kind="link"
+              icon="list"
+              label={t('templates.saveAs')}
               onPress={() =>
-                saved &&
-                router.replace({ pathname: '/transactions/[id]', params: { id: saved.id } })
+                saved && router.push({ pathname: '/templates/form', params: { from: saved.id } })
               }
             />
-            <Button kind="link" label={t('nav.home')} onPress={() => router.dismissTo('/')} />
+            {params.collectionId || params.placeId ? (
+              <Button
+                kind="link"
+                label={t(params.collectionId ? 'tx.backToCollection' : 'tx.backToPlace')}
+                onPress={() => router.back()}
+              />
+            ) : (
+              <Button kind="link" label={t('nav.home')} onPress={() => router.dismissTo('/')} />
+            )}
           </View>
         }
       >
@@ -203,20 +209,15 @@ export default function RecordTransaction() {
       <Desk
         title={reviewLabel}
         onBack={toForm}
+        float
         footer={
-          <View style={{ gap: 6 }}>
-            <Button
-              label={t(incoming ? 'tx.saveIncome' : 'tx.saveExpense')}
-              loading={busy}
-              onPress={save}
-            />
-            <Button
-              kind="link"
-              label={t(incoming ? 'tx.editIncome' : 'tx.editExpense')}
-              onPress={toForm}
-            />
-          </View>
+          <Button
+            label={t(incoming ? 'tx.saveIncome' : 'tx.saveExpense')}
+            loading={busy}
+            onPress={save}
+          />
         }
+        link={{ label: t(incoming ? 'tx.editIncome' : 'tx.editExpense'), onPress: toForm }}
       >
         {summary}
       </Desk>
@@ -226,58 +227,57 @@ export default function RecordTransaction() {
     <Desk
       title={title}
       onBack={() => router.back()}
+      right={
+        <Button kind="link" label={t('tx.useTemplate')} onPress={() => router.push('/templates')} />
+      }
+      float
       footer={<Button label={reviewLabel} disabled={!account} onPress={check} />}
     >
-      <AmountCard
-        label={t('people.amountIn', { currency })}
+      <MoneySlip
+        flow={incoming ? 'in' : 'out'}
+        label={t(incoming ? 'tx.moneyIn' : 'tx.moneyOut')}
+        currency={currency}
         value={amount}
         onChange={(v) => {
           setAmount(sanitizeAmount(v, decimals));
           setError(undefined);
         }}
-      />
-      <SelectField
-        label={t(incoming ? 'tx.receiveIn' : 'tx.payFrom')}
-        value={account?.name ?? t('accounts.choose')}
-        leading={account ? <Token {...lookOf(account)} size={36} iconSize={20} /> : undefined}
-        onPress={(accounts?.length ?? 0) > 1 ? () => setPick('account') : undefined}
-      />
-      <LabelFields entry={kind} value={labels} onChange={setLabels} focus={focus} />
-      <SelectField
-        label={t('accounts.date')}
-        value={dayLabel(day)}
-        onPress={() => setPick('day')}
-      />
-      <TextField
-        label={t('accounts.optional', { label: t('accounts.note') })}
-        value={note}
-        onChangeText={setNote}
-        placeholder={t('tx.notePlaceholder')}
-        maxLength={100}
-      />
+      >
+        <SlipAccount
+          account={account}
+          label={t(incoming ? 'tx.receiveIn' : 'tx.payFrom')}
+          balance={held(balance)}
+          onPress={(accounts?.length ?? 0) > 1 ? () => setPicking(true) : undefined}
+        />
+      </MoneySlip>
       {error ? <Notice kind="error" icon="warn" text={error} /> : null}
-
-      <PickerSheet<Account>
-        visible={pick === 'account'}
-        onClose={() => setPick(null)}
+      <LabelFields entry={kind} value={labels} onChange={setLabels} focus={focus}>
+        <DateRow value={day} onChange={setDay} />
+        <DetailInput
+          icon="edit"
+          label={t('accounts.note')}
+          value={note}
+          onChangeText={setNote}
+          placeholder={t('tx.notePlaceholder')}
+          maxLength={100}
+        />
+      </LabelFields>
+      <AccountPicker
+        visible={picking}
         title={t('tx.chooseAccount')}
-        items={accounts ?? []}
-        keyOf={(a) => a.id}
-        labelOf={(a) => a.name}
-        subtitleOf={(a) => money(Number(a.currentBalance ?? 0))}
-        leadingOf={(a) => <Token {...lookOf(a)} size={36} iconSize={20} />}
+        accounts={accounts ?? []}
         selected={accountId}
-        onPick={(a) => setAccountId(a.id)}
-      />
-      <PickerSheet<string>
-        visible={pick === 'day'}
-        onClose={() => setPick(null)}
-        title={t('accounts.date')}
-        items={days}
-        keyOf={(d) => d}
-        labelOf={dayLabel}
-        selected={day}
-        onPick={setDay}
+        locked={
+          incoming
+            ? undefined
+            : (a) => (Number(a.currentBalance ?? 0) <= 0 ? t('people.noMoneyIn') : null)
+        }
+        onPick={(a) => {
+          setAccountId(a.id);
+          setError(undefined);
+          setPicking(false);
+        }}
+        onClose={() => setPicking(false)}
       />
     </Desk>
   );

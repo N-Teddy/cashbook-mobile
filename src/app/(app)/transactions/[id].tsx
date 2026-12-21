@@ -2,12 +2,12 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { api, type Transaction } from '@/api';
-import { AppText, Button, Notice, TextField } from '@/components/ui';
+import { AppText, Button, DashedLine, Notice } from '@/components/ui';
 import { useStepBack } from '@/features/accounts';
-import { txLook, useHomePrefs } from '@/features/home';
+import { noteOf, txLook, useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
 import { Panel, Token } from '@/features/home/ui';
-import { LabelFields, LabelLines, NO_LABELS } from '@/features/labels/fields';
+import { DetailInput, LabelFields, LabelLines, NO_LABELS } from '@/features/labels/fields';
 import { LabelMark } from '@/features/labels/ui';
 import { Line, PersonConfirm } from '@/features/people/ui';
 import { canEdit, canReverse, entryKind } from '@/features/transactions';
@@ -50,6 +50,7 @@ export default function TransactionDetails() {
     );
 
   const look = txLook(tx, t);
+  const written = noteOf(tx);
   // Either half of a transfer: the API reverses both legs together.
   const pair = tx.type === 'transfer' || !!tx.linkedTransactionId;
   const title = look.title || t('tx.entry');
@@ -90,12 +91,9 @@ export default function TransactionDetails() {
       <Desk
         title={t('tx.editDetails')}
         onBack={stopEditing}
-        footer={
-          <View style={{ gap: 6 }}>
-            <Button label={t('tx.saveChanges')} loading={busy} onPress={save} />
-            <Button kind="link" label={t('common.cancel')} onPress={stopEditing} />
-          </View>
-        }
+        float
+        footer={<Button label={t('tx.saveChanges')} loading={busy} onPress={save} />}
+        link={{ label: t('common.cancel'), onPress: stopEditing }}
       >
         <View
           style={{
@@ -109,7 +107,11 @@ export default function TransactionDetails() {
             backgroundColor: colors.paper,
           }}
         >
-          <Token icon="ledger" tint="sky" size={42} />
+          {tx.category ? (
+            <LabelMark item={tx.category} size={42} iconSize={20} />
+          ) : (
+            <Token icon={look.icon} tint={look.tint} size={42} round />
+          )}
           <View style={{ flex: 1 }}>
             <AppText variant="bodyStrong" numberOfLines={1} style={{ fontSize: 14.5 }}>
               {title}
@@ -126,18 +128,26 @@ export default function TransactionDetails() {
             {amount}
           </AppText>
         </View>
-        <LabelFields entry={entryKind(tx.type)} value={labels} onChange={setLabels} />
-        <TextField
-          label={t('accounts.optional', { label: t('accounts.note') })}
-          value={note}
-          onChangeText={setNote}
-          placeholder={t('tx.notePlaceholder')}
-          maxLength={100}
-        />
-        <Notice icon="ledger" text={t('tx.amountStays')} />
+        <LabelFields entry={entryKind(tx.type)} value={labels} onChange={setLabels}>
+          <DetailInput
+            icon="edit"
+            label={t('accounts.note')}
+            value={note}
+            onChangeText={setNote}
+            placeholder={t('tx.notePlaceholder')}
+            maxLength={100}
+          />
+        </LabelFields>
+        <Notice text={t('tx.amountStays')} />
       </Desk>
     );
 
+  const action = (icon: 'edit' | 'list', label: string, onPress: () => void) => (
+    <View style={{ paddingVertical: 3 }}>
+      <DashedLine color={colors.line} />
+      <Button kind="link" icon={icon} label={label} onPress={onPress} />
+    </View>
+  );
   return (
     <Desk
       title={t('tx.details')}
@@ -156,7 +166,7 @@ export default function TransactionDetails() {
       <Receipt
         icon={look.icon}
         tint={look.tint}
-        mark={tx.category ? <LabelMark item={tx.category} size={60} iconSize={26} /> : undefined}
+        mark={tx.category ? <LabelMark item={tx.category} size={68} iconSize={28} /> : undefined}
         title={title}
         amount={amount}
         positive={look.sign > 0}
@@ -165,7 +175,7 @@ export default function TransactionDetails() {
       <Panel style={{ paddingHorizontal: 15, borderRadius: 22 }}>
         <Line first label={t('accounts.account')} value={tx.account?.name ?? '—'} />
         <Line label={t('accounts.date')} value={formatDate(tx.date, lang, 'full')} />
-        {tx.description ? <Line label={t('accounts.note')} value={tx.description} /> : null}
+        {written && written !== title ? <Line label={t('accounts.note')} value={written} /> : null}
         <LabelLines
           value={{
             category: tx.category,
@@ -181,36 +191,24 @@ export default function TransactionDetails() {
                 : router.push({ pathname: '/labels/[slug]', params: { slug: key, kind } })
           }
         />
-        {canEdit(tx) ? (
-          <View style={{ borderTopWidth: 1, borderColor: colors.line, paddingVertical: 4 }}>
-            <Button
-              kind="link"
-              icon="edit"
-              label={t('tx.editDetails')}
-              onPress={() => {
-                setNote(tx.description ?? '');
-                setLabels({
-                  category: tx.category,
-                  tags: tx.tags ?? [],
-                  place: tx.place ?? null,
-                  collection: tx.collection ?? null,
-                });
-                setEditing(true);
-              }}
-            />
-          </View>
-        ) : null}
+        {canEdit(tx)
+          ? action('edit', t('tx.editDetails'), () => {
+              setNote(written);
+              setLabels({
+                category: tx.category,
+                tags: tx.tags ?? [],
+                place: tx.place ?? null,
+                collection: tx.collection ?? null,
+              });
+              setEditing(true);
+            })
+          : null}
+        {['expense', 'income', 'gift', 'transfer'].includes(tx.type) && !tx.isReversed
+          ? action('list', t('templates.saveAs'), () =>
+              router.push({ pathname: '/templates/form', params: { from: tx.id } }),
+            )
+          : null}
       </Panel>
-      {['expense', 'income', 'gift', 'transfer'].includes(tx.type) && !tx.isReversed ? (
-        <View style={{ marginTop: 10 }}>
-          <Button
-            kind="link"
-            icon="list"
-            label={t('templates.saveAs')}
-            onPress={() => router.push({ pathname: '/templates/form', params: { from: tx.id } })}
-          />
-        </View>
-      ) : null}
       <PersonConfirm
         icon="swap"
         tint="gold"

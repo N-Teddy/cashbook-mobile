@@ -462,7 +462,6 @@ export const en = {
     },
     loadMore: 'Show more',
     noStatement: 'Try a different period or type.',
-    entry: 'Entry',
     date: 'Date',
     account: 'Account',
     note: 'Note',
@@ -781,8 +780,8 @@ export const en = {
     saveExpense: 'Record expense',
     editIncome: 'Edit income',
     editExpense: 'Edit expense',
-    incomeSaved: 'Income recorded',
-    expenseSaved: 'Expense recorded',
+    incomeSaved: 'Income *recorded*',
+    expenseSaved: 'Expense *recorded*',
     receiveIn: 'Receive in',
     payFrom: 'Pay from',
     chooseAccount: 'Choose account',
@@ -799,6 +798,7 @@ export const en = {
     reverseText: 'It stays in your history, marked as reversed, and the balance goes back.',
     errors: {
       amount: 'Enter an amount.',
+      low: '{{name}} has only {{amount}}. Lower the amount or choose another account.',
     },
     ledger: '*Ledger*',
     search: 'Search entries',
@@ -830,6 +830,9 @@ export const en = {
       transferTo: 'Transfer to {{a}}',
       transferFrom: 'Transfer from {{a}}',
     },
+    useTemplate: 'Use template',
+    backToCollection: 'Back to collection',
+    backToPlace: 'Back to place',
   },
   labels: {
     category: {

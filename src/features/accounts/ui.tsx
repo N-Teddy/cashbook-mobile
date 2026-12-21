@@ -11,6 +11,7 @@ import {
   Button,
   DashedLine,
   EmptyState,
+  Input,
   rowTint,
   Screen,
   sink,
@@ -18,11 +19,13 @@ import {
 } from '@/components/ui';
 import { type MoneyTab, setMoneyTab } from '@/features/funds/tab';
 import { type Tint, useHomePrefs } from '@/features/home';
-import { Amount, Panel, Token } from '@/features/home/ui';
+import { Amount, Panel, STITCH, Token } from '@/features/home/ui';
 import { Segment } from '@/features/labels/ui';
 import { ACCOUNT_KINDS } from '@/features/profiles';
+import { HeroPanel } from '@/features/profiles/ui';
 import { useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
+import { groupDigits } from '@/lib/money';
 import { useTheme } from '@/theme';
 import { kindLine, lookOf } from './index';
 
@@ -97,6 +100,161 @@ export function Identity({ account, size = 43 }: { account: Account; size?: numb
         </AppText>
       </View>
     </View>
+  );
+}
+
+/**
+ * The amount being recorded and the account it touches, on one green slip (design .txSlip): which
+ * way the money goes, the amount as it is typed, then `children`, the SlipAccount rows.
+ */
+export function MoneySlip({
+  flow,
+  label,
+  currency,
+  value,
+  onChange,
+  children,
+}: {
+  flow: 'in' | 'out' | 'both';
+  label: string;
+  currency: string;
+  /** The plain number text; it is shown with its thousands apart. */
+  value: string;
+  onChange: (v: string) => void;
+  children: ReactNode;
+}) {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  const shown = groupDigits(value);
+  return (
+    <View style={{ marginTop: 8 }}>
+      <HeroPanel
+        round={24}
+        stitch={STITCH}
+        style={{ paddingTop: 17, paddingHorizontal: 19, paddingBottom: 6 }}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View
+            style={{
+              width: 22,
+              height: 22,
+              borderRadius: 11,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: colors.flow[flow],
+            }}
+          >
+            <Icon
+              name={flow === 'both' ? 'swap' : flow === 'in' ? 'incoming' : 'outgoing'}
+              color="#ffffff"
+              size={12}
+              strokeWidth={3}
+            />
+          </View>
+          <AppText variant="label" style={{ flex: 1, color: '#e0eee1', fontSize: 13 }}>
+            {label}
+          </AppText>
+          <AppText variant="label" style={{ color: '#bcd6a7', fontSize: 13, letterSpacing: 0.5 }}>
+            {currency}
+          </AppText>
+        </View>
+        <Input
+          accessibilityLabel={t('accounts.amount')}
+          value={shown}
+          onChangeText={(v) => onChange(v.replace(/,/g, ''))}
+          placeholder="0"
+          placeholderTextColor="#fff7dc70"
+          selectionColor="#ffca62"
+          keyboardType="decimal-pad"
+          selectTextOnFocus
+          style={{
+            marginTop: 4,
+            marginBottom: 11,
+            paddingVertical: 2,
+            color: '#fff7dc',
+            // Shrinks with the digits like the design's --valueSize.
+            fontSize: Math.max(26, Math.min(44, Math.floor(500 / Math.max(1, shown.length)))),
+            fontWeight: '800',
+            letterSpacing: -1.6,
+            fontVariant: ['tabular-nums'],
+          }}
+        />
+        {children}
+      </HeroPanel>
+    </View>
+  );
+}
+
+/** One account of a MoneySlip, tapped to choose another (design .txFrom, .txSlip .aPick). */
+export function SlipAccount({
+  account,
+  label,
+  balance,
+  end,
+  onPress,
+}: {
+  account?: Account;
+  label: string;
+  balance: string;
+  /** One side of a transfer: the balance goes under the name, and the receiving side is warmer. */
+  end?: 'from' | 'to';
+  onPress?: () => void;
+}) {
+  const { t } = useI18n();
+  const small = { color: '#bcd6a7', fontSize: 11.5, lineHeight: 16, fontWeight: '600' as const };
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${label}: ${account?.name ?? t('accounts.choose')}`}
+      disabled={!onPress}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        minHeight: 67,
+        paddingVertical: 12,
+        ...sink(pressed),
+      })}
+    >
+      <DashedLine color="#ffffff3d" />
+      {account ? <AccountDisc account={account} size={42} sun={end === 'to'} /> : null}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <AppText
+          style={
+            end
+              ? {
+                  ...small,
+                  fontSize: 10.5,
+                  lineHeight: 14,
+                  fontWeight: '700',
+                  letterSpacing: 0.6,
+                  textTransform: 'uppercase',
+                }
+              : small
+          }
+        >
+          {label}
+        </AppText>
+        <AppText
+          variant="bodyStrong"
+          numberOfLines={1}
+          style={{ color: '#fff7dc', fontSize: 15, marginTop: 1 }}
+        >
+          {account?.name ?? t('accounts.choose')}
+        </AppText>
+        {account && end ? <AppText style={small}>{balance}</AppText> : null}
+      </View>
+      {account && !end ? (
+        <AppText
+          variant="label"
+          style={{ color: '#e0eee1', fontSize: 12.5, fontVariant: ['tabular-nums'] }}
+        >
+          {balance}
+        </AppText>
+      ) : null}
+      {onPress ? <Icon name="down" color="#bcd6a7" size={16} /> : null}
+    </Pressable>
   );
 }
 

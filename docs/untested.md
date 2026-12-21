@@ -22,6 +22,13 @@ New design, 21 Dec. Ledger tab tried on the phone: month arrows and sheet, total
 the filter page and its pills, search by account name. Not tried: "Load more", the ledger of a new
 profile ("Your ledger starts here"), dark mode and French on the phone.
 
+Transaction screens tried on the phone: an expense with category, tag and note from form to details,
+the "has only" message, the account sheet, the tag sheet, edit details, a transfer with a tag. Not
+tried: income, saving an edit, starting from a place or a collection ("Back to place"), reversing.
+
+- Transfers take tags, a place and a collection now (the API keeps them on the outgoing entry, so a
+  transfer counts once). Focus Mode does not add its collection to them, as in the design.
+- The category of a transfer fee (design aFee) is not there: the API records the fee without one.
 - The totals follow the API: gifts, loans, transfers and reversed entries are not money in or out.
 - The sheet offers the last five months and "All time"; the arrows go back further.
 - Search looks through every month, whatever the period and filter of the ledger. The API now also
