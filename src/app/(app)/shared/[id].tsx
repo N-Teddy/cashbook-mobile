@@ -3,7 +3,7 @@ import { type ComponentProps, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { api } from '@/api';
 import { Icon } from '@/components/icon';
-import { AppText, BottomSheet, Button, EmptyState, Notice } from '@/components/ui';
+import { AppText, BottomSheet, Button, EmptyState, Notice, sink } from '@/components/ui';
 import { onCard } from '@/features/accounts/ui';
 import { FundHero, FundMark } from '@/features/funds/ui';
 import { useHomePrefs } from '@/features/home';
@@ -143,7 +143,7 @@ export default function SharedFundDetail() {
           gap: 12,
           marginTop: 10,
           marginBottom: 14,
-          opacity: pressed ? 0.7 : 1,
+          ...sink(pressed),
         })}
       >
         <FundMark fund={markOf(fund)} size={43} />

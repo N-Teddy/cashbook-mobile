@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { api, type Template } from '@/api';
 import type { IconName } from '@/components/icon';
 import { BottomSheet, Button, EmptyState, SearchField } from '@/components/ui';
-import { Chips } from '@/features/accounts/ui';
+import { Segment } from '@/features/labels/ui';
 import { arrange, frequent, NO_FILTERS } from '@/features/templates';
 import { TemplateRow } from '@/features/templates/ui';
 import { report } from '@/feedback';
@@ -73,7 +73,7 @@ export function QuickAdd({ visible, onClose }: { visible: boolean; onClose: () =
 
   return (
     <BottomSheet visible={visible} onClose={onClose} title={t('quickAdd.title')}>
-      <Chips
+      <Segment
         items={['new', 'templates'] as const}
         value={tab}
         label={(k) => t(k === 'new' ? 'templates.chooserNew' : 'templates.chooserTemplates')}
@@ -81,13 +81,20 @@ export function QuickAdd({ visible, onClose }: { visible: boolean; onClose: () =
       />
       {tab === 'new' ? (
         <>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 20, marginTop: 18 }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              rowGap: 13,
+              marginTop: 18,
+              marginBottom: 10,
+            }}
+          >
             {ENTRIES.map((e) => (
               <Shortcut
                 key={e.key}
                 icon={e.icon}
                 tint={e.tint}
-                size={52}
                 label={t(e.key)}
                 onPress={() => go(e.open)}
               />

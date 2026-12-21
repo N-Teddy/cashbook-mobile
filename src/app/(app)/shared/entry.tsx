@@ -9,6 +9,7 @@ import {
   Button,
   Notice,
   PickerSheet,
+  rowTint,
   Screen,
   SearchField,
   SelectField,
@@ -453,7 +454,7 @@ export default function SharedEntry() {
                 paddingVertical: 9,
                 borderTopWidth: i ? 1 : 0,
                 borderColor: colors.line,
-                opacity: pressed ? 0.7 : 1,
+                ...rowTint(pressed),
               })}
             >
               <WhoAvatar who={p} size={38} />

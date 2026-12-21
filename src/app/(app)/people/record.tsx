@@ -10,6 +10,7 @@ import {
   EmptyState,
   Notice,
   PickerSheet,
+  rowTint,
   Screen,
   SelectField,
   TextField,
@@ -559,7 +560,8 @@ function Choice({
         paddingVertical: 11,
         borderTopWidth: first ? 0 : 1,
         borderColor: colors.line,
-        opacity: blocked ? 0.55 : pressed ? 0.7 : 1,
+        opacity: blocked ? 0.55 : 1,
+        ...rowTint(pressed),
       })}
     >
       {mark}

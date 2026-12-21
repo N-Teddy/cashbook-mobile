@@ -1,12 +1,19 @@
 import { type ReactNode, useState } from 'react';
-import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { api, type Category, type Tag } from '@/api';
 import { Icon } from '@/components/icon';
-import { AppText, BottomSheet, Button, EmptyState, SearchField } from '@/components/ui';
+import {
+  AppText,
+  BottomSheet,
+  Button,
+  EmptyState,
+  SearchField,
+  SheetScroll,
+  sink,
+} from '@/components/ui';
 import { RoundButton } from '@/features/home/ui';
 import { report } from '@/feedback';
 import { useI18n } from '@/i18n';
-import { useKeyboardHeight } from '@/lib/keyboard';
 import { useTheme } from '@/theme';
 import { COLORS, frequent, isActive, matchesName, norm, offeredFor, recent, revive } from './index';
 import { Cloud, LabelMark, TagChip } from './ui';
@@ -35,35 +42,30 @@ function Picker({
   action: ReactNode;
 }) {
   const { t } = useI18n();
-  const { height } = useWindowDimensions();
-  // The tray has a fixed height, so it must give way to the keyboard to keep its action in view.
-  const keyboard = useKeyboardHeight();
   return (
-    <BottomSheet visible={visible} onClose={onClose}>
-      <View style={{ height: Math.min(650, height * 0.72, height - keyboard - 130) }}>
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBottom: 14,
-          }}
-        >
-          <AppText variant="heading" accessibilityRole="header">
-            {title}
-          </AppText>
-          <RoundButton icon="close" label={t('common.close')} onPress={onClose} />
-        </View>
-        <SearchField value={query} onChangeText={onQuery} placeholder={placeholder} />
-        <ScrollView
-          style={{ flex: 1, marginTop: 6 }}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingBottom: 13 }}
-        >
-          {children}
-        </ScrollView>
-        <View style={{ marginTop: 11 }}>{action}</View>
+    <BottomSheet visible={visible} onClose={onClose} fill>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          marginBottom: 14,
+        }}
+      >
+        <AppText variant="heading" accessibilityRole="header">
+          {title}
+        </AppText>
+        <RoundButton icon="close" label={t('common.close')} onPress={onClose} />
       </View>
+      <SearchField value={query} onChangeText={onQuery} placeholder={placeholder} />
+      <SheetScroll
+        style={{ flex: 1, marginTop: 6 }}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingBottom: 13 }}
+      >
+        {children}
+      </SheetScroll>
+      <View style={{ marginTop: 11 }}>{action}</View>
     </BottomSheet>
   );
 }
@@ -127,7 +129,7 @@ export function CategoryPicker({
                 alignItems: 'center',
                 gap: 8,
                 paddingHorizontal: 3,
-                opacity: pressed ? 0.7 : 1,
+                ...sink(pressed, 0.93),
               })}
             >
               <View>
@@ -321,7 +323,8 @@ export function TagPicker({
             paddingHorizontal: 14,
             borderRadius: 17,
             backgroundColor: colors.paper,
-            opacity: pressed || busy ? 0.6 : 1,
+            opacity: busy ? 0.6 : 1,
+            ...sink(pressed),
           })}
         >
           <Icon name="plus" color={colors.ink} size={18} />

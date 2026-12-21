@@ -97,6 +97,8 @@ export default function Statement() {
         <TransactionDays
           items={items}
           hidden={hidden}
+          more={!!page && page.currentPage < page.totalPages}
+          query={{ accountId: id, ...(filter === 'all' ? {} : { type: filter }) }}
           onPress={(tx) => router.push({ pathname: '/transactions/[id]', params: { id: tx.id } })}
         />
       ) : page && !loading ? (

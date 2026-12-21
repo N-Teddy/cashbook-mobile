@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { api, type LabelShare, type Profile } from '@/api';
 import { Icon } from '@/components/icon';
-import { AppText, Button, EmptyState, Notice, Screen } from '@/components/ui';
+import { AppText, Button, EmptyState, Notice, rowTint, Screen } from '@/components/ui';
 import { useStepBack } from '@/features/accounts';
 import { Desk } from '@/features/home/desk';
 import { Panel, Token } from '@/features/home/ui';
@@ -179,7 +179,7 @@ export default function CopyLabel() {
           paddingVertical: 10,
           borderTopWidth: i ? 1 : 0,
           borderColor: colors.line,
-          opacity: pressed ? 0.7 : 1,
+          ...rowTint(pressed),
         })}
       >
         <Token

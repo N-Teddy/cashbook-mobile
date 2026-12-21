@@ -47,6 +47,8 @@ export function formatMoney(
 }
 
 const DATE_STYLES = {
+  /** Thu, 17 Dec · jeu. 17 déc. */
+  day: { weekday: 'short', day: 'numeric', month: 'short' },
   /** 17 Dec · 17 déc. */
   short: { day: 'numeric', month: 'short' },
   /** 17 Dec 2026 · 17 déc. 2026 */

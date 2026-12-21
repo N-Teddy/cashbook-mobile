@@ -4,7 +4,7 @@ import { Pressable } from 'react-native';
 import type { AccountType } from '@/api';
 import { api } from '@/api';
 import { Icon } from '@/components/icon';
-import { AppText, Button, Heading, Screen, TextField, TopBar } from '@/components/ui';
+import { AppText, Button, Heading, Screen, sink, TextField, TopBar } from '@/components/ui';
 import { finishSetup, loadCurrencies, useActiveProfile, useLoad } from '@/features/profiles';
 import { AccountHero, Steps } from '@/features/profiles/ui';
 import { useSubmit } from '@/feedback';
@@ -73,7 +73,7 @@ export default function AccountDetails() {
       <Pressable
         accessibilityRole="button"
         onPress={() => router.back()}
-        style={({ pressed }) => ({ marginTop: 31, opacity: pressed ? 0.85 : 1 })}
+        style={({ pressed }) => ({ marginTop: 31, ...sink(pressed) })}
       >
         <AccountHero
           type={type}

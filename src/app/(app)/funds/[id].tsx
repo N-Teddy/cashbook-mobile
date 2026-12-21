@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import { type ApiResult, api, type Fund } from '@/api';
 import { FundArt } from '@/art';
 import { Icon } from '@/components/icon';
-import { AppText, BottomSheet, Button, Notice, PickerSheet } from '@/components/ui';
+import { AppText, BottomSheet, Button, Notice, PickerSheet, sink } from '@/components/ui';
 import { useAccounts } from '@/features/accounts';
 import { balanceOf, goalOf, type Move, removeStep, useFund, useFunds } from '@/features/funds';
 import {
@@ -184,7 +184,7 @@ export default function FundDetail() {
           gap: 12,
           marginTop: 10,
           marginBottom: 14,
-          opacity: pressed ? 0.7 : 1,
+          ...sink(pressed),
         })}
       >
         <FundMark fund={fund} size={43} />

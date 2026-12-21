@@ -6,6 +6,7 @@ import type { Collection } from '@/api';
 import { type Cover, collectionCoverXml } from '@/art/collection';
 import { Icon } from '@/components/icon';
 import { AppText, BottomSheet, Button, EmptyState, ListRow, SearchField } from '@/components/ui';
+import { mix } from '@/features/labels';
 import { useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
 import { useTheme } from '@/theme';
@@ -295,13 +296,13 @@ export function FocusHome({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 10,
-        marginTop: 12,
-        padding: 8,
-        paddingRight: 10,
-        borderRadius: 20,
+        marginTop: 14,
+        padding: 11,
+        paddingRight: 14,
+        borderRadius: 17,
         borderWidth: 1,
-        borderColor: colors.line,
-        backgroundColor: colors.paper,
+        borderColor: mix(colors.green, colors.bg, 0.24),
+        backgroundColor: mix(colors.green, colors.bg, 0.09),
       }}
     >
       <Pressable
@@ -309,21 +310,20 @@ export function FocusHome({
         onPress={() => router.push({ pathname: '/collections/[id]', params: { id: c.id } })}
         style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 11 }}
       >
-        <CollectionThumb c={c} size={46} />
+        <View style={{ width: 83 }}>
+          <CollectionCover c={c} height={67} radius={13} />
+        </View>
         <View style={{ flex: 1 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Icon name="focus" color={colors.green} size={13} />
-            <AppText
-              variant="small"
-              style={{ fontSize: 12, color: colors.green, fontWeight: '700' }}
-            >
+            <Icon name="focus" color={colors.muted} size={14} />
+            <AppText variant="small" style={{ fontWeight: '600' }}>
               {t('collections.focusMode')}
             </AppText>
           </View>
-          <AppText variant="bodyStrong" numberOfLines={1} style={{ fontSize: 15 }}>
+          <AppText variant="bodyStrong" numberOfLines={2} style={{ marginVertical: 3 }}>
             {c.name}
           </AppText>
-          <AppText variant="small">
+          <AppText variant="small" style={{ fontSize: 12 }}>
             {t('collections.spentAmount', {
               amount: formatMoney(c.spent ?? 0, currency, lang, { hidden }),
             })}
@@ -336,12 +336,14 @@ export function FocusHome({
         hitSlop={8}
         onPress={() => router.push('/collections/focus')}
         style={{
-          width: 38,
-          height: 38,
-          borderRadius: 19,
+          width: 36,
+          height: 36,
+          borderRadius: 18,
+          borderWidth: 1,
+          borderColor: colors.line,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: colors.bg,
+          backgroundColor: colors.paper,
         }}
       >
         <Icon name="more" color={colors.ink} size={19} />

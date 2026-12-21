@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { AppText, EmptyState, SearchField } from '@/components/ui';
+import { AppText, EmptyState, rowTint, SearchField } from '@/components/ui';
 import { useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
 import { Panel } from '@/features/home/ui';
@@ -68,7 +68,8 @@ export default function SharedPeople() {
                   paddingVertical: 10,
                   borderTopWidth: i ? 1 : 0,
                   borderColor: colors.line,
-                  opacity: blocked ? 0.5 : pressed ? 0.7 : 1,
+                  opacity: blocked ? 0.5 : 1,
+                  ...rowTint(pressed),
                 })}
               >
                 <WhoAvatar who={m} />

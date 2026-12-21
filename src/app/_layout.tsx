@@ -3,6 +3,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SheetStage } from '@/components/ui';
 import { ToastHost } from '@/feedback';
 import { I18nProvider } from '@/i18n';
 import { useSession } from '@/session';
@@ -51,7 +52,9 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <I18nProvider>
         <ThemeProvider>
-          <RootStack />
+          <SheetStage>
+            <RootStack />
+          </SheetStage>
           <ToastHost />
         </ThemeProvider>
       </I18nProvider>

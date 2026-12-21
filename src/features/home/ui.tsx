@@ -1,15 +1,18 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Defs, Ellipse, LinearGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, Ellipse, Line, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { Dashboard, Transaction } from '@/api';
-import { AccountArt } from '@/art';
+import { AccountArt, TotalArt } from '@/art';
 import { Icon, type IconName } from '@/components/icon';
-import { AppText, Button } from '@/components/ui';
+import { AppText, Button, rowTint, sink } from '@/components/ui';
+import { LabelMark } from '@/features/labels/ui';
 import { artFor } from '@/features/profiles';
+import { DashedLine } from '@/features/profiles/ui';
+import { type TxQuery, useLastDay } from '@/features/transactions';
 import { useI18n } from '@/i18n';
 import { formatDate, formatMoney } from '@/lib/format';
 import { useTheme } from '@/theme';
-import { ACCOUNT_TINT, groupByDay, type Tint, txLook } from './index';
+import { ACCOUNT_TINT, dayTotal, groupByDay, type Tint, txLook } from './index';
 
 /** Rounded icon square in one of the design's tints (design .token). */
 export function Token({
@@ -71,6 +74,7 @@ export function RoundButton({
         borderWidth: plain ? 0 : 1,
         borderColor: colors.line,
         backgroundColor: pressed ? colors.pressedBg : plain ? 'transparent' : colors.paper,
+        ...sink(pressed, 0.93),
       })}
     >
       <Icon name={icon} color={colors.ink} size={22} />
@@ -94,8 +98,8 @@ export function SectionLine({
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        marginTop: 22,
-        marginBottom: 10,
+        marginTop: 14,
+        marginBottom: 8,
         minHeight: 29,
       }}
     >
@@ -104,6 +108,41 @@ export function SectionLine({
       </AppText>
       {link && onLink ? <Button kind="link" label={link} onPress={onLink} /> : null}
     </View>
+  );
+}
+
+// Longer amounts get a wider account card, and the balance card drops its picture.
+const isLong = (amount: string) => amount.replace(/\D*$/, '').length > 10;
+
+/** Large amount with a small currency, shrunk to stay on one line (design amount()). */
+function Amount({
+  text,
+  currency,
+  size,
+  unit,
+  color,
+}: {
+  text: string;
+  currency: string;
+  size: number;
+  unit: number;
+  color: string;
+}) {
+  const lineHeight = Math.round(size * 1.35);
+  return (
+    <AppText
+      variant="display"
+      numberOfLines={1}
+      adjustsFontSizeToFit
+      minimumFontScale={0.4}
+      style={{ color, fontSize: size, lineHeight, letterSpacing: -0.04 * size }}
+    >
+      {text.endsWith(` ${currency}`) ? text.slice(0, -currency.length - 1) : text}
+      <AppText
+        variant="label"
+        style={{ color, fontSize: unit, lineHeight, fontWeight: '600' }}
+      >{` ${currency}`}</AppText>
+    </AppText>
   );
 }
 
@@ -122,6 +161,7 @@ export function BalanceCard({
   const { t, lang } = useI18n();
   const { colors } = useTheme();
   const money = (v: number) => formatMoney(v, currency, lang, { hidden });
+  const total = money(data.cashAvailable);
   const { income, expense } = data.monthlySummary;
   const month = new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' }).format(
     new Date(),
@@ -151,7 +191,15 @@ export function BalanceCard({
     </View>
   );
   return (
-    <View style={{ borderRadius: 24, overflow: 'hidden', padding: 20, paddingTop: 15 }}>
+    <View
+      style={{
+        borderRadius: 24,
+        overflow: 'hidden',
+        padding: 20,
+        paddingTop: 15,
+        paddingBottom: 18,
+      }}
+    >
       {/* Gradient and the faint rings in the corner (design .total and its ::after). */}
       <View style={StyleSheet.absoluteFill}>
         <Svg width="100%" height="100%">
@@ -162,20 +210,36 @@ export function BalanceCard({
             </LinearGradient>
           </Defs>
           <Rect width="100%" height="100%" fill="url(#total)" />
-          {[60, 90, 120, 150, 180].map((r) => (
+          {/* Rings around the bottom right corner, fading out towards the left. */}
+          {RINGS.map((i) => (
             <Ellipse
-              key={r}
-              cx="112%"
-              cy="125%"
-              rx={r * 1.22}
-              ry={r}
+              key={i}
+              cx="117%"
+              cy="129%"
+              rx={i * 12}
+              ry={i * 9.8}
               stroke="#e7fbcb"
-              strokeOpacity={0.09}
+              strokeOpacity={0.1 * (1 - i / 28)}
               fill="none"
             />
           ))}
         </Svg>
       </View>
+      <View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          top: 6,
+          bottom: 6,
+          left: 6,
+          right: 6,
+          borderWidth: 1.4,
+          borderStyle: 'dashed',
+          borderColor: STITCH,
+          borderRadius: 19,
+        }}
+      />
+      {isLong(total) ? null : <TotalArt />}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Pressable
           accessibilityRole="button"
@@ -193,15 +257,9 @@ export function BalanceCard({
           {month}
         </AppText>
       </View>
-      <AppText
-        variant="display"
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.4}
-        style={{ color: '#ffffff', fontSize: 35, lineHeight: 47, marginTop: 4, marginBottom: 14 }}
-      >
-        {money(data.cashAvailable)}
-      </AppText>
+      <View style={{ marginBottom: 16 }}>
+        <Amount text={total} currency={currency} size={35} unit={14} color="#ffffff" />
+      </View>
       {income || expense ? (
         <View style={{ flexDirection: 'row', gap: 16 }}>
           {flow('incoming', t('home.income'), income, '#b6efc8', 'rgba(178,250,195,0.13)')}
@@ -215,6 +273,10 @@ export function BalanceCard({
     </View>
   );
 }
+
+const RINGS = Array.from({ length: 27 }, (_, i) => i + 1);
+/** Dashed frame inside the green cards of Home and All tools. */
+export const STITCH = '#a9d1b33d';
 
 /** One account in the horizontal rail (design .mini). */
 export function AccountCard({
@@ -235,14 +297,14 @@ export function AccountCard({
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => ({
-        width: amount.length > 14 ? 235 : 158,
+        width: isLong(amount) ? 235 : 158,
         minHeight: 102,
         padding: 14,
         borderRadius: 19,
         overflow: 'hidden',
         backgroundColor: tint.bg,
         justifyContent: 'space-between',
-        opacity: pressed ? 0.85 : 1,
+        ...sink(pressed, 0.93),
       })}
     >
       {/* The two soft circles in the corner. */}
@@ -265,15 +327,9 @@ export function AccountCard({
           {account.name}
         </AppText>
       </View>
-      <AppText
-        variant="heading"
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.5}
-        style={{ color: '#15382f', fontSize: 20, marginTop: 12 }}
-      >
-        {amount}
-      </AppText>
+      <View style={{ marginTop: 10 }}>
+        <Amount text={amount} currency={account.currency} size={20} unit={11} color="#15382f" />
+      </View>
     </Pressable>
   );
 }
@@ -300,6 +356,7 @@ export function NewCard({ label, onPress }: { label: string; onPress: () => void
         borderStyle: 'dashed',
         borderColor: colors.pressedBorder,
         backgroundColor: pressed ? colors.pressedBg : 'transparent',
+        ...sink(pressed, 0.93),
         alignItems: 'center',
         justifyContent: 'center',
         flexDirection: 'row',
@@ -312,30 +369,31 @@ export function NewCard({ label, onPress }: { label: string; onPress: () => void
   );
 }
 
-/** Tool shortcut: tinted token over its name (design .shortcut). */
+/** Tool shortcut: a round token in a dashed orbit over its name (design .shortcut). */
 export function Shortcut({
   icon,
   tint,
   label,
   onPress,
-  selected,
-  size = 54,
+  size = 50,
+  bare,
   disabled,
 }: {
   icon: IconName;
   tint: Tint;
   label: string;
   onPress: () => void;
-  /** Edit mode: shows a check badge. */
-  selected?: boolean;
   size?: number;
+  /** No fill inside the orbit (More, on Home). */
+  bare?: boolean;
   disabled?: boolean;
 }) {
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
+  const night = scheme === 'dark';
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={selected === undefined ? { disabled } : { selected, disabled }}
+      accessibilityState={{ disabled }}
       onPress={onPress}
       disabled={disabled}
       style={({ pressed }) => ({
@@ -343,28 +401,38 @@ export function Shortcut({
         alignItems: 'center',
         gap: 7,
         paddingVertical: 4,
-        opacity: disabled ? 0.4 : pressed ? 0.7 : 1,
+        opacity: disabled ? 0.4 : 1,
+        ...sink(pressed, 0.93),
       })}
     >
       <View>
-        <Token icon={icon} tint={tint} size={size} iconSize={26} />
-        {selected ? (
+        {bare ? (
           <View
-            style={{
-              position: 'absolute',
-              top: -5,
-              right: -7,
-              width: 20,
-              height: 20,
-              borderRadius: 10,
-              backgroundColor: colors.green,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
+            style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}
           >
-            <Icon name="check" color={colors.onGreen} size={13} />
+            <Icon name={icon} color={night ? '#b9d2bf' : colors.tints[tint].fg} size={26} />
           </View>
-        ) : null}
+        ) : (
+          <Token icon={icon} tint={tint} size={size} iconSize={Math.round(size * 0.45)} round />
+        )}
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: -4.4,
+            bottom: -4.4,
+            left: -4.4,
+            right: -4.4,
+            borderRadius: size,
+            borderWidth: 1.4,
+            borderStyle: 'dashed',
+            borderColor: night
+              ? '#ffffff30'
+              : bare
+                ? colors.hero.stitch
+                : `${colors.tints[tint].fg}57`,
+          }}
+        />
       </View>
       <AppText variant="label" center numberOfLines={1} style={{ fontSize: 13.5 }}>
         {label}
@@ -373,7 +441,7 @@ export function Shortcut({
   );
 }
 
-/** White rounded panel (design .day and .homeScroll > .shortcuts). */
+/** White rounded panel (design .day). */
 export function Panel({ children, style }: { children: ReactNode; style?: object }) {
   const { colors } = useTheme();
   return (
@@ -393,85 +461,199 @@ export function Panel({ children, style }: { children: ReactNode; style?: object
   );
 }
 
-/** Recent transactions grouped by day (design .day / .entry). */
+/**
+ * Transactions in dated cards, each card's entries hanging on one stitched thread (design txList).
+ * `more`: the list stops before the last entry, so its last day may be cut short; `query` says which
+ * entries the list is made of, to total that day in full.
+ */
 export function TransactionDays({
   items,
   hidden,
+  more,
+  query,
   onPress,
 }: {
   items: Transaction[];
   hidden: boolean;
+  more: boolean;
+  query?: TxQuery;
   onPress: (tx: Transaction) => void;
 }) {
   const { t, lang } = useI18n();
   const { colors } = useTheme();
-  return (
-    <>
-      {groupByDay(items).map((day) => (
-        <Panel
-          key={day.key}
-          style={{ paddingHorizontal: 16, paddingTop: 15, paddingBottom: 4, marginBottom: 12 }}
+  const lastDay = useLastDay(items, more, query);
+  return groupByDay(items).map((day, d, days) => {
+    const total = dayTotal(more && d === days.length - 1 ? lastDay : day.items);
+    return (
+      <Panel
+        key={day.key}
+        style={{ paddingHorizontal: 16, paddingTop: 13, paddingBottom: 5, marginBottom: 12 }}
+      >
+        <View
+          accessibilityRole="header"
+          accessible
+          style={{ flexDirection: 'row', alignItems: 'baseline', gap: 7, paddingBottom: 10 }}
         >
-          <AppText variant="small" style={{ marginBottom: 3 }}>
-            {day.when === 'today'
-              ? t('home.today')
-              : day.when === 'yesterday'
-                ? t('home.yesterday')
-                : formatDate(day.when, lang, 'full')}
+          <AppText variant="label" style={{ fontWeight: '800' }}>
+            {day.when instanceof Date
+              ? formatDate(day.when, lang, 'full')
+              : t(day.when === 'today' ? 'home.today' : 'home.yesterday')}
           </AppText>
-          {day.items.map((tx, i) => {
-            const look = txLook(tx, t);
-            const amount = formatMoney(
-              Math.abs(Number(tx.amount)) * (look.sign || 1),
-              tx.currency,
-              lang,
-              {
-                hidden,
-                signed: look.sign !== 0,
-              },
-            );
-            return (
-              <Pressable
-                key={tx.id}
-                accessibilityRole="button"
-                onPress={() => onPress(tx)}
-                style={({ pressed }) => ({
-                  minHeight: 69,
-                  paddingVertical: 10,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 11,
-                  borderTopWidth: i ? 1 : 0,
-                  borderColor: colors.line,
-                  opacity: pressed ? 0.7 : 1,
-                })}
-              >
-                <Token icon={look.icon} tint={look.tint} size={40} round iconSize={20} />
-                <View style={{ flex: 1 }}>
-                  <AppText variant="bodyStrong" numberOfLines={1}>
-                    {look.title}
-                  </AppText>
-                  <AppText variant="small" numberOfLines={1}>
-                    {tx.isReversed
-                      ? `${t('accounts.reversed')} · ${tx.account?.name ?? ''}`
-                      : (tx.account?.name ?? '')}
-                  </AppText>
-                </View>
-                <View style={{ alignItems: 'flex-end' }}>
-                  <AppText
-                    variant="bodyStrong"
-                    tone={look.sign > 0 ? 'credit' : 'ink'}
-                    style={{ fontSize: 14, fontVariant: ['tabular-nums'] }}
-                  >
-                    {amount}
-                  </AppText>
-                  <AppText variant="small">{formatDate(tx.date, lang, 'time')}</AppText>
-                </View>
-              </Pressable>
-            );
-          })}
-        </Panel>
-      ))}
-    </>
+          {day.when instanceof Date ? null : (
+            <AppText variant="small" style={{ fontSize: 12, fontWeight: '600' }}>
+              {formatDate(day.items[0].date, lang, 'day')}
+            </AppText>
+          )}
+          {total === null ? null : (
+            <AppText
+              variant="small"
+              numberOfLines={1}
+              style={{
+                flex: 1,
+                textAlign: 'right',
+                fontSize: 12,
+                fontWeight: '700',
+                fontVariant: ['tabular-nums'],
+              }}
+            >
+              {formatMoney(total, day.items[0].currency, lang, { hidden, signed: true })}
+            </AppText>
+          )}
+        </View>
+        <View style={{ paddingTop: 4 }}>
+          <DashedLine color={colors.line} />
+          {day.items.map((tx, i) => (
+            <Entry
+              key={tx.id}
+              tx={tx}
+              hidden={hidden}
+              first={i === 0}
+              last={i === day.items.length - 1}
+              onPress={() => onPress(tx)}
+            />
+          ))}
+        </View>
+      </Panel>
+    );
+  });
+}
+
+/** One transaction on the thread (design .day .entry). */
+function Entry({
+  tx,
+  hidden,
+  first,
+  last,
+  onPress,
+}: {
+  tx: Transaction;
+  hidden: boolean;
+  first: boolean;
+  last: boolean;
+  onPress: () => void;
+}) {
+  const { t, lang } = useI18n();
+  const { colors } = useTheme();
+  const look = txLook(tx, t);
+  const amount = formatMoney(Math.abs(Number(tx.amount)) * (look.sign || 1), tx.currency, lang, {
+    hidden,
+    signed: look.sign !== 0,
+  });
+  // The token is already the same arrow when the entry has no category.
+  const arrow = !tx.category && (look.icon === 'incoming' || look.icon === 'outgoing');
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => ({
+        minHeight: 62,
+        paddingVertical: 9,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 11,
+        ...rowTint(pressed),
+      })}
+    >
+      {first && last ? null : (
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            left: 19,
+            width: 1.4,
+            top: first ? '50%' : 0,
+            bottom: last ? '50%' : 0,
+          }}
+        >
+          <Svg width={1.4} height="100%">
+            <Line
+              x1="0.7"
+              x2="0.7"
+              y1="0"
+              y2="100%"
+              stroke={colors.hero.stitch}
+              strokeWidth={1.4}
+              strokeDasharray="4 4"
+            />
+          </Svg>
+        </View>
+      )}
+      <View>
+        {tx.category ? (
+          <LabelMark item={tx.category} size={40} iconSize={20} round />
+        ) : (
+          <Token icon={look.icon} tint={look.tint} size={40} round iconSize={20} />
+        )}
+        {look.sign && !arrow ? (
+          <View
+            style={{
+              position: 'absolute',
+              left: 25,
+              top: 23,
+              width: 21,
+              height: 21,
+              borderRadius: 11,
+              borderWidth: 2,
+              borderColor: colors.paper,
+              backgroundColor: look.sign > 0 ? colors.flow.in : colors.flow.out,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Icon
+              name={look.sign > 0 ? 'incoming' : 'outgoing'}
+              color="#ffffff"
+              size={10}
+              strokeWidth={3}
+            />
+          </View>
+        ) : null}
+      </View>
+      <View style={{ flex: 1 }}>
+        <AppText variant="bodyStrong" numberOfLines={1} style={{ fontSize: 15 }}>
+          {look.title}
+        </AppText>
+        <AppText variant="small" numberOfLines={1} style={{ fontSize: 12 }}>
+          {[
+            tx.isReversed ? t('accounts.reversed') : null,
+            tx.account?.name,
+            formatDate(tx.date, lang, 'time'),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </AppText>
+      </View>
+      <AppText
+        variant="bodyStrong"
+        tone={tx.isReversed ? 'muted' : look.sign > 0 ? 'credit' : 'ink'}
+        style={{
+          fontSize: 14.5,
+          fontVariant: ['tabular-nums'],
+          textDecorationLine: tx.isReversed ? 'line-through' : 'none',
+        }}
+      >
+        {amount}
+      </AppText>
+    </Pressable>
   );
 }

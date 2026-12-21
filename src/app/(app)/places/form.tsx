@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { api, type Place, type PlaceType } from '@/api';
 import { Icon } from '@/components/icon';
-import { AppText, BottomSheet, Button, Notice, TextField } from '@/components/ui';
+import { AppText, BottomSheet, Button, Notice, sink, TextField } from '@/components/ui';
 import { Desk } from '@/features/home/desk';
 import { PersonOption } from '@/features/people/ui';
 import {
@@ -103,7 +103,7 @@ function Editor({ place }: { place?: Place }) {
         accessibilityRole="button"
         accessibilityLabel={t(shown ? 'places.changePhoto' : 'places.addPhoto')}
         onPress={() => setChoosing(true)}
-        style={({ pressed }) => ({ marginTop: 8, opacity: pressed ? 0.85 : 1 })}
+        style={({ pressed }) => ({ marginTop: 8, ...sink(pressed) })}
       >
         <PlaceCover place={{ type, color, image: null, photo: shown }} height={128} radius={22} />
         <View

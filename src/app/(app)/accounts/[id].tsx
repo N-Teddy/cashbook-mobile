@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { type ApiResult, api, type PageMeta, type Transaction } from '@/api';
 import { Icon } from '@/components/icon';
-import { AppText, BottomSheet, Button, EmptyState, Notice } from '@/components/ui';
+import { AppText, BottomSheet, Button, EmptyState, Notice, sink } from '@/components/ui';
 import { blockedReason, useAccount } from '@/features/accounts';
 import {
   type ConfirmProps,
@@ -156,7 +156,7 @@ export default function AccountDetail() {
         accessibilityRole="button"
         accessibilityHint={t('accounts.info')}
         onPress={() => router.push({ pathname: '/accounts/info', params: { id } })}
-        style={({ pressed }) => ({ marginTop: 10, marginBottom: 14, opacity: pressed ? 0.7 : 1 })}
+        style={({ pressed }) => ({ marginTop: 10, marginBottom: 14, ...sink(pressed) })}
       >
         <Identity account={account} right={<Icon name="next" color={colors.muted} size={18} />} />
       </Pressable>
@@ -214,6 +214,8 @@ export default function AccountDetail() {
         <TransactionDays
           items={recent.data}
           hidden={hidden}
+          more={recent.total > recent.data.length}
+          query={{ accountId: id }}
           onPress={(tx) => router.push({ pathname: '/transactions/[id]', params: { id: tx.id } })}
         />
       ) : recent ? (

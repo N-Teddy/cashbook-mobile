@@ -10,12 +10,18 @@ import {
   View,
 } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
 import { api, type Profile } from '@/api';
 import { Icon, type IconName } from '@/components/icon';
 import { Logo } from '@/components/logo';
-import { AppText, Button, Heading, Toggle } from '@/components/ui';
+import { AppText, BottomSheet, Button, Heading, sink, Toggle } from '@/components/ui';
 import { fetchProfiles, loadCountries, openProfile, useLoad } from '@/features/profiles';
 import { Avatar } from '@/features/profiles/ui';
 import { report } from '@/feedback';
@@ -24,38 +30,135 @@ import { LANGS, type TKey } from '@/i18n/translate';
 import { clearProfile, getSession, selectProfile, signOut, useSession } from '@/session';
 import { useTheme } from '@/theme';
 import { setHomePrefs, useHomePrefs } from './index';
-import { closeMenu, menuProgress, menuWidth, openMenu, useMenuOpen } from './menu';
+import {
+  closeMenu,
+  dragMenu,
+  dropMenu,
+  firstPanel,
+  menuProgress,
+  menuWidth,
+  resetMenu,
+  useMenuOpen,
+} from './menu';
 import { RoundButton } from './ui';
 
-type PanelId = 'main' | 'switch' | 'language' | 'appearance' | 'help';
+type PanelId = 'switch' | 'language' | 'appearance' | 'help';
+
+/** Same pace as a screen being pushed. */
+const PUSH = { duration: 320, easing: Easing.bezier(0.2, 0.8, 0.2, 1) };
+
+/** Drag on the open menu or on the page beside it: left closes, right pulls a little further. */
+function useMenuDrag(width: number) {
+  const from = useSharedValue(1);
+  return {
+    start: () => {
+      'worklet';
+      from.value = menuProgress.value;
+    },
+    move: (dx: number) => {
+      'worklet';
+      dragMenu(from.value, dx, width);
+    },
+    end: (velocityX: number) => {
+      'worklet';
+      dropMenu(velocityX, width);
+    },
+  };
+}
 
 /**
- * The personal menu (design "drawer" and its panels). Always mounted over the tabs; `menuProgress`
- * slides it in, so a swipe on Home can drag it open and a swipe left on it drags it closed.
+ * Everything beside the menu, tab bar included. Opening slides it aside to uncover the menu under it;
+ * the part left on screen is dimmed, and a tap or a swipe on it closes the menu.
+ */
+export function MenuPage({ children }: { children: ReactNode }) {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  const menu = menuWidth(useWindowDimensions().width);
+  const open = useMenuOpen();
+  const drag = useMenuDrag(menu);
+  const pan = Gesture.Pan()
+    .activeOffsetX([-12, 12])
+    .failOffsetY([-14, 14])
+    .onStart(() => drag.start())
+    .onUpdate((e) => drag.move(e.translationX))
+    .onEnd((e) => drag.end(e.velocityX));
+  const slide = useAnimatedStyle(() => ({
+    borderRadius: 32 * Math.min(1, menuProgress.value * 3),
+    transform: [{ translateX: menuProgress.value * menu }],
+  }));
+  const round = useAnimatedStyle(() => ({
+    borderRadius: 32 * Math.min(1, menuProgress.value * 3),
+  }));
+  const dim = useAnimatedStyle(() => ({ opacity: Math.min(1, menuProgress.value) }));
+  return (
+    <Animated.View
+      style={[{ flex: 1, backgroundColor: colors.bg, boxShadow: '-6px 0 28px #0a261e26' }, slide]}
+    >
+      <Animated.View style={[{ flex: 1, overflow: 'hidden' }, round]}>
+        <View
+          style={{ flex: 1 }}
+          importantForAccessibility={open ? 'no-hide-descendants' : 'auto'}
+          accessibilityElementsHidden={open}
+        >
+          {children}
+        </View>
+        <GestureDetector gesture={pan}>
+          <Animated.View
+            pointerEvents={open ? 'auto' : 'none'}
+            style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }, dim]}
+          >
+            <Pressable
+              style={{ flex: 1 }}
+              onPress={() => closeMenu()}
+              accessibilityRole="button"
+              accessibilityLabel={t('menu.close')}
+            />
+          </Animated.View>
+        </GestureDetector>
+      </Animated.View>
+    </Animated.View>
+  );
+}
+
+/**
+ * The personal menu (design "drawer" and its panels), under the page: see MenuPage. A panel slides
+ * over the main list like a pushed screen, and a swipe right takes it back off.
  */
 export function Drawer() {
-  const { t } = useI18n();
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const open = useMenuOpen();
-  const [panel, setPanel] = useState<PanelId>('main');
+  const menu = menuWidth(width);
+  const profiles = useProfiles();
+  const { reload } = profiles;
+  /** Kept until it has slid off. */
+  const [panel, setPanel] = useState<PanelId | null>(null);
   const [confirmOut, setConfirmOut] = useState(false);
-  const drawer = menuWidth(width);
+  /** 0 = the main list, 1 = the panel fully over it. */
+  const push = useSharedValue(0);
 
-  // Each opening starts on the main panel.
+  // Each opening starts on the main list, or on Switch profile from Home.
   useEffect(() => {
-    if (open) {
-      setPanel('main');
-      setConfirmOut(false);
-    }
-  }, [open]);
+    if (open) reload();
+    const start = open && firstPanel() === 'switch' ? 'switch' : null;
+    setPanel(start);
+    push.set(start ? 1 : 0);
+  }, [open, reload, push]);
+
+  const show = (id: PanelId) => {
+    setPanel(id);
+    push.set(withTiming(1, PUSH));
+  };
 
   const back = useCallback(() => {
-    if (confirmOut) setConfirmOut(false);
-    else if (panel !== 'main') setPanel('main');
-    else closeMenu();
-  }, [confirmOut, panel]);
+    if (!panel) return closeMenu();
+    push.set(
+      withTiming(0, PUSH, (finished) => {
+        if (finished) scheduleOnRN(setPanel, null);
+      }),
+    );
+  }, [panel, push]);
 
   useEffect(() => {
     if (!open) return;
@@ -66,71 +169,91 @@ export function Drawer() {
     return () => sub.remove();
   }, [open, back]);
 
-  const close = Gesture.Pan()
-    .activeOffsetX(-15)
+  const drag = useMenuDrag(menu);
+  const onPanel = useSharedValue(false);
+  const pan = Gesture.Pan()
+    .activeOffsetX([-12, 12])
     .failOffsetY([-14, 14])
+    .onStart((e) => {
+      onPanel.value = push.value > 0.99 && e.velocityX > 0;
+      drag.start();
+    })
     .onUpdate((e) => {
-      menuProgress.value = Math.min(1, Math.max(0, 1 + e.translationX / drawer));
+      if (onPanel.value) push.value = Math.min(1, Math.max(0, 1 - e.translationX / menu));
+      else drag.move(e.translationX);
     })
     .onEnd((e) => {
-      if (menuProgress.value < 0.65 || e.velocityX < -500) closeMenu();
-      else openMenu();
+      if (!onPanel.value) return drag.end(e.velocityX);
+      if (push.value - (e.velocityX / menu) * 0.15 > 0.5) push.value = withTiming(1, PUSH);
+      else
+        push.value = withTiming(0, PUSH, (finished) => {
+          if (finished) scheduleOnRN(setPanel, null);
+        });
     });
 
-  const scrim = useAnimatedStyle(() => ({ opacity: menuProgress.value }));
-  const slide = useAnimatedStyle(() => ({
-    transform: [{ translateX: (menuProgress.value - 1) * drawer }],
+  // The menu drifts in behind the page, more slowly than the page leaves.
+  const drift = useAnimatedStyle(() => ({
+    transform: [{ translateX: (Math.min(1, menuProgress.value) - 1) * menu * 0.3 }],
   }));
+  const under = useAnimatedStyle(() => ({
+    opacity: 1 - 0.5 * push.value,
+    transform: [{ translateX: -0.3 * menu * push.value }],
+  }));
+  const over = useAnimatedStyle(() => ({
+    transform: [{ translateX: (1 - push.value) * menu }],
+  }));
+  const inside = {
+    flexGrow: 1,
+    paddingTop: insets.top + 18,
+    paddingBottom: insets.bottom + 26,
+    paddingHorizontal: 20,
+  };
 
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents={open ? 'auto' : 'none'}>
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }, scrim]}>
-        <Pressable
-          style={{ flex: 1 }}
-          onPress={() => closeMenu()}
-          accessibilityRole="button"
-          accessibilityLabel={t('menu.close')}
-        />
-      </Animated.View>
-      <GestureDetector gesture={close}>
-        <Animated.View
-          accessibilityViewIsModal
-          style={[
-            {
-              position: 'absolute',
-              top: 0,
-              bottom: 0,
-              left: 0,
-              width: drawer,
-              backgroundColor: colors.bg,
-              borderTopRightRadius: 29,
-              borderBottomRightRadius: 29,
-              overflow: 'hidden',
-            },
-            slide,
-          ]}
-        >
-          <ScrollView
-            contentContainerStyle={{
-              flexGrow: 1,
-              paddingTop: insets.top + 18,
-              paddingBottom: insets.bottom + 26,
-              paddingHorizontal: 20,
-            }}
+    <View
+      style={[StyleSheet.absoluteFill, { width: menu, overflow: 'hidden' }]}
+      pointerEvents={open ? 'auto' : 'none'}
+      importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
+      accessibilityElementsHidden={!open}
+    >
+      <GestureDetector gesture={pan}>
+        <Animated.View style={[{ flex: 1, backgroundColor: colors.bg }, drift]}>
+          <Animated.View
+            style={[{ flex: 1 }, under]}
+            importantForAccessibility={panel ? 'no-hide-descendants' : 'auto'}
+            accessibilityElementsHidden={!!panel}
           >
-            {open && panel === 'main' && (
-              <MainPanel open={setPanel} onSignOut={() => setConfirmOut(true)} />
-            )}
-            {panel === 'switch' && <SwitchPanel onBack={back} />}
-            {panel === 'language' && <LanguagePanel onBack={back} />}
-            {panel === 'appearance' && <AppearancePanel onBack={back} />}
-            {panel === 'help' && <HelpPanel onBack={back} />}
-          </ScrollView>
+            <ScrollView contentContainerStyle={inside}>
+              <MainPanel profiles={profiles} show={show} onSignOut={() => setConfirmOut(true)} />
+            </ScrollView>
+          </Animated.View>
+          {panel ? (
+            <Animated.View
+              style={[
+                StyleSheet.absoluteFill,
+                { backgroundColor: colors.bg, boxShadow: '-6px 0 24px #0a261e1f' },
+                over,
+              ]}
+            >
+              <ScrollView contentContainerStyle={inside}>
+                {panel === 'switch' && <SwitchPanel profiles={profiles} onBack={back} />}
+                {panel === 'language' && <LanguagePanel onBack={back} />}
+                {panel === 'appearance' && <AppearancePanel onBack={back} />}
+                {panel === 'help' && <HelpPanel onBack={back} />}
+              </ScrollView>
+            </Animated.View>
+          ) : null}
         </Animated.View>
       </GestureDetector>
-      {confirmOut && <SignOutTray onCancel={() => setConfirmOut(false)} />}
+      <SignOutSheet visible={confirmOut} onClose={() => setConfirmOut(false)} />
     </View>
   );
+}
+
+/** Open a screen from the menu: it slides over the menu, which is closed once out of sight. */
+function leaveTo(open: () => void) {
+  open();
+  setTimeout(resetMenu, 500);
 }
 
 /* ---------- Rows ---------- */
@@ -155,7 +278,7 @@ function Choice({
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => ({
-        minHeight: 54,
+        minHeight: 48,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 14,
@@ -168,7 +291,11 @@ function Choice({
       <AppText variant="label" style={{ flex: 1, fontSize: 15 }}>
         {label}
       </AppText>
-      {value ? <AppText variant="small">{value}</AppText> : null}
+      {value ? (
+        <AppText variant="small" numberOfLines={1} style={{ maxWidth: '40%' }}>
+          {value}
+        </AppText>
+      ) : null}
       {tail === undefined ? <Icon name="next" color={colors.muted} size={17} /> : tail}
     </Pressable>
   );
@@ -179,7 +306,7 @@ function Section({ title }: { title: string }) {
     <AppText
       variant="small"
       style={{
-        marginTop: 22,
+        marginTop: 16,
         marginBottom: 7,
         marginHorizontal: 5,
         fontSize: 12,
@@ -252,32 +379,38 @@ function PanelHead({ title, onBack }: { title: string; onBack: () => void }) {
 /** Profiles of this account and country names, for the cards. */
 function useProfiles() {
   const { session } = useSession();
-  const { data: profiles } = useLoad(fetchProfiles);
+  const { data: profiles, reload } = useLoad(fetchProfiles);
   const { data: countries } = useLoad(loadCountries);
   const active = profiles?.find((p) => p.id === session.profileId);
   const place = (p?: Profile) =>
     p ? `${countries?.find((c) => c.code === p.country)?.name ?? p.country} · ${p.currency}` : '';
-  return { profiles, active, place };
+  return { profiles, active, place, reload };
 }
+type Profiles = ReturnType<typeof useProfiles>;
 
 /* ---------- Panels ---------- */
 
-function MainPanel({ open, onSignOut }: { open: (p: PanelId) => void; onSignOut: () => void }) {
-  const onClose = closeMenu;
+function MainPanel({
+  profiles: { active, place },
+  show,
+  onSignOut,
+}: {
+  profiles: Profiles;
+  show: (p: PanelId) => void;
+  onSignOut: () => void;
+}) {
+  const open = useMenuOpen();
   const { t, preference } = useI18n();
   const { appearance, colors } = useTheme();
   const { hidden } = useHomePrefs();
-  const { active, place } = useProfiles();
   const [focusName, setFocusName] = useState<string | null>(null);
   useEffect(() => {
-    api.get('/collections/focus').then((r) => setFocusName(r.data?.name ?? null), report);
-  }, []);
-  const soon = (title: TKey) => {
-    onClose();
-    router.push({ pathname: '/soon', params: { title } });
-  };
+    if (open) api.get('/collections/focus').then((r) => setFocusName(r.data?.name ?? null), report);
+  }, [open]);
+  const soon = (title: TKey) =>
+    leaveTo(() => router.push({ pathname: '/soon', params: { title } }));
   const lock = () => {
-    onClose();
+    closeMenu();
     const id = getSession().profileId;
     if (id) selectProfile(id, true); // the guard shows the PIN screen
   };
@@ -301,35 +434,33 @@ function MainPanel({ open, onSignOut }: { open: (p: PanelId) => void; onSignOut:
         }}
       >
         <Logo />
-        <RoundButton icon="close" label={t('menu.close')} onPress={onClose} plain />
+        <RoundButton icon="close" label={t('menu.close')} onPress={() => closeMenu()} plain />
       </View>
       <ProfileCard
         profile={active}
         subtitle={place(active)}
         tail={<Icon name="next" color={colors.muted} size={18} />}
-        onPress={() => open('switch')}
+        onPress={() => show('switch')}
       />
+      <View style={{ height: 12 }} />
       <Choice
         icon="focus"
         label={t('collections.focusMode')}
         value={focusName ?? t('collections.focusOff')}
-        onPress={() => {
-          onClose();
-          router.push('/collections/focus');
-        }}
+        onPress={() => leaveTo(() => router.push('/collections/focus'))}
       />
       <Section title={t('menu.preferences')} />
       <Choice
         icon="globe"
         label={t('settings.language')}
         value={languageName}
-        onPress={() => open('language')}
+        onPress={() => show('language')}
       />
       <Choice
         icon="theme"
         label={t('settings.appearance')}
         value={appearanceName}
-        onPress={() => open('appearance')}
+        onPress={() => show('appearance')}
       />
       <Choice
         icon="hide"
@@ -343,18 +474,13 @@ function MainPanel({ open, onSignOut }: { open: (p: PanelId) => void; onSignOut:
           />
         }
       />
-      <Section title={t('menu.security')} />
-      <Choice
-        icon="shield"
-        label={t('menu.profileSecurity')}
-        onPress={() => soon('menu.profileSecurity')}
-      />
+      <Section title={t('menu.general')} />
       {active?.isLockEnabled && (
         <Choice icon="lock" label={t('menu.lockProfile')} onPress={lock} tail={null} />
       )}
-      <Section title={t('menu.general')} />
       <Choice icon="gear" label={t('menu.settings')} onPress={() => soon('menu.settings')} />
-      <Choice icon="help" label={t('menu.help')} onPress={() => open('help')} />
+      <Choice icon="help" label={t('menu.help')} onPress={() => show('help')} />
+      <Choice icon="idea" label={t('menu.suggestions')} onPress={() => soon('menu.suggestions')} />
       <View style={{ marginTop: 'auto', paddingTop: 18 }}>
         <Pressable
           accessibilityRole="button"
@@ -367,7 +493,7 @@ function MainPanel({ open, onSignOut }: { open: (p: PanelId) => void; onSignOut:
             paddingHorizontal: 17,
             borderRadius: 16,
             backgroundColor: colors.exit.bg,
-            opacity: pressed ? 0.8 : 1,
+            ...sink(pressed),
           })}
         >
           <Icon name="out" color={colors.exit.fg} size={22} />
@@ -380,11 +506,15 @@ function MainPanel({ open, onSignOut }: { open: (p: PanelId) => void; onSignOut:
   );
 }
 
-function SwitchPanel({ onBack }: { onBack: () => void }) {
-  const onClose = closeMenu;
+function SwitchPanel({
+  profiles: { profiles, active, place },
+  onBack,
+}: {
+  profiles: Profiles;
+  onBack: () => void;
+}) {
   const { t } = useI18n();
   const { colors } = useTheme();
-  const { profiles, active, place } = useProfiles();
   const [opening, setOpening] = useState<string>();
   const others = profiles?.filter((p) => p.id !== active?.id) ?? [];
 
@@ -401,7 +531,7 @@ function SwitchPanel({ onBack }: { onBack: () => void }) {
     setOpening(p.id);
     try {
       await openProfile(p); // locked → PIN screen; no account → setup step 3; else Home
-      onClose();
+      closeMenu();
     } catch (e) {
       report(e);
     } finally {
@@ -417,7 +547,7 @@ function SwitchPanel({ onBack }: { onBack: () => void }) {
         profile={active}
         subtitle={place(active)}
         tail={<Icon name="check" color={colors.link} size={22} />}
-        onPress={onClose}
+        onPress={() => closeMenu()}
       />
       {!profiles && <ActivityIndicator color={colors.green} style={{ marginTop: 24 }} />}
       {others.length > 0 && <Section title={t('menu.otherProfiles')} />}
@@ -443,9 +573,17 @@ function SwitchPanel({ onBack }: { onBack: () => void }) {
           icon="plus"
           label={t('profiles.createProfile')}
           onPress={() => {
-            onClose();
+            resetMenu();
             clearProfile(); // back to the picker, where a new profile starts
           }}
+        />
+        <View style={{ height: 10 }} />
+        <Button
+          kind="link"
+          label={t('menu.manageProfiles')}
+          onPress={() =>
+            leaveTo(() => router.push({ pathname: '/soon', params: { title: 'menu.settings' } }))
+          }
         />
       </View>
     </>
@@ -472,6 +610,7 @@ function OptionGroup<T extends string>({
         backgroundColor: colors.paper,
         paddingVertical: 6,
         paddingHorizontal: 9,
+        gap: 6,
       }}
     >
       {options.map((o, i) => (
@@ -538,54 +677,27 @@ function HelpPanel({ onBack }: { onBack: () => void }) {
   );
 }
 
-/** "Sign out of Cashbook?" tray over the menu (design "signout"). */
-function SignOutTray({ onCancel }: { onCancel: () => void }) {
+/** "Sign out of Cashbook?" (design "signout"). */
+function SignOutSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { t } = useI18n();
-  const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
   return (
-    <View style={{ position: 'absolute', inset: 0, justifyContent: 'flex-end' }}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('common.cancel')}
-        onPress={onCancel}
-        style={{ position: 'absolute', inset: 0, backgroundColor: colors.scrim }}
-      />
-      <View
-        style={{
-          backgroundColor: colors.bg,
-          borderTopLeftRadius: 28,
-          borderTopRightRadius: 28,
-          paddingTop: 33,
-          paddingHorizontal: 22,
-          paddingBottom: insets.bottom + 30,
-          gap: 14,
-        }}
-      >
-        <View
-          style={{
-            position: 'absolute',
-            top: 13,
-            alignSelf: 'center',
-            width: 40,
-            height: 4,
-            borderRadius: 6,
-            backgroundColor: colors.handle,
-          }}
-        />
+    <BottomSheet visible={visible} onClose={onClose}>
+      <View style={{ gap: 14 }}>
         <Heading center title={t('menu.signOutTitle')} lead={t('menu.signOutLead')} />
         <View style={{ height: 10 }} />
         <Button
+          kind="danger"
           label={t('menu.signOut')}
           loading={busy}
           onPress={async () => {
             setBusy(true);
             await signOut(); // the guard returns to the welcome screen
+            resetMenu();
           }}
         />
-        <Button kind="link" label={t('common.cancel')} onPress={onCancel} />
+        <Button kind="link" label={t('common.cancel')} onPress={onClose} />
       </View>
-    </View>
+    </BottomSheet>
   );
 }

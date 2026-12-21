@@ -33,6 +33,8 @@ export const light = {
   step: '#448166', // filled part of the setup progress bar
   stage: { mint: '#e1ebd9', sun: '#f8e8c9', ground: '#d4deca' }, // backdrop of the auth illustrations
   scrim: 'rgba(10, 38, 30, 0.35)',
+  shade: { color: '#0a261e', opacity: 0.35 }, // the scrim that spreads behind a sheet
+  behind: '#c9d3c6', // shows around the page while a sheet is open
   handle: '#dbdfdc',
   // Home tints (design .gold/.mint/…): token backgrounds and icons, same in both themes.
   tints: {
@@ -44,6 +46,10 @@ export const light = {
     stone: { bg: '#e6eae5', fg: '#304f47' },
   },
   compose: '#ffbc56', // the round + in the tab bar
+  // Focus Mode button on Home: dashed while off, amber while a focus runs.
+  dial: { line: '#c9a25a', fg: '#8a5410', on: '#ffca62', onFg: '#4a2b05' },
+  flow: { in: '#1f7a55', out: '#e7824f' }, // small arrow badge on a transaction
+  pin: { bg: '#fff2cd', fg: '#8a5410' }, // "On Home" in All tools
   balance: ['#123f33', '#226347'] as const, // total balance card gradient
   // Account card of setup (design .acctHero), same in both themes.
   hero: {
@@ -98,9 +104,14 @@ export const dark: Palette = {
   step: '#9fe7bd',
   stage: { mint: '#2b4b3d', sun: '#4b4630', ground: '#1b352b' },
   scrim: 'rgba(6, 16, 12, 0.67)',
+  shade: { color: '#06100c', opacity: 0.67 },
+  behind: '#0b1a15',
   handle: '#3d5a4d',
   tints: light.tints,
   compose: '#ffbc56',
+  dial: { line: '#d9b97a', fg: '#ffd98f', on: '#ffca62', onFg: '#4a2b05' },
+  flow: light.flow,
+  pin: light.pin,
   balance: ['#123f33', '#226347'] as const,
   hero: light.hero,
   drawerCard: '#253f36',

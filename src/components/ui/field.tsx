@@ -1,4 +1,5 @@
-import { forwardRef, type ReactNode, useState } from 'react';
+import { BottomSheetTextInput, useBottomSheetInternal } from '@gorhom/bottom-sheet';
+import { type ComponentProps, forwardRef, type ReactNode, useState } from 'react';
 import { Pressable, TextInput, type TextInputProps, View } from 'react-native';
 import { useI18n } from '@/i18n';
 import { radius, space, textStyle, useTheme } from '@/theme';
@@ -14,6 +15,14 @@ type Props = TextInputProps & {
   /** Adds the eye toggle and hides the text. */
   password?: boolean;
 };
+
+/** Text input that, inside a bottom sheet, lifts the sheet above the keyboard. */
+export const Input = forwardRef<TextInput, TextInputProps>(function Input(props, ref) {
+  const inSheet = useBottomSheetInternal(true) !== null;
+  if (!inSheet) return <TextInput ref={ref} {...props} />;
+  type SheetInput = ComponentProps<typeof BottomSheetTextInput>;
+  return <BottomSheetTextInput {...(props as SheetInput)} ref={ref as SheetInput['ref']} />;
+});
 
 /** Label + 57px box + hint or error, as in the design's forms. */
 export const TextField = forwardRef<TextInput, Props>(function TextField(
@@ -43,7 +52,7 @@ export const TextField = forwardRef<TextInput, Props>(function TextField(
         }}
       >
         {icon && <Icon name={icon} color={colors.muted} size={20} />}
-        <TextInput
+        <Input
           ref={ref}
           accessibilityLabel={label}
           placeholderTextColor={colors.placeholder}
@@ -102,7 +111,7 @@ export function SearchField(props: TextInputProps) {
       }}
     >
       <Icon name="search" color={colors.muted} size={20} />
-      <TextInput
+      <Input
         accessibilityRole="search"
         placeholderTextColor={colors.placeholder}
         autoCorrect={false}

@@ -1,7 +1,8 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { api, type PageMeta, type Transaction } from '@/api';
 import { report } from '@/feedback';
+import { toDate } from '@/lib/format';
 
 /** What the record screen can create (POST /transactions); other types have their own flows. */
 export type EntryKind = 'income' | 'expense';
@@ -102,6 +103,39 @@ export function useTransactions(query: TxQuery = {}) {
     more: () => load(page.current + 1),
     reload: () => load(1),
   };
+}
+
+const NONE: Transaction[] = [];
+
+/** Every entry of the last day in a list that was cut short (`more`); empty until it is known. */
+export function useLastDay(items: Transaction[], more: boolean, query?: TxQuery) {
+  const [found, setFound] = useState({ key: '', all: NONE });
+  const last = items.at(-1);
+  const start = toDate(last?.date ?? 0);
+  start.setHours(0, 0, 0, 0); // midnight here, not in UTC
+  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1);
+  const key = JSON.stringify({
+    ...query,
+    startDate: start.toISOString(),
+    endDate: new Date(+end - 1).toISOString(),
+  } satisfies TxQuery);
+  // `items` is a dependency so that a refreshed list refreshes the total too.
+  useEffect(() => {
+    if (!more || !items.length) return;
+    let live = true;
+    api.get('/transactions', { query: { ...(JSON.parse(key) as TxQuery), limit: 100 } }).then(
+      (r) => {
+        const total = (r.meta as PageMeta | undefined)?.totalItems ?? r.data.length;
+        // shortcut: a day with over 100 entries shows no total, until the API returns day totals
+        if (live) setFound({ key, all: total > r.data.length ? NONE : r.data });
+      },
+      () => {}, // the list is still right without this total
+    );
+    return () => {
+      live = false;
+    };
+  }, [items, more, key]);
+  return found.key === key ? found.all : NONE;
 }
 
 /* ---------- The history's category and tag filter (design txFilters) ---------- */

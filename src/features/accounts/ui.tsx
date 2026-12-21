@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { Account } from '@/api';
 import { Icon, type IconName } from '@/components/icon';
-import { AppText, BottomSheet, Button } from '@/components/ui';
+import { AppText, BottomSheet, Button, sink } from '@/components/ui';
 import { type MoneyTab, setMoneyTab } from '@/features/funds/tab';
 import type { Tint } from '@/features/home';
 import { Token } from '@/features/home/ui';
@@ -273,6 +273,7 @@ export function Fab({
         alignItems: 'center',
         justifyContent: 'center',
         elevation: 4,
+        ...sink(pressed, 0.93),
       })}
     >
       <Icon name={icon} color={colors.onGreen} size={26} />
@@ -414,7 +415,7 @@ export function MoneyTabs({ value }: { value: MoneyTab }) {
             style={{
               flex: 1,
               height: 38,
-              borderRadius: 12,
+              borderRadius: 11,
               alignItems: 'center',
               justifyContent: 'center',
               backgroundColor: on ? colors.green : 'transparent',

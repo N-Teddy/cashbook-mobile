@@ -10,6 +10,7 @@ import {
   ListRow,
   Notice,
   PickerSheet,
+  rowTint,
   SelectField,
   TextField,
 } from '@/components/ui';
@@ -125,7 +126,7 @@ export function TemplateRow({
           alignItems: 'center',
           gap: 12,
           paddingVertical: 12,
-          opacity: pressed ? 0.7 : 1,
+          ...rowTint(pressed),
         })}
       >
         <TemplateMark d={kinded(tpl)} size={39} />

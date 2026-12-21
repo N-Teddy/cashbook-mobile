@@ -65,6 +65,7 @@ function PagerTabsNavigator({
             </View>
           ))}
         </View>
+        {/* Over the pages: they show through the dip around the + button. */}
         <TabBar state={state} navigation={navigation} />
       </View>
     </NavigationContent>

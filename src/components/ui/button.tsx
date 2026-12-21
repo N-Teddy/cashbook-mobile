@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, type PressableProps, View } from 'react-native';
 import { radius, useTheme } from '@/theme';
 import { Icon, type IconName } from '../icon';
+import { sink } from './press';
 import { AppText } from './text';
 
 type Kind = 'primary' | 'danger' | 'secondary' | 'outline' | 'link';
@@ -69,6 +70,7 @@ export function Button({
                     : colors.secondaryBorder,
             },
         { opacity: off ? 0.55 : pressed && kind === 'link' ? 0.6 : 1 },
+        kind !== 'link' && sink(pressed),
       ]}
       {...rest}
     >
@@ -108,6 +110,7 @@ export function BackButton({ onPress, label }: { onPress: () => void; label: str
         borderWidth: 1,
         borderColor: pressed ? colors.pressedBorder : colors.line,
         backgroundColor: pressed ? colors.pressedBg : colors.paper,
+        ...sink(pressed, 0.93),
       })}
     >
       <Icon name="back" color={colors.ink} />

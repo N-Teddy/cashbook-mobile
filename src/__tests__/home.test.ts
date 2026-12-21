@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('expo-router', () => ({ router: {} }));
 vi.mock('expo-secure-store', () => ({ getItem: () => null, setItem: () => {} }));
-const { groupByDay, txLook } = await import('@/features/home');
+const { dayTotal, groupByDay, txLook } = await import('@/features/home');
 
 const t = (k: string) => k;
 const tx = (type: string, description: string | null = null) =>
@@ -26,6 +26,17 @@ describe('home', () => {
       'date',
     ]);
     expect(days[0].items).toHaveLength(2);
+  });
+
+  it('totals a day, but not an unknown one or mixed currencies', () => {
+    const entry = (type: string, amount: string, currency = 'XAF') =>
+      ({ type, amount, currency, description: null, category: null }) as never;
+    expect(dayTotal([entry('income', '5000'), entry('expense', '1500')])).toBe(3500);
+    // Lent money is a positive debt (out); a write-off moves nothing.
+    expect(dayTotal([entry('debt', '200'), entry('write_off', '900')])).toBe(-200);
+    expect(dayTotal([entry('income', '5000')])).toBe(5000);
+    expect(dayTotal([])).toBeNull();
+    expect(dayTotal([entry('income', '5'), entry('expense', '5', 'USD')])).toBeNull();
   });
 
   it('signs income and expenses and names the opening balance', () => {

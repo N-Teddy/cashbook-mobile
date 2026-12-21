@@ -2,6 +2,7 @@ import { Image, type ImageStyle, type StyleProp, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { useTheme } from '@/theme';
 import { type AccountArtName, accountXml } from './accounts';
+import { type FaceName, faceXml, totalXml } from './home';
 import { sceneXml } from './scenes';
 import { cornerXml, type SpotName, spotXml, wreathXml } from './spots';
 
@@ -56,6 +57,27 @@ export function CornerArt() {
   return (
     <View pointerEvents="none" style={{ position: 'absolute', top: 0, right: 0 }}>
       <SvgXml xml={cornerXml(stage.sun)} width={200} height={180} />
+    </View>
+  );
+}
+
+/** Profile avatar (design .face): a house for the personal profile, a market stall for the others. */
+export function FaceArt({ name, size }: { name: FaceName; size: number }) {
+  const { stage } = useTheme().colors;
+  return (
+    <SvgXml
+      xml={faceXml(name, name === 'shop' ? stage.sun : stage.mint, stage.ground)}
+      width={size}
+      height={size}
+    />
+  );
+}
+
+/** Coins and a sprig at the right edge of the balance card (design .totalArt). */
+export function TotalArt() {
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', top: 30, right: -4 }}>
+      <SvgXml xml={totalXml} width={72} height={88} />
     </View>
   );
 }

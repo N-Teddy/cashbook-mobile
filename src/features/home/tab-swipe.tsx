@@ -9,7 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useTheme } from '@/theme';
-import { closeMenu, menuProgress, menuWidth, openMenu } from './menu';
+import { dragMenu, dropMenu, menuProgress, menuWidth, setMenuOpen } from './menu';
 
 /**
  * Pager position across the bottom tabs: 1.5 = halfway between the 2nd and 3rd tab. Every tab
@@ -58,9 +58,13 @@ export function TabSwipe({
       if (mode.value === UNDECIDED) {
         if (e.translationX === 0) return;
         mode.value = index === 0 && e.translationX > 0 && from.value < 0.01 ? MENU : PAGES;
+        if (mode.value === MENU) {
+          from.value = menuProgress.value; // caught while it was still closing
+          scheduleOnRN(setMenuOpen, true);
+        }
       }
       if (mode.value === MENU) {
-        menuProgress.value = Math.min(1, Math.max(0, e.translationX / drawer));
+        dragMenu(from.value, e.translationX, drawer);
         return;
       }
       let p = from.value - e.translationX / width;
@@ -71,8 +75,7 @@ export function TabSwipe({
     })
     .onEnd((e) => {
       if (mode.value === MENU) {
-        if (menuProgress.value > 0.35 || e.velocityX > 500) openMenu();
-        else closeMenu();
+        dropMenu(e.velocityX, drawer);
         return;
       }
       const velocity = -e.velocityX / width; // pages per second

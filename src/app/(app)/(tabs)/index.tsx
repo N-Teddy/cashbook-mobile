@@ -1,32 +1,36 @@
 import { router, useFocusEffect, useNavigation } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { api, type Dashboard } from '@/api';
-import { AppText, Button, EmptyState } from '@/components/ui';
+import { api, type Dashboard, type Profile } from '@/api';
+import { Icon } from '@/components/icon';
+import { AppText, Button, EmptyState, sink, Title } from '@/components/ui';
 import { useFocusCollection } from '@/features/collections';
 import { FocusHome } from '@/features/collections/ui';
 import { MODULES, openModule, setHomePrefs, useHomePrefs } from '@/features/home';
-import { openMenu } from '@/features/home/menu';
+import { openMenu, openSwitch } from '@/features/home/menu';
 import {
   AccountCard,
   BalanceCard,
   NewCard,
-  Panel,
   RoundButton,
   SectionLine,
   Shortcut,
   TransactionDays,
 } from '@/features/home/ui';
 import { useActiveProfile } from '@/features/profiles';
+import { Avatar } from '@/features/profiles/ui';
 import { report } from '@/feedback';
 import { useI18n } from '@/i18n';
 import { formatDate } from '@/lib/format';
 import { useTheme } from '@/theme';
 
+/** The dashboard returns at most this many recent transactions. */
+const RECENT = 5;
+
 /** Home (design "daily" / "home"): balance, accounts, quick access, recent transactions. */
 export default function Home() {
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { profile } = useActiveProfile();
@@ -64,37 +68,17 @@ export default function Home() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 13,
+      <ScrollView
+        contentContainerStyle={{
           paddingHorizontal: 20,
           paddingTop: 8,
-          paddingBottom: 12,
+          paddingBottom: insets.bottom + 110,
         }}
-      >
-        <RoundButton icon="menu" label={t('home.openMenu')} onPress={() => openMenu()} />
-        <View style={{ flex: 1 }}>
-          <AppText variant="heading" numberOfLines={1} style={{ fontSize: 21 }}>
-            {profile?.name ?? ' '}
-          </AppText>
-          <AppText variant="small" style={{ marginTop: 2 }}>
-            {formatDate(new Date(), lang, 'full')}
-          </AppText>
-        </View>
-        <RoundButton
-          icon="focus"
-          label={t('collections.focusMode')}
-          onPress={() => router.push('/collections/focus')}
-        />
-      </View>
-      <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 30 }}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.green} />
         }
       >
+        <Greeting profile={profile} focus={focus?.name} />
         {!data && !failed && <ActivityIndicator color={colors.green} style={{ marginTop: 60 }} />}
         {!data && failed && (
           <EmptyState
@@ -136,18 +120,18 @@ export default function Home() {
               <NewCard label={t('home.addAccount')} onPress={() => router.push('/accounts/new')} />
             </ScrollView>
             <SectionLine title={t('home.quickAccess')} />
-            <Panel
+            <View
               style={{
                 flexDirection: 'row',
                 flexWrap: 'wrap',
-                rowGap: 17,
-                paddingVertical: 17,
-                paddingHorizontal: 7,
+                rowGap: 11,
+                paddingTop: 4,
               }}
             >
               {shortcuts.map((id) => (
                 <Shortcut
                   key={id}
+                  size={58}
                   icon={MODULES[id].icon}
                   tint={MODULES[id].tint}
                   label={t(`modules.${id}`)}
@@ -155,12 +139,14 @@ export default function Home() {
                 />
               ))}
               <Shortcut
+                bare
+                size={58}
                 icon="grid"
                 tint="stone"
                 label={t('modules.tools')}
                 onPress={() => openModule('tools')}
               />
-            </Panel>
+            </View>
             <SectionLine
               title={t('home.recent')}
               link={data.recentTransactions.length ? t('home.seeAll') : undefined}
@@ -170,6 +156,7 @@ export default function Home() {
               <TransactionDays
                 items={data.recentTransactions}
                 hidden={hidden}
+                more={data.recentTransactions.length >= RECENT}
                 onPress={(tx) =>
                   router.push({ pathname: '/transactions/[id]', params: { id: tx.id } })
                 }
@@ -184,6 +171,69 @@ export default function Home() {
           </>
         )}
       </ScrollView>
+    </View>
+  );
+}
+
+/** Menu, welcome with the open profile and the date, and Focus Mode (design .greeting). */
+function Greeting({ profile, focus }: { profile?: Profile; focus?: string }) {
+  const { t, lang } = useI18n();
+  const { colors } = useTheme();
+  const { dial } = colors;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 13, marginBottom: 17 }}>
+      <RoundButton icon="menu" label={t('home.openMenu')} onPress={() => openMenu()} />
+      <View style={{ flex: 1, alignItems: 'flex-start' }}>
+        <Title
+          text={t('home.welcome')}
+          style={{ fontSize: 21, lineHeight: 26, letterSpacing: -0.85 }}
+        />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 5 }}>
+          {profile ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('home.switchProfile', { name: profile.name })}
+              hitSlop={12}
+              onPress={openSwitch}
+              style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}
+            >
+              <Avatar profile={profile} size={18} />
+              <AppText
+                variant="small"
+                numberOfLines={1}
+                style={{ flexShrink: 1, fontWeight: '700' }}
+              >
+                {profile.name}
+              </AppText>
+            </Pressable>
+          ) : null}
+          <AppText variant="small">
+            {profile ? '· ' : ''}
+            {formatDate(new Date(), lang, 'day')}
+          </AppText>
+        </View>
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${t('collections.focusMode')}: ${focus ?? t('collections.focusOff')}`}
+        hitSlop={6}
+        onPress={() => router.push('/collections/focus')}
+        style={({ pressed }) => ({
+          width: 43,
+          height: 43,
+          borderRadius: 22,
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderWidth: focus ? 0 : 1.4,
+          borderStyle: 'dashed',
+          borderColor: dial.line,
+          backgroundColor: focus ? dial.on : 'transparent',
+          boxShadow: focus ? '0 0 0 4px #ffca6240, 0 3px 0 #c37227' : undefined,
+          ...sink(pressed, 0.93),
+        })}
+      >
+        <Icon name="focus" color={focus ? dial.onFg : dial.fg} size={21} />
+      </Pressable>
     </View>
   );
 }

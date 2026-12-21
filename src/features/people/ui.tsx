@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { Image, Pressable, TextInput, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 import type { Person, Transaction } from '@/api';
 import { Icon, type IconName } from '@/components/icon';
-import { AppText, BottomSheet, Button } from '@/components/ui';
+import { AppText, BottomSheet, Button, Input, rowTint } from '@/components/ui';
 import { MoneyCard } from '@/features/accounts/ui';
 import type { Tint } from '@/features/home';
 import { Panel, Token } from '@/features/home/ui';
@@ -117,7 +117,7 @@ export function PersonRow({
         paddingVertical: 10,
         borderTopWidth: first ? 0 : 1,
         borderColor: colors.line,
-        opacity: pressed ? 0.7 : 1,
+        ...rowTint(pressed),
       })}
     >
       <Identity person={person} />
@@ -182,7 +182,7 @@ export function PersonOption({
         paddingVertical: 11,
         borderTopWidth: first ? 0 : 1,
         borderColor: colors.line,
-        backgroundColor: pressed ? colors.pressedBg : 'transparent',
+        ...rowTint(pressed),
       })}
     >
       <Token icon={icon} tint={tint} size={46} iconSize={22} />
@@ -582,7 +582,7 @@ export function AmountCard({
       <AppText variant="small" style={{ fontSize: 13, fontWeight: '600' }}>
         {label}
       </AppText>
-      <TextInput
+      <Input
         accessibilityLabel={label}
         value={shown}
         onChangeText={(v) => onChange(v.replace(/,/g, ''))}

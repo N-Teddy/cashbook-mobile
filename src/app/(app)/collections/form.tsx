@@ -11,6 +11,7 @@ import {
   Calendar,
   ListRow,
   Notice,
+  sink,
   TextField,
   Toggle,
 } from '@/components/ui';
@@ -134,7 +135,7 @@ function Editor({ c }: { c?: Collection }) {
         accessibilityRole="button"
         accessibilityLabel={t('collections.changeCover')}
         onPress={() => setSheet('cover')}
-        style={({ pressed }) => ({ marginTop: 8, opacity: pressed ? 0.85 : 1 })}
+        style={({ pressed }) => ({ marginTop: 8, ...sink(pressed) })}
       >
         <CollectionCover c={{ cover, image: null, photo: shown }} height={138} radius={22} />
         <View

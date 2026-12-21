@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { Image, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import Svg, { Defs, Line, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { AccountType, Profile } from '@/api';
-import { AccountArt } from '@/art';
-import { AppText, Heading, PinDots, PinPad, Screen, Tile, TopBar } from '@/components/ui';
+import { AccountArt, FaceArt } from '@/art';
+import { AppText, Heading, PinDots, PinPad, Screen, TopBar } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { radius, useTheme } from '@/theme';
 import { artFor } from './index';
@@ -72,32 +72,24 @@ export function DashedLine({ color }: { color: string }) {
   );
 }
 
-/** The green account card of setup (design .acctHero): picture, two lines, and what follows them. */
-export function AccountHero({
-  type,
-  title,
-  subtitle,
-  trailing,
+/** Green stitched card on a darker edge (design .acctHero, .toolHome). */
+export function HeroPanel({
+  round = radius.row,
+  stitch,
+  style,
   children,
 }: {
-  type: AccountType;
-  title: string;
-  subtitle: string;
-  trailing?: ReactNode;
-  children?: ReactNode;
+  round?: number;
+  stitch?: string;
+  /** Around the content. */
+  style?: StyleProp<ViewStyle>;
+  children: ReactNode;
 }) {
   const { hero } = useTheme().colors;
   return (
     // The darker strip showing under the card is the design's solid 4px shadow.
-    <View style={{ borderRadius: radius.row, paddingBottom: 4, backgroundColor: hero.edge }}>
-      <View
-        style={{
-          minHeight: 85,
-          borderRadius: radius.row,
-          overflow: 'hidden',
-          justifyContent: 'center',
-        }}
-      >
+    <View style={{ borderRadius: round, paddingBottom: 4, backgroundColor: hero.edge }}>
+      <View style={{ borderRadius: round, overflow: 'hidden' }}>
         {/* No padding on this parent: an absolute child's 100% leaves the padding out. */}
         <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
           <Defs>
@@ -118,37 +110,61 @@ export function AccountHero({
             right: 6,
             borderWidth: 1.4,
             borderStyle: 'dashed',
-            borderColor: hero.stitch,
-            borderRadius: 16,
+            borderColor: stitch ?? hero.stitch,
+            borderRadius: round - 5,
           }}
         />
-        <View style={{ paddingVertical: 12, paddingLeft: 16, paddingRight: 20 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <View style={{ borderRadius: 30, backgroundColor: hero.stage }}>
-              <AccountArt name={artFor(type)} size={60} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <AppText
-                variant="bodyStrong"
-                numberOfLines={1}
-                style={{ color: hero.fg, fontSize: 17 }}
-              >
-                {title}
-              </AppText>
-              <AppText
-                variant="small"
-                numberOfLines={1}
-                style={{ color: hero.sub, fontSize: 14, marginTop: 2 }}
-              >
-                {subtitle}
-              </AppText>
-            </View>
-            {trailing}
-          </View>
-          {children}
-        </View>
+        <View style={style}>{children}</View>
       </View>
     </View>
+  );
+}
+
+/** The green account card of setup (design .acctHero): picture, two lines, and what follows them. */
+export function AccountHero({
+  type,
+  title,
+  subtitle,
+  trailing,
+  children,
+}: {
+  type: AccountType;
+  title: string;
+  subtitle: string;
+  trailing?: ReactNode;
+  children?: ReactNode;
+}) {
+  const { hero } = useTheme().colors;
+  return (
+    <HeroPanel
+      style={{
+        minHeight: 85,
+        justifyContent: 'center',
+        paddingVertical: 12,
+        paddingLeft: 16,
+        paddingRight: 20,
+      }}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <View style={{ borderRadius: 30, backgroundColor: hero.stage }}>
+          <AccountArt name={artFor(type)} size={60} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <AppText variant="bodyStrong" numberOfLines={1} style={{ color: hero.fg, fontSize: 17 }}>
+            {title}
+          </AppText>
+          <AppText
+            variant="small"
+            numberOfLines={1}
+            style={{ color: hero.sub, fontSize: 14, marginTop: 2 }}
+          >
+            {subtitle}
+          </AppText>
+        </View>
+        {trailing}
+      </View>
+      {children}
+    </HeroPanel>
   );
 }
 
@@ -157,7 +173,7 @@ export function Flag({ emoji }: { emoji: string }) {
   return <AppText style={{ fontSize: 27, lineHeight: 33 }}>{emoji}</AppText>;
 }
 
-/** Profile photo, or the design's home tile (a warm bag tile for non-default profiles). */
+/** Profile photo, or the design's face: a house for the default profile, a stall for the others. */
 export function Avatar({ profile, size = 50 }: { profile?: Profile | null; size?: number }) {
   if (profile?.avatarUrl)
     return (
@@ -166,10 +182,7 @@ export function Avatar({ profile, size = 50 }: { profile?: Profile | null; size?
         style={{ width: size, height: size, borderRadius: size / 2 }}
       />
     );
-  const other = !!profile && !profile.isDefault;
-  return (
-    <Tile icon={other ? 'bag' : 'home'} shade={other ? 'tileWarm' : 'tile'} size={size} round />
-  );
+  return <FaceArt name={profile && !profile.isDefault ? 'shop' : 'home'} size={size} />;
 }
 
 /**

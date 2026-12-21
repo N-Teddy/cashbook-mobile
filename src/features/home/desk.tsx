@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppText } from '@/components/ui';
+import { AppText, Title } from '@/components/ui';
 import { useI18n } from '@/i18n';
-import { useTheme } from '@/theme';
+import { radius, useTheme } from '@/theme';
 import { RoundButton } from './ui';
 
 /** Full-screen page over the tabs with a round back button and title (design .desk / .deskTitle). */
@@ -13,16 +13,20 @@ export function Desk({
   right,
   children,
   footer,
+  float,
 }: {
   title: string;
   onBack: () => void;
   right?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
+  /** The footer is one button lying over the page, which scrolls under it (design .desk > .primary). */
+  float?: boolean;
 }) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const bottom = insets.bottom + 18;
   return (
     // Lifts the footer above the keyboard, like Screen (Android is edge-to-edge: no window resize).
     <KeyboardAvoidingView
@@ -31,24 +35,37 @@ export function Desk({
     >
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: float ? bottom + 82 : 24 }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 8 }}>
           <RoundButton icon="back" label={t('common.back')} onPress={onBack} />
-          <AppText
-            variant="title"
-            accessibilityRole="header"
-            style={{ fontSize: 24, flex: 1 }}
-            numberOfLines={1}
-          >
-            {title}
-          </AppText>
+          <View style={{ flex: 1 }}>
+            <Title
+              text={title}
+              numberOfLines={1}
+              style={{ fontSize: 24, lineHeight: 32, letterSpacing: -1 }}
+            />
+          </View>
           {right}
         </View>
         {children}
       </ScrollView>
-      {footer ? (
-        <View style={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 18, paddingTop: 10 }}>
+      {footer && float ? (
+        <View
+          style={{
+            position: 'absolute',
+            left: 20,
+            right: 20,
+            bottom,
+            borderRadius: radius.button,
+            backgroundColor: colors.bg, // a disabled button is see-through
+            boxShadow: '0 8px 18px #0d392e30',
+          }}
+        >
+          {footer}
+        </View>
+      ) : footer ? (
+        <View style={{ paddingHorizontal: 20, paddingBottom: bottom, paddingTop: 10 }}>
           {footer}
         </View>
       ) : null}

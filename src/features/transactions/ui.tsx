@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import type { Transaction } from '@/api';
 import { Icon, type IconName } from '@/components/icon';
-import { AppText } from '@/components/ui';
+import { AppText, rowTint } from '@/components/ui';
 import { type Tint, txLook } from '@/features/home';
 import { Panel, Token } from '@/features/home/ui';
 import { LabelMark, Trail } from '@/features/labels/ui';
@@ -56,7 +56,8 @@ export function EntryRow({
         gap: 12,
         borderTopWidth: first ? 0 : 1,
         borderColor: colors.line,
-        opacity: pressed ? 0.7 : dim ? 0.5 : 1,
+        opacity: dim ? 0.5 : 1,
+        ...rowTint(pressed),
       })}
     >
       {mark ?? <Token icon={icon} tint={tint} size={tokenSize} />}

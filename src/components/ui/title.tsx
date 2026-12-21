@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { type StyleProp, type TextStyle, View } from 'react-native';
+import { type StyleProp, StyleSheet, type TextStyle, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useTheme } from '@/theme';
 import { AppText } from './text';
@@ -12,11 +12,13 @@ export function Title({
   text,
   variant = 'title',
   center,
+  numberOfLines,
   style,
 }: {
   text: string;
   variant?: 'title' | 'display';
   center?: boolean;
+  numberOfLines?: number;
   style?: StyleProp<TextStyle>;
 }) {
   const { colors } = useTheme();
@@ -28,6 +30,8 @@ export function Title({
   // Longer ones (a profile name) may wrap, and only their last line is underlined.
   const em =
     marked.length > 20 ? marked : marked.replaceAll(' ', '\u00a0').replaceAll('-', '-\u2060');
+  // The stroke is drawn for the 32px title; smaller titles get a smaller one.
+  const k = Math.min(1, (StyleSheet.flatten(style)?.fontSize ?? 32) / 32);
   const start = Math.max(lineStart, lineEnd - emWidth);
   return (
     <View>
@@ -35,10 +39,10 @@ export function Title({
         <View
           style={{
             position: 'absolute',
-            left: start - 7,
-            width: lineEnd - start + 14,
-            bottom: -9,
-            height: 16,
+            left: start - 7 * k,
+            width: lineEnd - start + 14 * k,
+            bottom: -9 * k,
+            height: 16 * k,
           }}
         >
           <Svg width="100%" height="100%" viewBox="0 0 100 16" preserveAspectRatio="none">
@@ -49,6 +53,7 @@ export function Title({
       <AppText
         variant={variant}
         center={center}
+        numberOfLines={numberOfLines}
         accessibilityRole="header"
         style={style}
         onTextLayout={(e) => {

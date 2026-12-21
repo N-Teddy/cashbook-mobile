@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import type { Category, Tag } from '@/api';
 import { Icon, type IconName } from '@/components/icon';
-import { AppText } from '@/components/ui';
+import { AppText, sink } from '@/components/ui';
 import { useTheme } from '@/theme';
 import { COLORS, colorOf, iconOf, markColors, mix } from './index';
 
@@ -18,11 +18,13 @@ export function Mark({
   color,
   size = 45,
   iconSize,
+  round,
 }: {
   icon: IconName;
   color: string;
   size?: number;
   iconSize?: number;
+  round?: boolean;
 }) {
   const c = useMarkColors(color);
   return (
@@ -30,7 +32,7 @@ export function Mark({
       style={{
         width: size,
         height: size,
-        borderRadius: Math.round(size * 0.345),
+        borderRadius: round ? size / 2 : Math.round(size * 0.345),
         backgroundColor: c.bg,
         alignItems: 'center',
         justifyContent: 'center',
@@ -48,10 +50,12 @@ export function LabelMark({
   item,
   size,
   iconSize,
+  round,
 }: {
   item: Marked;
   size?: number;
   iconSize?: number;
+  round?: boolean;
 }) {
   return (
     <Mark
@@ -59,6 +63,7 @@ export function LabelMark({
       color={colorOf(item)}
       size={size}
       iconSize={iconSize}
+      round={round}
     />
   );
 }
@@ -126,7 +131,7 @@ export function TagChip({
       accessibilityRole="button"
       accessibilityLabel={name}
       onPress={onPress}
-      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1, maxWidth: '100%' })}
+      style={({ pressed }) => ({ maxWidth: '100%', ...sink(pressed) })}
     >
       {body}
     </Pressable>
@@ -185,7 +190,7 @@ export function Segment<K extends string>({
             style={{
               flex: 1,
               minHeight: 38,
-              borderRadius: 14,
+              borderRadius: 13,
               alignItems: 'center',
               justifyContent: 'center',
               backgroundColor: on ? colors.green : 'transparent',

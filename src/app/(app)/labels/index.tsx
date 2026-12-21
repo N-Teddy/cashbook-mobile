@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import type { Category, Tag } from '@/api';
 import { Icon } from '@/components/icon';
-import { AppText, BottomSheet, Button, EmptyState, SearchField } from '@/components/ui';
+import { AppText, BottomSheet, Button, EmptyState, rowTint, SearchField } from '@/components/ui';
 import { useStepBack } from '@/features/accounts';
 import { Fab } from '@/features/accounts/ui';
 import { Desk } from '@/features/home/desk';
@@ -290,7 +290,7 @@ function CategoryRow({
         paddingVertical: 10,
         borderTopWidth: first ? 0 : 1,
         borderColor: colors.line,
-        opacity: pressed ? 0.7 : 1,
+        ...rowTint(pressed),
       })}
     >
       <LabelMark item={category} size={41} />

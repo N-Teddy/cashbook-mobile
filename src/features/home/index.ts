@@ -22,6 +22,8 @@ export const MODULES = {
   places: { icon: 'place', tint: 'rose' },
 } satisfies Record<string, { icon: IconName; tint: Tint }>;
 export type ModuleId = keyof typeof MODULES;
+/** Spots for tools in Quick access. */
+export const SHORTCUTS = 5;
 export const TOOL_GROUPS: { title: TKey; ids: ModuleId[] }[] = [
   { title: 'tools.money', ids: ['accounts', 'funds', 'shared', 'reports'] },
   {
@@ -122,6 +124,12 @@ export function groupByDay<T extends { date: string }>(items: T[], now = new Dat
   return days;
 }
 
+/** Net of a day's entries; null when there are none or they are in several currencies. */
+export function dayTotal(items: Transaction[]): number | null {
+  if (!items.length || items.some((tx) => tx.currency !== items[0].currency)) return null;
+  return items.reduce((n, tx) => n + Math.abs(Number(tx.amount)) * txLook(tx, (k) => k).sign, 0);
+}
+
 /* ---------- Home prefs (hide balances, shortcuts), shared by Home and the menu ---------- */
 
 let prefs = readPrefs();
@@ -144,7 +152,7 @@ export function useHomePrefs() {
     },
     () => prefs,
   );
-  return { hidden: p.hideBalances, shortcuts: p.shortcuts.filter(isModule).slice(0, 5) };
+  return { hidden: p.hideBalances, shortcuts: p.shortcuts.filter(isModule).slice(0, SHORTCUTS) };
 }
 
 /**

@@ -2,33 +2,34 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { AppText, Button } from '@/components/ui';
-import { MODULES, type ModuleId, setHomePrefs, TOOL_GROUPS, useHomePrefs } from '@/features/home';
-import { Desk, DeskSection } from '@/features/home/desk';
-import { Shortcut } from '@/features/home/ui';
+import { type ModuleId, SHORTCUTS, setHomePrefs, useHomePrefs } from '@/features/home';
+import { Desk } from '@/features/home/desk';
+import { ToolGroups, ToolHome } from '@/features/home/tools';
 import { showToast } from '@/feedback';
 import { useI18n } from '@/i18n';
+import { useTheme } from '@/theme';
 
-const COUNT = 5;
-
-/** Edit shortcuts (design "customize"): pick exactly five tools for Home. */
+/** Edit shortcuts (design "customize"): pick exactly five tools for Home, in order. */
 export default function Customize() {
   const { t } = useI18n();
+  const { hero } = useTheme().colors;
   const { shortcuts } = useHomePrefs();
   const [picked, setPicked] = useState<ModuleId[]>(shortcuts);
 
   const toggle = (id: ModuleId) =>
     setPicked((p) =>
-      p.includes(id) ? p.filter((x) => x !== id) : p.length < COUNT ? [...p, id] : p,
+      p.includes(id) ? p.filter((x) => x !== id) : p.length < SHORTCUTS ? [...p, id] : p,
     );
 
   return (
     <Desk
       title={t('tools.editTitle')}
       onBack={() => router.back()}
+      float
       footer={
         <Button
-          label={t('tools.save', { n: picked.length })}
-          disabled={picked.length !== COUNT}
+          label={t('tools.save')}
+          disabled={picked.length !== SHORTCUTS}
           onPress={() => {
             setHomePrefs({ shortcuts: picked });
             showToast(t('tools.saved'));
@@ -37,25 +38,17 @@ export default function Customize() {
         />
       }
     >
-      <AppText style={{ marginTop: 6 }}>{t('tools.editLead')}</AppText>
-      {TOOL_GROUPS.map((g) => (
-        <View key={g.title}>
-          <DeskSection title={t(g.title)} />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 24 }}>
-            {g.ids.map((id) => (
-              <Shortcut
-                key={id}
-                icon={MODULES[id].icon}
-                tint={MODULES[id].tint}
-                size={50}
-                label={t(`modules.${id}`)}
-                selected={picked.includes(id)}
-                onPress={() => toggle(id)}
-              />
-            ))}
-          </View>
-        </View>
-      ))}
+      <View style={{ height: 14 }} />
+      <ToolHome
+        title={t('tools.pick')}
+        chosen={picked}
+        right={
+          <AppText variant="label" style={{ color: hero.amount, fontSize: 13 }}>
+            {t('tools.chosen', { n: picked.length })}
+          </AppText>
+        }
+      />
+      <ToolGroups editing chosen={picked} onPress={toggle} />
     </Desk>
   );
 }
