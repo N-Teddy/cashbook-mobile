@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
-import { AppText } from '@/components/ui';
+import { AppText, sink } from '@/components/ui';
 import { useCategories } from '@/features/labels';
 import { useI18n } from '@/i18n';
-import { useTheme } from '@/theme';
+import { CARD_SHADOW, useTheme } from '@/theme';
 import { IDEAS } from './index';
 import { TemplateMark } from './ui';
 
@@ -13,7 +13,7 @@ export function Ideas({ count = 6 }: { count?: number }) {
   const { colors } = useTheme();
   const categories = useCategories();
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 11 }}>
       {IDEAS.slice(0, count).map((idea) => {
         const category = categories.items?.find((c) => c.slug === idea.category) ?? null;
         return (
@@ -22,18 +22,19 @@ export function Ideas({ count = 6 }: { count?: number }) {
             accessibilityRole="button"
             onPress={() => router.push({ pathname: '/templates/form', params: { idea: idea.key } })}
             style={({ pressed }) => ({
-              width: '31%',
+              flexBasis: '29%',
+              flexGrow: 1,
               alignItems: 'center',
-              gap: 8,
-              paddingVertical: 14,
+              gap: 9,
+              paddingVertical: 15,
               borderRadius: 18,
-              borderWidth: 1,
-              borderColor: pressed ? colors.pressedBorder : colors.line,
               backgroundColor: pressed ? colors.pressedBg : colors.paper,
+              boxShadow: CARD_SHADOW,
+              ...sink(pressed),
             })}
           >
-            <TemplateMark d={{ kind: idea.kind, received: false, category }} size={38} />
-            <AppText variant="bodyStrong" style={{ fontSize: 13 }}>
+            <TemplateMark d={{ kind: idea.kind, received: false, category }} size={45} />
+            <AppText variant="bodyStrong" numberOfLines={1} style={{ fontSize: 13 }}>
               {t(`templates.ideas.${idea.key}`)}
             </AppText>
           </Pressable>

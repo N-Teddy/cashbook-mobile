@@ -11,7 +11,7 @@
 | 5 | Shared funds | done, new design tested on the phone 21 Dec |
 | 6 | Places | done, new design tested on the phone 21 Dec |
 | 7 | Collections | done, new design tested on the phone 21 Dec |
-| 8 | Templates | todo |
+| 8 | Templates | done, new design tested on the phone 21 Dec |
 | 9 | Reports and review | todo |
 | 10 | Design review pass | todo |
 | 11 | Refactor and structure | todo |
@@ -330,9 +330,13 @@ usage history, duplicate, archive → archived list → restore, a transfer temp
 amount each time" (entry step → review with both balances after → recorded), the add sheet's
 Templates tab and "Frequently used", "Save as template" from an entry's details.
 
+New design, 21 Dec: list with favorites and tickets, menu, quick confirm sheet, record → done, edit
+details, transfer with a missing amount, type step, ideas, form, details, history, filter sheet,
+search, archive → archived list → restore, and the add sheet.
+
 Not tried: gift templates (person picker, given/received), the "fix" step for archived details,
-the low-balance step, "Update saved template too", the filter sheet and search screen, the
-specific-collection policy, edit, French text on the phone.
+the low-balance step, "Update saved template too", the specific-collection policy, saving a new or
+edited template in the new form, dark mode, French text on the phone.
 
 Choices to confirm:
 

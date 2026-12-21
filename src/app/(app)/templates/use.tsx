@@ -1,133 +1,112 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { api, type Template, type Transaction } from '@/api';
-import { SpotArt } from '@/art';
-import { Icon } from '@/components/icon';
-import {
-  AppText,
-  Button,
-  ListRow,
-  PickerSheet,
-  Screen,
-  SelectField,
-  Toggle,
-} from '@/components/ui';
-import { recentDays, useAccounts, useStepBack } from '@/features/accounts';
-import { isOpen, useFocusCollection } from '@/features/collections';
-import { useFunds } from '@/features/funds';
+import { api, type Template } from '@/api';
+import { StageArt } from '@/art';
+import { AppText, Button, PickRow, Screen, ToggleRow } from '@/components/ui';
+import { useStepBack } from '@/features/accounts';
+import type { CollectionRef } from '@/features/collections';
 import { Desk } from '@/features/home/desk';
 import { Panel, SectionLine, Token } from '@/features/home/ui';
 import { useCategories, useTags } from '@/features/labels';
-import { usePeople } from '@/features/people';
-import { Line, PersonConfirm } from '@/features/people/ui';
+import { Line, PersonOption } from '@/features/people/ui';
 import {
   amountOf,
   type Draft,
-  draftOf,
-  executeBody,
+  heldFor,
   isIncoming,
   problems,
   ready,
-  remember,
-  repeated,
+  type Shares,
   short,
-  templateBody,
   without,
 } from '@/features/templates';
+import { AfterLines, type Step, useRecord, useStart } from '@/features/templates/run';
 import {
   DraftLines,
+  type Pick,
   TemplateFields,
+  TemplateHero,
   TemplateMark,
   TemplateTitle,
   useKindLabel,
 } from '@/features/templates/ui';
-import { Receipt } from '@/features/transactions/ui';
-import { report, useSubmit } from '@/feedback';
+import { Receipt, SavedNote } from '@/features/transactions/ui';
+import { report } from '@/feedback';
 import { useI18n } from '@/i18n';
-import { formatDate, formatMoney } from '@/lib/format';
+import { formatDate, formatMoney, toIsoDate } from '@/lib/format';
 import { useTheme } from '@/theme';
 
-type Step = 'fix' | 'entry' | 'low' | 'review' | 'done';
-
 /**
- * One use of a template (design tpQuick / tpVariable / tpMissing / tpBoth / tpOnce / tpKeep /
- * tpReview / tpDone / tpFix / tpLow / tpFundLow / tpDuplicate / tpFocused). Opens on the review
- * when nothing is missing, on the form otherwise. ?from=quick comes from the + sheet.
+ * One use of a template (design tpVariable / tpMissing / tpBoth / tpOnce / tpKeep / tpReview /
+ * tpDone / tpFix / tpLow / tpFundLow / tpDuplicate / tpFocused). Opens where something is missing;
+ * ?edit=1 comes from the confirm sheet's "Edit details", ?done= once that sheet recorded it, and
+ * ?from=quick from the + sheet.
  */
 export default function UseTemplate() {
-  const { id, from } = useLocalSearchParams<{ id: string; from?: string }>();
+  const p = useLocalSearchParams<{ id: string; from?: string; edit?: string; done?: string }>();
   const { t } = useI18n();
-  const { accounts } = useAccounts(true);
-  const { people } = usePeople(true);
-  const { funds } = useFunds(true);
-  const tags = useTags();
-  const categories = useCategories();
-  const { focus } = useFocusCollection();
   const [tpl, setTpl] = useState<Template>();
-  const [start, setStart] = useState<{ d: Draft; step: Step }>();
-  const started = useRef(false);
+  const { start, shares, focus } = useStart(tpl);
 
   useEffect(() => {
-    api.get('/templates/{id}', { params: { id } }).then((r) => setTpl(r.data), report);
-  }, [id]);
+    api.get('/templates/{id}', { params: { id: p.id } }).then((r) => setTpl(r.data), report);
+  }, [p.id]);
 
-  // Resolve the draft once everything it reads is in (design resolve / use).
-  useEffect(() => {
-    if (started.current || !tpl || !accounts || !people || !funds || !tags.items) return;
-    if (!categories.items || focus === undefined) return;
-    started.current = true;
-    const d = draftOf(tpl, { accounts, people, funds, tags: tags.items });
-    if (tpl.collectionPolicy === 'focus' && focus && isOpen(focus))
-      d.labels = { ...d.labels, collection: focus };
-    const open = accounts.filter((a) => !a.archivedAt);
-    if (!d.account && open.length === 1) d.account = open[0];
-    const step: Step = problems(d, categories.items, tags.items).length
-      ? 'fix'
-      : !ready(d)
-        ? 'entry'
-        : short(d)
-          ? 'low'
-          : 'review';
-    setStart({ d, step });
-  }, [tpl, accounts, people, funds, tags.items, categories.items, focus]);
-
-  if (!tpl || !start)
-    return (
+  if (!start)
+    return p.done ? (
+      <Screen>{null}</Screen>
+    ) : (
       <Desk title={t('templates.use')} onBack={() => router.back()}>
         {null}
       </Desk>
     );
-  return <Flow tpl={tpl} initial={start.d} first={start.step} quick={from === 'quick'} />;
+  return (
+    <Flow
+      tpl={start.tpl}
+      initial={start.d}
+      first={p.done ? 'done' : p.edit ? 'entry' : start.step}
+      recorded={p.done}
+      quick={p.from === 'quick'}
+      shares={shares}
+      focus={focus}
+    />
+  );
 }
 
 function Flow({
   tpl,
   initial,
   first,
+  recorded,
   quick,
+  shares,
+  focus,
 }: {
   tpl: Template;
   initial: Draft;
   first: Step;
+  recorded?: string;
   quick: boolean;
+  shares?: Shares;
+  focus?: CollectionRef | null;
 }) {
   const { t, lang } = useI18n();
   const { colors } = useTheme();
   const tags = useTags();
   const categories = useCategories();
-  const { focus } = useFocusCollection();
-  const { submit, busy } = useSubmit();
   const kind = useKindLabel();
   const [d, setD] = useState(initial);
   const [step, setStep] = useState<Step>(first);
   const [update, setUpdate] = useState(false);
   const [error, setError] = useState<string>();
-  const [pickDay, setPickDay] = useState(false);
-  const [again, setAgain] = useState<string>();
-  const [saved, setSaved] = useState<Transaction>();
-  const days = useMemo(() => recentDays(), []);
-  const [day, setDay] = useState(days[0]);
+  const [saved, setSaved] = useState(recorded);
+  const [day, setDay] = useState(toIsoDate(new Date()));
+  const [picking, setPicking] = useState<Pick>(null);
+  const { record, busy, question } = useRecord((tx) => {
+    setSaved(tx.id);
+    setStep('done');
+  });
   const toEntry = useCallback(() => setStep('entry'), []);
   useStepBack(step === 'review' || step === 'low' || step === 'fix', toEntry);
 
@@ -136,24 +115,23 @@ function Flow({
   const money = (v: number) => formatMoney(v, currency, lang);
   const value = amountOf(d);
   const incoming = isIncoming(d);
-  const dayLabel = (x: string) =>
-    x === days[0]
-      ? t('accounts.today')
-      : x === days[1]
-        ? t('accounts.yesterday')
-        : formatDate(x, lang, 'full');
   const leave = () => (quick ? router.dismissTo('/') : router.back());
   const sub = kind(d);
+  const line = [sub, d.account?.name].filter(Boolean).join(' · ');
   const look = { ...d, category: d.labels.category };
-  const title = <TemplateTitle d={look} name={tpl.name} sub={sub} />;
-  const updateRow = (
-    <ListRow
+  const updateRow = (card?: boolean) => (
+    <ToggleRow
+      card={card}
       title={t('templates.updateToo')}
-      subtitle={t('templates.updateTooHint')}
-      trailing={<Toggle label={t('templates.updateToo')} value={update} onChange={setUpdate} />}
-      onPress={() => setUpdate(!update)}
+      text={card ? t('templates.updateTooHint') : undefined}
+      value={update}
+      onChange={setUpdate}
     />
   );
+  const openPick = (which: Pick) => {
+    setStep('entry');
+    setPicking(which);
+  };
 
   const validate = () => {
     if (issues.length) return setStep('fix');
@@ -170,164 +148,92 @@ function Flow({
         ),
       );
     setError(undefined);
-    setStep(short(d) ? 'low' : 'review');
+    setStep(short(d, shares) ? 'low' : 'review');
   };
-
-  const record = async (confirmed = false) => {
-    const previous = repeated(tpl.id, d, day);
-    if (!confirmed && previous) return setAgain(previous);
-    setAgain(undefined);
-    // Today keeps the time of day so entries stay in the order they were made.
-    const date = day === days[0] ? new Date().toISOString() : day;
-    const r = await submit(
-      () =>
-        api.post('/templates/{id}/execute', {
-          params: { id: tpl.id },
-          body: executeBody(d, date) as never,
-        }),
-      { quiet: true },
-    );
-    if (!r.ok) return;
-    remember(tpl.id, d, day, r.data.id);
-    if (update) {
-      // A collection changed by hand stops following Focus Mode (design record s.update).
-      const auto = tpl.collectionPolicy === 'focus' ? (focus?.id ?? null) : tpl.collectionId;
-      const changed = (d.labels.collection?.id ?? null) !== auto;
-      const body = templateBody({
-        ...d,
-        name: tpl.name,
-        favorite: tpl.favorite,
-        policy: changed ? (d.labels.collection ? 'specific' : 'none') : tpl.collectionPolicy,
-        labels:
-          !changed && tpl.collectionPolicy !== 'specific'
-            ? { ...d.labels, collection: null }
-            : d.labels,
-      });
-      await api
-        .patch('/templates/{id}', { params: { id: tpl.id }, body: body as never })
-        .catch(report);
-    }
-    setSaved(r.data);
-    setStep('done');
-  };
-
-  const after = d.account ? (
-    <>
-      <Line
-        label={t('templates.balanceAfter')}
-        value={money(Number(d.account.currentBalance ?? 0) + (incoming ? value : -value))}
-      />
-      {d.to ? (
-        <Line
-          label={t('templates.destinationAfter')}
-          value={money(Number(d.to.currentBalance ?? 0) + value)}
-        />
-      ) : null}
-    </>
-  ) : null;
 
   if (step === 'done' || step === 'review') {
     const done = step === 'done';
-    const Frame = done ? Screen : Desk;
-    return (
-      <Frame
-        title={t('templates.reviewTitle')}
-        onBack={first === 'review' ? leave : toEntry}
-        footer={
-          done ? (
-            <View style={{ gap: 6 }}>
-              <Button
-                label={t('tx.viewDetails')}
-                onPress={() =>
-                  saved &&
-                  router.replace({ pathname: '/transactions/[id]', params: { id: saved.id } })
-                }
-              />
-              <Button
-                kind="link"
-                label={t(quick ? 'nav.home' : 'templates.backToList')}
-                onPress={() => (quick ? router.dismissTo('/') : router.dismissTo('/templates'))}
-              />
-            </View>
-          ) : (
-            <View style={{ gap: 6 }}>
-              <Button
-                label={t(`templates.record.${d.kind}`)}
-                loading={busy}
-                onPress={() => record()}
-              />
-              <Button kind="link" label={t('templates.editDetails')} onPress={toEntry} />
-            </View>
-          )
-        }
-      >
+    const body = (
+      <>
         <Receipt
-          art={done ? <SpotArt name="check" size="done" /> : undefined}
-          icon="list"
-          tint="mint"
-          mark={done ? undefined : <TemplateMark d={look} size={60} />}
+          art={
+            done ? (
+              <StageArt size={80} glyph={d.kind === 'transfer' ? 'swap' : incoming ? 'in' : 'out'}>
+                <TemplateMark d={look} size={80} />
+              </StageArt>
+            ) : undefined
+          }
+          mark={done ? undefined : <TemplateMark d={look} size={68} />}
           title={done ? t(`templates.recorded.${d.kind}`) : tpl.name}
           amount={money(value)}
           positive={incoming}
           sub={done ? tpl.name : sub}
         />
         <Panel style={{ paddingHorizontal: 15, borderRadius: 22 }}>
-          <DraftLines d={d} date={dayLabel(day)} extra={done ? null : after} />
+          <DraftLines
+            d={d}
+            date={
+              day === toIsoDate(new Date()) ? t('accounts.today') : formatDate(day, lang, 'medium')
+            }
+            extra={done ? null : <AfterLines d={d} shares={shares} />}
+          />
         </Panel>
         {update ? (
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 8,
-              marginTop: 12,
-              padding: 12,
-              borderRadius: 16,
-              backgroundColor: colors.tints.mint.bg,
-            }}
-          >
-            <Icon name="check" color={colors.tints.mint.fg} size={17} />
-            <AppText style={{ fontWeight: '700', color: colors.tints.mint.fg }}>
-              {t(done ? 'templates.updated' : 'templates.willUpdate')}
-            </AppText>
+          <SavedNote text={t(done ? 'templates.updated' : 'templates.willUpdate')} />
+        ) : null}
+        {question}
+      </>
+    );
+    return done ? (
+      <Screen
+        footer={
+          <View style={{ gap: 6 }}>
+            <Button
+              label={t('tx.viewDetails')}
+              onPress={() =>
+                saved && router.replace({ pathname: '/transactions/[id]', params: { id: saved } })
+              }
+            />
+            <Button
+              kind="link"
+              label={t(quick ? 'nav.home' : 'templates.backToList')}
+              onPress={() => (quick ? router.dismissTo('/') : router.dismissTo('/templates'))}
+            />
           </View>
-        ) : null}
-        {again ? (
-          <PersonConfirm
-            visible
-            onClose={() => setAgain(undefined)}
-            busy={busy}
-            icon="warn"
-            tint="gold"
-            title={t('templates.alreadyTitle')}
-            text={t('templates.duplicateText', {
-              name: tpl.name,
-              amount: money(value),
-              account: d.account?.name ?? '',
-            })}
-            action={t('templates.recordAgain')}
-            onConfirm={() => record(true)}
-            other={{
-              label: t('templates.viewPrevious'),
-              onPress: () => router.push({ pathname: '/transactions/[id]', params: { id: again } }),
-            }}
+        }
+      >
+        {body}
+      </Screen>
+    ) : (
+      <Desk
+        title={t('templates.reviewTitle')}
+        onBack={first === 'review' ? leave : toEntry}
+        float
+        footer={
+          <Button
+            label={t(`templates.record.${d.kind}`)}
+            loading={busy}
+            onPress={() => record(tpl, d, { day, update })}
           />
-        ) : null}
-      </Frame>
+        }
+        link={{ label: t('templates.editDetails'), onPress: toEntry }}
+      >
+        {body}
+      </Desk>
     );
   }
 
   if (step === 'fix' || step === 'low') {
     const fix = step === 'fix';
-    const held = Number(d.account?.currentBalance ?? 0);
     return (
       <Desk
         title={t(fix ? 'templates.fixTitle' : 'templates.lowTitle')}
         onBack={fix ? leave : toEntry}
+        float
         footer={<Button label={t('templates.editTransaction')} onPress={toEntry} />}
       >
-        {title}
-        <AppText tone="muted" style={{ marginTop: 8, marginBottom: 4 }}>
+        <TemplateTitle d={look} name={tpl.name} sub={line} />
+        <AppText style={{ marginBottom: 16 }}>
           {fix
             ? t('templates.fixLead')
             : d.fund
@@ -335,15 +241,17 @@ function Flow({
               : t('templates.lowLead', { account: d.account?.name ?? '' })}
         </AppText>
         {fix ? (
-          <View>
-            {issues.map((p) => (
-              <ListRow
+          <Panel style={{ paddingHorizontal: 15, borderRadius: 22 }}>
+            {issues.map((p, i) => (
+              <PickRow
                 key={`${p.key}-${p.name}`}
-                leading={<Token icon="warn" tint="gold" size={36} iconSize={19} />}
+                first={!i}
+                stays
+                leading={<Token icon="warn" tint="gold" size={46} iconSize={22} round />}
                 title={p.name}
-                subtitle={t(`templates.problems.${p.key}`)}
-                trailing={
-                  <AppText style={{ color: colors.link, fontWeight: '700' }}>
+                sub={t(`templates.problems.${p.key}`)}
+                action={
+                  <AppText variant="label" style={{ fontSize: 13, color: colors.debit }}>
                     {t('templates.remove')}
                   </AppText>
                 }
@@ -354,24 +262,35 @@ function Flow({
                 }}
               />
             ))}
-          </View>
+          </Panel>
         ) : (
           <>
             <Panel style={{ paddingHorizontal: 15, borderRadius: 22 }}>
               <Line first label={t('templates.amount')} value={money(value)} />
-              <Line label={t('templates.available')} value={money(held)} />
-              <Line label={t('templates.shortBy')} value={money(short(d))} />
+              <Line label={t('templates.available')} value={money(heldFor(d, shares))} />
+              <Line label={t('templates.shortBy')} value={money(short(d, shares))} />
             </Panel>
             <SectionLine title={t('templates.otherSource')} />
-            <Button
-              kind="secondary"
-              icon="wallet"
-              label={t('templates.changeAccount')}
-              onPress={toEntry}
-            />
+            <Panel style={{ paddingHorizontal: 15, borderRadius: 22 }}>
+              <PersonOption
+                first
+                icon="wallet"
+                tint="mint"
+                label={t('templates.changeAccount')}
+                onPress={() => openPick('account')}
+              />
+              {d.fund ? (
+                <PersonOption
+                  icon="coin"
+                  tint="gold"
+                  label={t('templates.changeFund')}
+                  onPress={() => openPick('fund')}
+                />
+              ) : null}
+            </Panel>
           </>
         )}
-        <View style={{ marginTop: 8 }}>{updateRow}</View>
+        {updateRow(true)}
       </Desk>
     );
   }
@@ -380,9 +299,14 @@ function Flow({
     <Desk
       title={t(value && d.account ? 'templates.editEntry' : 'templates.completeEntry')}
       onBack={leave}
-      footer={<Button label={t('templates.reviewTitle')} onPress={validate} />}
+      footer={
+        <View style={{ gap: 14 }}>
+          <View style={{ paddingHorizontal: 5 }}>{updateRow()}</View>
+          <Button label={t('templates.reviewTitle')} onPress={validate} />
+        </View>
+      }
     >
-      {title}
+      <TemplateHero d={d} name={tpl.name} sub={line} />
       <TemplateFields
         d={d}
         set={(next) => {
@@ -390,23 +314,11 @@ function Flow({
           setError(undefined);
         }}
         focus={focus}
+        shares={shares}
+        day={day}
+        onDay={setDay}
+        open={picking}
         error={error}
-      />
-      <SelectField
-        label={t('accounts.date')}
-        value={dayLabel(day)}
-        onPress={() => setPickDay(true)}
-      />
-      <View style={{ marginTop: 8 }}>{updateRow}</View>
-      <PickerSheet<string>
-        visible={pickDay}
-        onClose={() => setPickDay(false)}
-        title={t('accounts.date')}
-        items={days}
-        keyOf={(x) => x}
-        labelOf={dayLabel}
-        selected={day}
-        onPick={setDay}
       />
     </Desk>
   );

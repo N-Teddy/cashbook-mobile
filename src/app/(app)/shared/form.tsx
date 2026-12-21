@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { type ComponentProps, useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { api } from '@/api';
 import { Icon } from '@/components/icon';
@@ -13,7 +13,7 @@ import {
   sink,
   TextField,
   Title,
-  Toggle,
+  ToggleRow,
 } from '@/components/ui';
 import { useAccounts, useStepBack } from '@/features/accounts';
 import { AccountPicker, AccountStamp } from '@/features/accounts/ui';
@@ -291,32 +291,10 @@ export default function SharedFundForm() {
 }
 
 /** One rule with its switch (design .switchRow). */
-function Rule({
-  title,
-  text,
-  value,
-  onChange,
-}: {
-  title: string;
-  text: string;
-  value: boolean;
-  onChange: (v: boolean) => void;
-}) {
+function Rule(rule: ComponentProps<typeof ToggleRow>) {
   return (
-    <Pressable
-      accessible={false}
-      onPress={() => onChange(!value)}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 22 }}
-    >
-      <View style={{ flex: 1 }}>
-        <AppText variant="bodyStrong" style={{ fontSize: 14 }}>
-          {title}
-        </AppText>
-        <AppText variant="small" style={{ marginTop: 3 }}>
-          {text}
-        </AppText>
-      </View>
-      <Toggle label={title} value={value} onChange={onChange} />
-    </Pressable>
+    <View style={{ marginTop: 22 }}>
+      <ToggleRow {...rule} />
+    </View>
   );
 }

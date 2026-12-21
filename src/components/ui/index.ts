@@ -15,4 +15,4 @@ export { BottomSheet, PickerSheet, PickRow, SheetScroll } from './sheet';
 export { SheetStage } from './sheet-motion';
 export { AppText } from './text';
 export { Title } from './title';
-export { Toggle } from './toggle';
+export { Toggle, ToggleRow } from './toggle';

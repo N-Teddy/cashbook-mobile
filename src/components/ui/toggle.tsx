@@ -1,5 +1,7 @@
 import { Pressable, View } from 'react-native';
+import { Icon, type IconName } from '@/components/icon';
 import { useTheme } from '@/theme';
+import { AppText } from './text';
 
 /** The design's 41x24 switch: grey off, brand green on, white 18px knob. */
 export function Toggle({
@@ -39,6 +41,53 @@ export function Toggle({
           alignSelf: value ? 'flex-end' : 'flex-start',
         }}
       />
+    </Pressable>
+  );
+}
+
+/** A setting with its switch on the right, the whole row a target (design .switchRow, .tpToggle). */
+export function ToggleRow({
+  title,
+  text,
+  icon,
+  card,
+  value,
+  onChange,
+}: {
+  title: string;
+  text?: string;
+  icon?: IconName;
+  /** On a white card. */
+  card?: boolean;
+  value: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessible={false}
+      onPress={() => onChange(!value)}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        ...(card
+          ? { marginTop: 18, padding: 14, borderRadius: 18, backgroundColor: colors.paper }
+          : null),
+      }}
+    >
+      {icon ? <Icon name={icon} color={colors.ink} size={22} /> : null}
+      <View style={{ flex: 1 }}>
+        <AppText variant="bodyStrong" style={{ fontSize: 14 }}>
+          {title}
+        </AppText>
+        {text ? (
+          <AppText variant="small" style={{ fontSize: 12.5, marginTop: 2 }}>
+            {text}
+          </AppText>
+        ) : null}
+      </View>
+      <Toggle label={title} value={value} onChange={onChange} />
     </Pressable>
   );
 }

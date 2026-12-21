@@ -204,7 +204,16 @@ export function AccountHero({
 }
 
 /** One figure at the foot of an AccountHero, under a stitched line (design .acctHero.ready > div). */
-export function HeroFigure({ label, value }: { label: string; value: string }) {
+export function HeroFigure({
+  label,
+  value,
+  chip,
+}: {
+  label: string;
+  value: string;
+  /** Words in place of an amount, in a stitched pill (design .tpAsk). */
+  chip?: boolean;
+}) {
   const { hero } = useTheme().colors;
   return (
     <View
@@ -222,12 +231,30 @@ export function HeroFigure({ label, value }: { label: string; value: string }) {
       <AppText variant="small" style={{ color: hero.sub, fontSize: 13 }}>
         {label}
       </AppText>
-      <AppText
-        variant="bodyStrong"
-        style={{ color: '#ffd98a', fontSize: 20, fontVariant: ['tabular-nums'] }}
-      >
-        {value}
-      </AppText>
+      {chip ? (
+        <View
+          style={{
+            marginVertical: -1,
+            paddingVertical: 3,
+            paddingHorizontal: 10,
+            borderRadius: 12,
+            borderWidth: 1.4,
+            borderStyle: 'dashed',
+            borderColor: '#ffdf8699',
+          }}
+        >
+          <AppText variant="label" style={{ color: '#ffdf86', fontSize: 13 }}>
+            {value}
+          </AppText>
+        </View>
+      ) : (
+        <AppText
+          variant="bodyStrong"
+          style={{ color: '#ffd98a', fontSize: 20, fontVariant: ['tabular-nums'] }}
+        >
+          {value}
+        </AppText>
+      )}
     </View>
   );
 }

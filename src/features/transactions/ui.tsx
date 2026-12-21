@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import type { Transaction } from '@/api';
 import { Icon, type IconName } from '@/components/icon';
-import { AppText, Button, DashedLine, rowTint } from '@/components/ui';
+import { AppText, Button, DashedLine, rowTint, Title } from '@/components/ui';
 import { type Tint, txLook } from '@/features/home';
 import { Amount, Panel, STITCH, Token } from '@/features/home/ui';
 import { mix } from '@/features/labels';
@@ -209,9 +209,13 @@ export function Receipt({
           </Ring>
         </View>
       )}
-      <AppText variant="heading" center style={{ fontSize: 22 }}>
-        {title}
-      </AppText>
+      {title.endsWith('*') ? (
+        <Title text={title} center style={{ fontSize: 23, lineHeight: 30, letterSpacing: -0.8 }} />
+      ) : (
+        <AppText variant="heading" center style={{ fontSize: 22 }}>
+          {title}
+        </AppText>
+      )}
       <Amount
         text={amount}
         currency={amount.slice(amount.lastIndexOf(' ') + 1)}

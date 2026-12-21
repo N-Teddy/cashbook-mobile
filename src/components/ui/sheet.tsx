@@ -156,6 +156,7 @@ export function PickRow({
   locked,
   first,
   stays,
+  action,
   onPress,
 }: {
   title: string;
@@ -167,6 +168,8 @@ export function PickRow({
   first?: boolean;
   /** Choosing leaves the list open: only the chosen row has an icon. */
   stays?: boolean;
+  /** Words on the right saying what a tap does (Remove). */
+  action?: ReactNode;
   onPress: () => void;
 }) {
   const { colors } = useTheme();
@@ -211,6 +214,7 @@ export function PickRow({
           {value}
         </AppText>
       ) : null}
+      {action}
       {locked || on || (leading && !stays) ? (
         <Icon
           name={locked ? 'lock' : on ? 'check' : 'next'}

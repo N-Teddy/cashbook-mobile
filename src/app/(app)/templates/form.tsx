@@ -1,15 +1,22 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
 import { api, type Template, type TemplateKind, type Transaction } from '@/api';
-import { AppText, Button, ListRow, TextField, Toggle } from '@/components/ui';
+import { AppText, Button, TextField, ToggleRow } from '@/components/ui';
 import { useAccounts } from '@/features/accounts';
 import { useFunds } from '@/features/funds';
-import { Desk } from '@/features/home/desk';
+import { Desk, FlowHead } from '@/features/home/desk';
 import { useCategories, useTags } from '@/features/labels';
 import { usePeople } from '@/features/people';
-import { type Draft, draftOf, freshDraft, IDEAS, KINDS, templateBody } from '@/features/templates';
-import { TemplateFields } from '@/features/templates/ui';
+import {
+  type Draft,
+  draftOf,
+  FORM_STEPS,
+  freshDraft,
+  IDEAS,
+  KINDS,
+  templateBody,
+} from '@/features/templates';
+import { TemplateFields, TemplateHero, useKindLabel } from '@/features/templates/ui';
 import { report, useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
 
@@ -31,6 +38,8 @@ export default function TemplateForm() {
   const { submit, busy } = useSubmit();
   const [d, setD] = useState<Draft>();
   const [error, setError] = useState<string>();
+  const [unnamed, setUnnamed] = useState(false);
+  const kind = useKindLabel();
   const started = useRef(false);
   const source = p.id ?? p.copy;
 
@@ -94,7 +103,7 @@ export default function TemplateForm() {
 
   const editing = !!p.id;
   const save = async () => {
-    if (!d.name.trim()) return setError(t('templates.errors.name'));
+    if (!d.name.trim()) return setUnnamed(true);
     if (d.kind === 'transfer' && d.account && d.to?.id === d.account.id)
       return setError(t('templates.errors.sameAccount'));
     const body = templateBody(d) as never;
@@ -112,18 +121,30 @@ export default function TemplateForm() {
     });
   };
 
+  const fresh = !editing && !p.copy && !p.from;
   return (
     <Desk
-      title={
+      title={t(
         editing
-          ? t('templates.editTitle')
+          ? 'templates.editTitle'
           : p.copy
-            ? t('templates.duplicateTitle')
+            ? 'templates.duplicateTitle'
             : p.from
-              ? t('templates.fromTitle')
-              : t(`templates.formTitles.${d.kind}`)
-      }
+              ? 'templates.fromTitle'
+              : 'templates.new',
+      )}
       onBack={() => router.back()}
+      heading={
+        fresh ? (
+          <FlowHead
+            title={t(`templates.formHeads.${d.kind}`)}
+            steps={FORM_STEPS}
+            n={2}
+            onBack={() => router.back()}
+          />
+        ) : undefined
+      }
+      float
       footer={
         <Button
           label={t(editing ? 'accounts.save' : 'templates.save')}
@@ -132,13 +153,16 @@ export default function TemplateForm() {
         />
       }
     >
+      <TemplateHero d={d} name={d.name} sub={t('templates.kindTemplate', { kind: kind(d) })} />
       <TextField
         label={t('templates.name')}
         value={d.name}
         onChangeText={(name) => {
           setD({ ...d, name });
           setError(undefined);
+          setUnnamed(false);
         }}
+        error={unnamed ? t('templates.errors.name') : undefined}
         placeholder={t('templates.namePlaceholder')}
         maxLength={100}
       />
@@ -156,20 +180,13 @@ export default function TemplateForm() {
         setup
         error={error}
       />
-      <View style={{ marginTop: 6 }}>
-        <ListRow
-          title={t('templates.addFavorite')}
-          subtitle={t('templates.addFavoriteHint')}
-          trailing={
-            <Toggle
-              label={t('templates.addFavorite')}
-              value={d.favorite}
-              onChange={(favorite) => setD({ ...d, favorite })}
-            />
-          }
-          onPress={() => setD({ ...d, favorite: !d.favorite })}
-        />
-      </View>
+      <ToggleRow
+        card
+        title={t('templates.addFavorite')}
+        text={t('templates.addFavoriteHint')}
+        value={d.favorite}
+        onChange={(favorite) => setD({ ...d, favorite })}
+      />
     </Desk>
   );
 }

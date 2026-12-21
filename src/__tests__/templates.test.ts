@@ -8,6 +8,7 @@ vi.mock('@/features/accounts', () => ({ periodRange: () => ({}) }));
 vi.mock('@/features/labels/fields', () => ({
   NO_LABELS: { category: null, tags: [], place: null, collection: null },
 }));
+type Draft = import('@/features/templates').Draft;
 const T = await import('@/features/templates');
 
 const tpl = (patch: Partial<Template>) =>
@@ -40,6 +41,27 @@ describe('templates', () => {
     expect(T.arrange(list, { ...f, sort: 'used' })[0].name).toBe('Bus');
     expect(T.arrange(list, { ...f, favorite: true }).map((t) => t.name)).toEqual(['Bus']);
     expect(T.arrange(list, f, ' pa ').map((t) => t.name)).toEqual(['Pay']);
+  });
+
+  it('finds and filters by tag, and by category name', () => {
+    const list = [
+      tpl({ name: 'Bus', tagSlugs: ['t1'] }),
+      tpl({ name: 'Rent', category: { slug: 'h', name: 'Housing' } as Template['category'] }),
+    ];
+    const tags = [{ slug: 't1', name: 'Business' }];
+    const f = T.NO_FILTERS;
+    expect(T.arrange(list, f, '#busin', tags).map((t) => t.name)).toEqual(['Bus']);
+    expect(T.arrange(list, f, 'housing', tags).map((t) => t.name)).toEqual(['Rent']);
+    expect(T.arrange(list, { ...f, tagSlug: 't1' }, '', tags).map((t) => t.name)).toEqual(['Bus']);
+  });
+
+  it('is short of what the fund holds in the account, not of the whole balance', () => {
+    const d = { ...T.freshDraft(), amount: '500', account: acc('a') };
+    expect(T.short(d, {})).toBe(0);
+    const fund = { ...d, fund: { id: 'f', name: 'Rent' } as Draft['fund'] };
+    expect(T.short(fund, { f: { a: 200 } })).toBe(300);
+    expect(T.short(fund, {})).toBe(500);
+    expect(T.short({ ...fund, kind: 'income' }, {})).toBe(0);
   });
 
   it('frequent: favorites first, then most used, never unused or archived', () => {

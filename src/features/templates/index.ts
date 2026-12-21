@@ -16,6 +16,8 @@ import { type Labels, NO_LABELS } from '@/features/labels/fields';
 import { report } from '@/feedback';
 import { toAmount } from '@/lib/format';
 
+/** The two steps of a new template, for FlowHead. */
+export const FORM_STEPS = ['templates.steps.type', 'templates.steps.details'] as const;
 export const KINDS: TemplateKind[] = ['expense', 'income', 'gift', 'transfer'];
 export const POLICIES: CollectionPolicy[] = ['focus', 'specific', 'none'];
 
@@ -58,6 +60,12 @@ export const entryOf = (d: Pick<Draft, 'kind' | 'received'>) =>
   d.kind === 'transfer' ? undefined : isIncoming(d) ? 'income' : 'expense';
 export const amountOf = (d: Pick<Draft, 'amount'>) => toAmount(d.amount || '0');
 
+/** A template keeps its tags' slugs only: the tags themselves, as far as they are known. */
+export const namedTags = (slugs: string[] | null | undefined, tags?: Tag[]) =>
+  (slugs ?? []).map(
+    (slug) => tags?.find((x) => x.slug === slug) ?? { slug, name: slug, color: null },
+  );
+
 type Lists = { accounts?: Account[]; people?: Person[]; funds?: Fund[]; tags?: Tag[] };
 
 /** A template as a draft, with the freshest account, person, fund and tag rows. */
@@ -78,9 +86,7 @@ export function draftOf(t: Template, lists: Lists): Draft {
     fund: find(lists.funds, t.fundId, t.fund),
     labels: {
       category: t.category,
-      tags: (t.tagSlugs ?? []).map(
-        (slug) => lists.tags?.find((x) => x.slug === slug) ?? { slug, name: slug, color: null },
-      ),
+      tags: namedTags(t.tagSlugs, lists.tags),
       place: t.place,
       collection: t.collectionPolicy === 'specific' ? t.collection : null,
     },
@@ -173,9 +179,16 @@ export function without(d: Draft, p: Problem): Draft {
   return { ...d, [p.key]: null };
 }
 
-/** How much more than the account holds (incoming money never is). */
-export const short = (d: Draft) => {
-  const held = Number(d.account?.currentBalance ?? 0);
+/** What each fund holds in each account (fundId -> accountId -> amount). */
+export type Shares = Record<string, Record<string, number>>;
+/** What a use can spend: the fund's money in the account, or the account's balance. */
+export const heldFor = (d: Draft, shares?: Shares) =>
+  d.fund && d.account && shares
+    ? (shares[d.fund.id]?.[d.account.id] ?? 0)
+    : Number(d.account?.currentBalance ?? 0);
+/** How much more than that the amount is (incoming money never is). */
+export const short = (d: Draft, shares?: Shares) => {
+  const held = heldFor(d, shares);
   return !isIncoming(d) && d.account && amountOf(d) > held ? amountOf(d) - held : 0;
 };
 
@@ -189,6 +202,7 @@ export type Filters = {
   favorite: boolean;
   accountId: string | null;
   categorySlug: string | null;
+  tagSlug: string | null;
 };
 export const NO_FILTERS: Filters = {
   type: 'all',
@@ -196,17 +210,27 @@ export const NO_FILTERS: Filters = {
   favorite: false,
   accountId: null,
   categorySlug: null,
+  tagSlug: null,
 };
 
-export function arrange(list: Template[], f: Filters, query = '') {
-  const q = query.trim().toLocaleLowerCase();
+/** The list as filtered, searched by name, category or tag (`tags` gives the slugs their names). */
+export function arrange(
+  list: Template[],
+  f: Filters,
+  query = '',
+  tags?: Pick<Tag, 'slug' | 'name'>[],
+) {
+  const q = query.trim().replace(/^#/, '').toLocaleLowerCase();
+  const tagNames = (t: Template) =>
+    (t.tagSlugs ?? []).map((slug) => tags?.find((x) => x.slug === slug)?.name ?? slug);
   const out = list.filter(
     (t) =>
       (f.type === 'all' || t.type === f.type) &&
       (!f.favorite || t.favorite) &&
       (!f.accountId || t.accountId === f.accountId) &&
       (!f.categorySlug || t.categorySlug === f.categorySlug) &&
-      t.name.toLocaleLowerCase().includes(q),
+      (!f.tagSlug || t.tagSlugs?.includes(f.tagSlug)) &&
+      [t.name, t.category?.name ?? '', ...tagNames(t)].join('\n').toLocaleLowerCase().includes(q),
   );
   if (f.sort === 'name') out.sort((a, b) => a.name.localeCompare(b.name));
   if (f.sort === 'used') out.sort((a, b) => (b.useCount ?? 0) - (a.useCount ?? 0));

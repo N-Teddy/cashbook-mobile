@@ -133,6 +133,54 @@ const notch = {
   borderRadius: 7,
 } as const;
 
+/** A ticket: a coloured stub that tears off, then the details (design .acStub). */
+export function TicketShell({
+  color,
+  stub,
+  onPress,
+  children,
+}: {
+  /** Of the stub. */
+  color: string;
+  stub: ReactNode;
+  onPress: () => void;
+  children: ReactNode;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        marginBottom: 12,
+        borderRadius: 22,
+        overflow: 'hidden',
+        backgroundColor: pressed ? colors.pressedBg : colors.paper,
+        boxShadow: '0 2px 10px #27473206, 0 0 0 1px #183c350b',
+        ...sink(pressed),
+      })}
+    >
+      <View
+        style={{
+          width: 76,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: color,
+        }}
+      >
+        {stub}
+      </View>
+      <View style={{ position: 'absolute', left: 75, top: 0, bottom: 0 }}>
+        <DashedLine vertical color="#17392f33" />
+      </View>
+      <View style={[notch, { top: -7, backgroundColor: colors.bg }]} />
+      <View style={[notch, { bottom: -7, backgroundColor: colors.bg }]} />
+      {children}
+    </Pressable>
+  );
+}
+
 /** A row as a ticket: its picture on a tinted stub, then its name, a line and an amount (design .aCard). */
 export function Ticket({
   tint,
@@ -162,34 +210,7 @@ export function Ticket({
 }) {
   const { colors } = useTheme();
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => ({
-        flexDirection: 'row',
-        marginBottom: 12,
-        borderRadius: 22,
-        overflow: 'hidden',
-        backgroundColor: pressed ? colors.pressedBg : colors.paper,
-        boxShadow: '0 2px 10px #27473206, 0 0 0 1px #183c350b',
-        ...sink(pressed),
-      })}
-    >
-      <View
-        style={{
-          width: 76,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: colors.tints[tint].bg,
-        }}
-      >
-        {stub}
-      </View>
-      <View style={{ position: 'absolute', left: 75, top: 0, bottom: 0 }}>
-        <DashedLine vertical color="#17392f33" />
-      </View>
-      <View style={[notch, { top: -7, backgroundColor: colors.bg }]} />
-      <View style={[notch, { bottom: -7, backgroundColor: colors.bg }]} />
+    <TicketShell color={colors.tints[tint].bg} stub={stub} onPress={onPress}>
       <View
         style={{
           flex: 1,
@@ -235,7 +256,7 @@ export function Ticket({
         </View>
         {children}
       </View>
-    </Pressable>
+    </TicketShell>
   );
 }
 
@@ -568,16 +589,19 @@ export function Chips<K extends string>({
   items,
   value,
   label,
+  line,
   onChange,
 }: {
   items: readonly K[];
   value: K;
   label: (k: K) => string;
+  /** On one line, inside a row that scrolls sideways. */
+  line?: boolean;
   onChange: (k: K) => void;
 }) {
   const { colors } = useTheme();
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
+    <View style={{ flexDirection: 'row', flexWrap: line ? 'nowrap' : 'wrap', gap: 7 }}>
       {items.map((k) => {
         const on = k === value;
         return (

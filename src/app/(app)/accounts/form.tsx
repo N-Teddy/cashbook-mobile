@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import { type AccountType, api } from '@/api';
 import { AccountArt } from '@/art';
 import { Icon } from '@/components/icon';
-import { AppText, BottomSheet, Button, Notice, sink, TextField, Toggle } from '@/components/ui';
+import { AppText, BottomSheet, Button, Notice, sink, TextField, ToggleRow } from '@/components/ui';
 import {
   ACCOUNT_ICONS,
   ADD_STEPS,
@@ -185,28 +185,14 @@ function Editor({
       ) : account?.isDefault ? (
         <Notice text={t('accounts.isDefault')} />
       ) : (
-        <Pressable
-          accessible={false}
-          onPress={() => setMakeDefault(!makeDefault)}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 12,
-            marginTop: 22,
-            marginBottom: 2,
-          }}
-        >
-          <View style={{ flex: 1 }}>
-            <AppText variant="bodyStrong" style={{ fontSize: 14 }}>
-              {t('accounts.makeDefault')}
-            </AppText>
-            <AppText variant="small" style={{ marginTop: 3 }}>
-              {t('accounts.makeDefaultHint')}
-            </AppText>
-          </View>
-          <Toggle label={t('accounts.makeDefault')} value={makeDefault} onChange={setMakeDefault} />
-        </Pressable>
+        <View style={{ marginTop: 22, marginBottom: 2 }}>
+          <ToggleRow
+            title={t('accounts.makeDefault')}
+            text={t('accounts.makeDefaultHint')}
+            value={makeDefault}
+            onChange={setMakeDefault}
+          />
+        </View>
       )}
       <TextField
         label={t('accounts.optional', { label: t('accounts.notes') })}

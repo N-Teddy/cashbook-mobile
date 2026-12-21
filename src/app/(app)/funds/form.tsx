@@ -14,7 +14,7 @@ import {
   Screen,
   sink,
   TextField,
-  Toggle,
+  ToggleRow,
 } from '@/components/ui';
 import { TINTS, useAccounts, useStepBack } from '@/features/accounts';
 import { AccountPicker, AccountStamp, IconChoice, Swatch } from '@/features/accounts/ui';
@@ -581,27 +581,14 @@ function Editor({ fund }: { fund?: Fund }) {
       {first ? (
         <Notice text={t('funds.firstDefault')} />
       ) : fund?.isDefault ? null : (
-        <Pressable
-          accessible={false}
-          onPress={() => setMakeDefault(!makeDefault)}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 12,
-            marginTop: 22,
-          }}
-        >
-          <View style={{ flex: 1 }}>
-            <AppText variant="bodyStrong" style={{ fontSize: 14 }}>
-              {t('accounts.makeDefault')}
-            </AppText>
-            <AppText variant="small" style={{ marginTop: 3 }}>
-              {t('funds.defaultHint')}
-            </AppText>
-          </View>
-          <Toggle label={t('accounts.makeDefault')} value={makeDefault} onChange={setMakeDefault} />
-        </Pressable>
+        <View style={{ marginTop: 22, marginBottom: 2 }}>
+          <ToggleRow
+            title={t('accounts.makeDefault')}
+            text={t('funds.defaultHint')}
+            value={makeDefault}
+            onChange={setMakeDefault}
+          />
+        </View>
       )}
 
       <BottomSheet

@@ -10,7 +10,7 @@ import { DashedLine, HeroPanel, Ring } from '@/features/profiles/ui';
 import { type TKey, useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
 import { groupDigits } from '@/lib/money';
-import { useTheme } from '@/theme';
+import { CARD_SHADOW, useTheme } from '@/theme';
 import { directionOf, type EntryLabel, initials, type Kind, personEntry } from './index';
 
 /** Photo, or initials on the design's sage disc (design .pFace / .pLetters). */
@@ -627,16 +627,30 @@ export function AmountCard({
   return (
     <View
       style={{
-        borderRadius: 21,
+        borderRadius: 24,
         backgroundColor: colors.paper,
-        borderWidth: 1,
-        borderColor: colors.line,
-        padding: 16,
-        marginTop: 6,
+        boxShadow: CARD_SHADOW,
+        paddingVertical: 18,
+        paddingHorizontal: 16,
+        marginTop: 12,
         marginBottom: 4,
         alignItems: 'center',
       }}
     >
+      <View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          top: 6,
+          bottom: 6,
+          left: 6,
+          right: 6,
+          borderRadius: 19,
+          borderWidth: 1.4,
+          borderStyle: 'dashed',
+          borderColor: colors.line,
+        }}
+      />
       <AppText variant="small" style={{ fontSize: 13, fontWeight: '600' }}>
         {label}
       </AppText>

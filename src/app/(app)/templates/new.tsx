@@ -1,11 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { AppText } from '@/components/ui';
-import { Desk } from '@/features/home/desk';
-import { SectionLine } from '@/features/home/ui';
-import { PersonOption } from '@/features/people/ui';
-import { KINDS } from '@/features/templates';
+import { Pressable, View } from 'react-native';
+import { AppText, sink } from '@/components/ui';
+import { Desk, FlowHead } from '@/features/home/desk';
+import { SectionLine, Token } from '@/features/home/ui';
+import { Ring } from '@/features/profiles/ui';
+import { FORM_STEPS, KINDS } from '@/features/templates';
 import { Ideas } from '@/features/templates/ideas';
 import { useI18n } from '@/i18n';
+import { useTheme } from '@/theme';
 
 const LOOK = {
   expense: { icon: 'outgoing', tint: 'gold' },
@@ -18,29 +20,62 @@ const LOOK = {
 export default function NewTemplate() {
   const ideas = useLocalSearchParams<{ ideas?: string }>().ideas === '1';
   const { t } = useI18n();
+  const { colors } = useTheme();
   return (
-    <Desk title={t(ideas ? 'templates.ideasTitle' : 'templates.new')} onBack={() => router.back()}>
-      {ideas ? (
-        <AppText tone="muted" style={{ marginTop: 6, marginBottom: 14 }}>
-          {t('templates.ideasLead')}
-        </AppText>
-      ) : (
+    <Desk
+      title={t('templates.new')}
+      onBack={() => router.back()}
+      heading={
+        <FlowHead
+          title={t(ideas ? 'templates.ideasHead' : 'templates.newHead')}
+          steps={FORM_STEPS}
+          n={1}
+          onBack={() => router.back()}
+        />
+      }
+    >
+      <AppText style={{ marginTop: -8, marginBottom: 18 }}>
+        {t(ideas ? 'templates.ideasLead' : 'templates.typeLead')}
+      </AppText>
+      {ideas ? null : (
         <>
-          <SectionLine title={t('templates.typeTitle')} />
-          {KINDS.map((k, i) => (
-            <PersonOption
-              key={k}
-              first={i === 0}
-              icon={LOOK[k].icon}
-              tint={LOOK[k].tint}
-              label={t(`templates.kinds.${k}`)}
-              desc={t(`templates.kindHints.${k}`)}
-              onPress={() => router.push({ pathname: '/templates/form', params: { type: k } })}
-            />
-          ))}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 11 }}>
+            {KINDS.map((k) => (
+              <Pressable
+                key={k}
+                accessibilityRole="button"
+                onPress={() => router.push({ pathname: '/templates/form', params: { type: k } })}
+                style={({ pressed }) => ({
+                  flexBasis: '47%',
+                  flexGrow: 1,
+                  alignItems: 'center',
+                  gap: 6,
+                  paddingTop: 23,
+                  paddingBottom: 12,
+                  paddingHorizontal: 9,
+                  borderRadius: 22,
+                  backgroundColor: pressed ? colors.pressedBg : colors.paper,
+                  boxShadow: '0 2px 10px #27473206, 0 0 0 1px #183c350b',
+                  ...sink(pressed),
+                })}
+              >
+                <View style={{ marginBottom: 10 }}>
+                  <Ring color={`${colors.tints[LOOK[k].tint].fg}57`} gap={4}>
+                    <Token {...LOOK[k]} size={58} iconSize={27} round />
+                  </Ring>
+                </View>
+                <AppText variant="bodyStrong" center style={{ fontSize: 15 }}>
+                  {t(`templates.kinds.${k}`)}
+                </AppText>
+                <AppText variant="small" center style={{ minHeight: 40 }}>
+                  {t(`templates.kindHints.${k}`)}
+                </AppText>
+              </Pressable>
+            ))}
+          </View>
           <SectionLine
             title={t('templates.suggestions')}
-            link={t('funds.seeAll')}
+            link={t('templates.viewAll')}
             onLink={() => router.push({ pathname: '/templates/new', params: { ideas: '1' } })}
           />
         </>

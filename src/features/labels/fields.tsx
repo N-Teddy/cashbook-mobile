@@ -57,7 +57,7 @@ export function DetailRow({
   onPress,
 }: {
   icon: IconName;
-  /** Drawn in place of the icon, clipped to the same disc. */
+  /** Drawn in place of the icon. */
   mark?: ReactNode;
   label: string;
   /** Small line above the label. */
@@ -85,11 +85,7 @@ export function DetailRow({
       })}
     >
       {first ? null : <DashedLine color={colors.line} />}
-      {mark ? (
-        <View style={{ width: 32, height: 32, borderRadius: 16, overflow: 'hidden' }}>{mark}</View>
-      ) : (
-        <RowIcon name={icon} />
-      )}
+      {mark ? mark : <RowIcon name={icon} />}
       <View style={{ flex: 1 }}>
         {over}
         <AppText variant="body" tone="ink" numberOfLines={2} style={ROW_TEXT}>
@@ -197,7 +193,7 @@ export function LabelFields({
   filtering?: boolean;
   /** The collection in Focus Mode, preselected on new entries (design coField .coAuto). */
   focus?: CollectionRef | null;
-  /** Shown in place of the collection row (a template's collection setting). */
+  /** First row in place of the collection's (a template's collection setting). */
   collectionSlot?: ReactNode;
   /** These entries take no category (loans and repayments are neither income nor spending). */
   uncategorized?: boolean;
@@ -229,7 +225,6 @@ export function LabelFields({
 
   return (
     <View>
-      {collectionSlot}
       <View
         style={{
           marginTop: 14,
@@ -242,12 +237,14 @@ export function LabelFields({
           backgroundColor: colors.paper,
         }}
       >
-        {collectionSlot ? null : (
+        {collectionSlot ?? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <DetailRow
               first
               icon="folder"
-              mark={value.collection ? <CollectionThumb c={value.collection} size={32} /> : null}
+              mark={
+                value.collection ? <CollectionThumb c={value.collection} size={45} square /> : null
+              }
               label={
                 value.collection?.name ??
                 t(
@@ -284,7 +281,6 @@ export function LabelFields({
         )}
         {uncategorized ? null : (
           <DetailRow
-            first={!!collectionSlot}
             icon="grid"
             mark={chosen ? <LabelMark item={chosen} size={32} iconSize={18} /> : null}
             label={

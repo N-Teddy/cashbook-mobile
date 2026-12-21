@@ -13,7 +13,7 @@ import {
   Notice,
   sink,
   TextField,
-  Toggle,
+  ToggleRow,
 } from '@/components/ui';
 import { ColorDots } from '@/features/accounts/ui';
 import {
@@ -34,7 +34,6 @@ import { Token } from '@/features/home/ui';
 import { useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
 import { type PickedPhoto, photoForm, pickPhoto } from '@/lib/device';
-import { useTheme } from '@/theme';
 
 /**
  * New collection (after presets, ?cover=), or Edit with ?id= (design coNew / coEdit / coCover /
@@ -60,7 +59,6 @@ function Editor({ c }: { c?: Collection }) {
   const params = useLocalSearchParams<{ cover?: string; inline?: string; focus?: string }>();
   const inline = params.inline === '1';
   const { t, lang } = useI18n();
-  const { colors } = useTheme();
   const { submit, busy, fieldError } = useSubmit();
   const [name, setName] = useState(c?.name ?? '');
   const [note, setNote] = useState(c?.description ?? '');
@@ -227,30 +225,14 @@ function Editor({ c }: { c?: Collection }) {
         onChange={setColor}
       />
       {!c && !inline ? (
-        <Pressable
-          accessible={false}
-          onPress={() => setFocus(!focus)}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 12,
-            marginTop: 18,
-            padding: 14,
-            borderRadius: 18,
-            backgroundColor: colors.paper,
-          }}
-        >
-          <Icon name="focus" color={colors.ink} size={22} />
-          <View style={{ flex: 1 }}>
-            <AppText variant="bodyStrong" style={{ fontSize: 14 }}>
-              {t('collections.focus.start')}
-            </AppText>
-            <AppText variant="small" style={{ fontSize: 12, marginTop: 1 }}>
-              {t('collections.focus.toggleHint')}
-            </AppText>
-          </View>
-          <Toggle label={t('collections.focus.start')} value={focus} onChange={setFocus} />
-        </Pressable>
+        <ToggleRow
+          card
+          icon="focus"
+          title={t('collections.focus.start')}
+          text={t('collections.focus.toggleHint')}
+          value={focus}
+          onChange={setFocus}
+        />
       ) : null}
 
       <BottomSheet
