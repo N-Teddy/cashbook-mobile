@@ -25,7 +25,7 @@ import { ACCOUNT_KINDS } from '@/features/profiles';
 import { HeroPanel } from '@/features/profiles/ui';
 import { useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
-import { groupDigits } from '@/lib/money';
+import { groupDigits, ungroupDigits } from '@/lib/money';
 import { useTheme } from '@/theme';
 import { kindLine, lookOf } from './index';
 
@@ -123,9 +123,9 @@ export function MoneySlip({
   onChange: (v: string) => void;
   children: ReactNode;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { colors } = useTheme();
-  const shown = groupDigits(value);
+  const shown = groupDigits(value, lang);
   return (
     <View style={{ marginTop: 8 }}>
       <HeroPanel
@@ -161,7 +161,7 @@ export function MoneySlip({
         <Input
           accessibilityLabel={t('accounts.amount')}
           value={shown}
-          onChangeText={(v) => onChange(v.replace(/,/g, ''))}
+          onChangeText={(v) => onChange(ungroupDigits(v, lang))}
           placeholder="0"
           placeholderTextColor="#fff7dc70"
           selectionColor="#ffca62"

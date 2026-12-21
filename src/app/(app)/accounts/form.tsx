@@ -22,7 +22,7 @@ import { AccountHero, Ring } from '@/features/profiles/ui';
 import { useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
 import { toAmount } from '@/lib/format';
-import { groupDigits, sanitizeAmount } from '@/lib/money';
+import { groupDigits, sanitizeAmount, ungroupDigits } from '@/lib/money';
 import { useTheme } from '@/theme';
 
 /** New account (?type=) or Edit account (?id=) (design aEdit / aPersonalize / aNewDefault). */
@@ -49,7 +49,7 @@ function Editor({
   type: AccountType;
   account?: NonNullable<ReturnType<typeof useAccount>['account']>;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { colors } = useTheme();
   const { profile } = useActiveProfile();
   const { accounts } = useAccounts();
@@ -152,8 +152,8 @@ function Editor({
       {!account && (
         <TextField
           label={`${t('accounts.opening')} · ${currency}`}
-          value={groupDigits(balance)}
-          onChangeText={(v) => setBalance(sanitizeAmount(v.replace(/,/g, ''), decimals))}
+          value={groupDigits(balance, lang)}
+          onChangeText={(v) => setBalance(sanitizeAmount(ungroupDigits(v, lang), decimals))}
           placeholder="0"
           keyboardType="decimal-pad"
           error={fieldError('initialBalance')}

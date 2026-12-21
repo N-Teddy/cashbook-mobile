@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupDigits, sanitizeAmount } from '@/lib/money';
+import { groupDigits, sanitizeAmount, ungroupDigits } from '@/lib/money';
 
 describe('sanitizeAmount', () => {
   it.each([
@@ -26,6 +26,14 @@ describe('groupDigits', () => {
     ['15000.', '15,000.'],
     ['15000.1234', '15,000.1234'],
   ])('%s -> %s', (input, out) => {
-    expect(groupDigits(input)).toBe(out);
+    expect(groupDigits(input, 'en')).toBe(out);
+  });
+
+  it('writes and reads back French amounts, with a decimal comma', () => {
+    expect(groupDigits('15000.5', 'fr')).toBe('15\u202f000,5');
+    const typed = (text: string, lang: 'en' | 'fr') => sanitizeAmount(ungroupDigits(text, lang));
+    expect(typed('12,5', 'fr')).toBe('12.5');
+    expect(typed('15\u202f000,5', 'fr')).toBe('15000.5');
+    expect(typed('15,000.5', 'en')).toBe('15000.5');
   });
 });

@@ -9,7 +9,7 @@ import { Panel } from '@/features/home/ui';
 import { AccountHero, HeroFigure } from '@/features/profiles/ui';
 import { useI18n } from '@/i18n';
 import { currencyDecimals, formatMoney, toAmount } from '@/lib/format';
-import { groupDigits, sanitizeAmount } from '@/lib/money';
+import { groupDigits, sanitizeAmount, ungroupDigits } from '@/lib/money';
 import { useTheme } from '@/theme';
 import { type SplitRow, splitState } from './split';
 import { FundDisc } from './ui';
@@ -169,14 +169,17 @@ export function SplitPage({
             </Pressable>
             <Input
               accessibilityLabel={t('funds.split.amountFrom', { name: r.account.name })}
-              value={groupDigits(r.amount)}
+              value={groupDigits(r.amount, lang)}
               onChangeText={(v) =>
                 change(
                   rows.map((x) =>
                     x.accountId === r.accountId
                       ? {
                           ...x,
-                          amount: sanitizeAmount(v.replace(/,/g, ''), currencyDecimals(currency)),
+                          amount: sanitizeAmount(
+                            ungroupDigits(v, lang),
+                            currencyDecimals(currency),
+                          ),
                         }
                       : x,
                   ),

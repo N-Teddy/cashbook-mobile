@@ -9,7 +9,7 @@ import { Amount, type EntryLook, STITCH, Token } from '@/features/home/ui';
 import { DashedLine, HeroPanel, Ring } from '@/features/profiles/ui';
 import { type TKey, useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
-import { groupDigits } from '@/lib/money';
+import { groupDigits, ungroupDigits } from '@/lib/money';
 import { CARD_SHADOW, useTheme } from '@/theme';
 import { directionOf, type EntryLabel, initials, type Kind, personEntry } from './index';
 
@@ -620,8 +620,9 @@ export function AmountCard({
   onChange: (v: string) => void;
   link?: ReactNode;
 }) {
+  const { lang } = useI18n();
   const { colors } = useTheme();
-  const shown = groupDigits(value); // the caller keeps the plain number text
+  const shown = groupDigits(value, lang); // the caller keeps the plain number text
   // Shrinks with the digits like the design's --valueSize.
   const size = Math.max(22, Math.min(32, Math.floor(452 / Math.max(1, shown.length + 4))));
   return (
@@ -657,7 +658,7 @@ export function AmountCard({
       <Input
         accessibilityLabel={label}
         value={shown}
-        onChangeText={(v) => onChange(v.replace(/,/g, ''))}
+        onChangeText={(v) => onChange(ungroupDigits(v, lang))}
         placeholder="0"
         placeholderTextColor={colors.muted}
         keyboardType="decimal-pad"
