@@ -52,11 +52,14 @@ export function RoundButton({
   label,
   onPress,
   plain,
+  square,
 }: {
   icon: IconName;
   label: string;
   onPress: () => void;
   plain?: boolean;
+  /** Soft square as tall as the search field beside it (design .plSearch .round). */
+  square?: boolean;
 }) {
   const { colors } = useTheme();
   return (
@@ -66,9 +69,9 @@ export function RoundButton({
       onPress={onPress}
       hitSlop={6}
       style={({ pressed }) => ({
-        width: 43,
-        height: 43,
-        borderRadius: 22,
+        width: square ? 50 : 43,
+        height: square ? 50 : 43,
+        borderRadius: square ? 16 : 22,
         alignItems: 'center',
         justifyContent: 'center',
         borderWidth: plain ? 0 : 1,

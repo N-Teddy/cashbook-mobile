@@ -156,3 +156,6 @@ export const typeScale = {
 } as const;
 
 export type TypeVariant = keyof typeof typeScale;
+
+/** Soft edge of a white card on the page (design .pBox, .coCard, .plCard). */
+export const CARD_SHADOW = '0 1px 3px #142d2211, 0 0 0 1px #183c350b';

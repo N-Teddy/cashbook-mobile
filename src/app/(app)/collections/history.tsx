@@ -3,8 +3,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { api, type Collection, type Transaction } from '@/api';
 import { AppText, BottomSheet, Button, EmptyState, SearchField } from '@/components/ui';
-import { PERIODS, type Period, periodRange, useAccounts, useStepBack } from '@/features/accounts';
-import { Chips } from '@/features/accounts/ui';
+import { useStepBack } from '@/features/accounts';
 import { isOpen, matchesCollection, useCollection, useCollections } from '@/features/collections';
 import {
   CollectionRows,
@@ -24,16 +23,12 @@ import {
   useLedgerFilter,
   useTransactions,
 } from '@/features/transactions';
-import { ClearChip, FilterPill, FlowTotals, SelectMark } from '@/features/transactions/ui';
+import { useHistoryFilter } from '@/features/transactions/history';
+import { FilterPill, FlowTotals, SelectMark } from '@/features/transactions/ui';
 import { useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme';
 
-const KINDS = ['all', 'expense', 'income'] as const;
-type Kind = (typeof KINDS)[number];
-const ALL = 'all';
-type Filters = { period: Period; kind: Kind; accountId: string };
-const NONE: Filters = { period: 'all', kind: 'all', accountId: ALL };
 type Sheet = 'manage' | 'move' | 'confirmMove' | 'remove' | 'conflict' | null;
 
 /**
@@ -49,13 +44,11 @@ export default function CollectionHistory() {
   const { profile } = useActiveProfile();
   const { collection } = useCollection(id);
   const { collections } = useCollections();
-  const { accounts } = useAccounts(true);
   const count = useCountText();
   const dates = useDates();
   const { submit, busy } = useSubmit();
   const [query, setQuery] = useState('');
-  const [filters, setFilters] = useState(NONE);
-  const [pending, setPending] = useState<Filters | null>(null);
+  const filter = useHistoryFilter();
   const [selecting, setSelecting] = useState(add);
   const [picked, setPicked] = useState<Map<string, Transaction>>(new Map());
   const [step, setStep] = useState<Sheet>(null);
@@ -70,20 +63,11 @@ export default function CollectionHistory() {
     ...filterQuery(labels),
     ...(add ? {} : { collectionId: id }),
     ...(query.trim() ? { search: query.trim() } : {}),
-    ...(filters.kind === 'all' ? {} : { type: filters.kind }),
-    ...(filters.accountId === ALL ? {} : { accountId: filters.accountId }),
-    ...periodRange(filters.period),
+    ...filter.query,
   };
   const { items, total, loading, hasMore, more } = useTransactions(wanted);
   // shortcut: adding mode filters the loaded pages; "Load more" fetches further entries.
   const shown = add ? items?.filter((tx) => tx.collectionId !== id) : items;
-  const chosen = [
-    filters.period === 'all' ? '' : t(`accounts.periods.${filters.period}`),
-    filters.kind === 'all' ? '' : t(`places.${filters.kind}`),
-    filters.accountId === ALL
-      ? ''
-      : (accounts?.find((a) => a.id === filters.accountId)?.name ?? ''),
-  ].filter(Boolean);
   const list = [...picked.values()];
   const conflicts = list.filter((tx) => tx.collectionId && tx.collectionId !== id);
   const sum = (kind: 'expense' | 'income', from = list) =>
@@ -193,13 +177,7 @@ export default function CollectionHistory() {
     <Desk
       title={t(add ? 'collections.addExistingTitle' : 'collections.historyTitle')}
       onBack={() => router.back()}
-      right={
-        <RoundButton
-          icon="sliders"
-          label={t('places.filterHistory')}
-          onPress={() => setPending(filters)}
-        />
-      }
+      right={<RoundButton icon="sliders" label={t('places.filterHistory')} onPress={filter.open} />}
       float
       footer={
         selecting ? (
@@ -214,11 +192,7 @@ export default function CollectionHistory() {
       {collection ? <CollectionTitle c={collection} /> : null}
       <SearchField value={query} onChangeText={setQuery} placeholder={t('places.searchTx')} />
       <FilterPill list={labelList} />
-      {chosen.length ? (
-        <View style={{ marginTop: -14 }}>
-          <ClearChip text={chosen.join(' · ')} onPress={() => setFilters(NONE)} />
-        </View>
-      ) : null}
+      {filter.chip ? <View style={{ marginTop: -14 }}>{filter.chip}</View> : null}
       <SectionLine
         title={selecting ? t('collections.selectedN', { n: picked.size }) : count(total)}
         link={add ? undefined : t(selecting ? 'common.done' : 'collections.select')}
@@ -256,55 +230,7 @@ export default function CollectionHistory() {
         </View>
       )}
 
-      <BottomSheet
-        visible={!!pending}
-        onClose={() => setPending(null)}
-        title={t('places.filterHistory')}
-      >
-        {pending ? (
-          <>
-            <AppText variant="label" style={{ marginBottom: 10 }}>
-              {t('accounts.periodTitle')}
-            </AppText>
-            <Chips
-              items={PERIODS}
-              value={pending.period}
-              label={(k) => t(`accounts.periods.${k}`)}
-              onChange={(period) => setPending({ ...pending, period })}
-            />
-            <AppText variant="label" style={{ marginTop: 22, marginBottom: 10 }}>
-              {t('places.type')}
-            </AppText>
-            <Chips
-              items={KINDS}
-              value={pending.kind}
-              label={(k) => t(k === 'all' ? 'places.allTypes' : `places.${k}`)}
-              onChange={(kind) => setPending({ ...pending, kind })}
-            />
-            <AppText variant="label" style={{ marginTop: 22, marginBottom: 10 }}>
-              {t('accounts.account')}
-            </AppText>
-            <Chips
-              items={[ALL, ...(accounts ?? []).map((a) => a.id)]}
-              value={pending.accountId}
-              label={(k) =>
-                k === ALL ? t('accounts.all') : (accounts?.find((a) => a.id === k)?.name ?? '')
-              }
-              onChange={(accountId) => setPending({ ...pending, accountId })}
-            />
-            <View style={{ marginTop: 24, gap: 4 }}>
-              <Button
-                label={t('places.applyFilters')}
-                onPress={() => {
-                  setFilters(pending);
-                  setPending(null);
-                }}
-              />
-              <Button kind="link" label={t('places.reset')} onPress={() => setPending(NONE)} />
-            </View>
-          </>
-        ) : null}
-      </BottomSheet>
+      {filter.sheet}
 
       <BottomSheet
         visible={step === 'manage'}

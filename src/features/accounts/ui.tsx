@@ -653,6 +653,55 @@ export function Swatch({ tint, on, onPress }: { tint: Tint; on: boolean; onPress
   );
 }
 
+/** Row of colours to choose from (design .oPalette): the chosen one is ringed and checked. */
+export function ColorDots<K extends string>({
+  colors,
+  label,
+  value,
+  onChange,
+}: {
+  colors: Record<K, string>;
+  label: (key: K) => string;
+  value: string;
+  onChange: (hex: string) => void;
+}) {
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+      {(Object.entries(colors) as [K, string][]).map(([key, hex]) => (
+        <Pressable
+          key={key}
+          accessibilityRole="radio"
+          accessibilityLabel={label(key)}
+          accessibilityState={{ checked: value === hex }}
+          onPress={() => onChange(hex)}
+          style={{
+            width: 47,
+            height: 47,
+            borderRadius: 24,
+            borderWidth: 2,
+            borderColor: value === hex ? hex : 'transparent',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <View
+            style={{
+              width: 37,
+              height: 37,
+              borderRadius: 19,
+              backgroundColor: hex,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            {value === hex ? <Icon name="check" color="#ffffff" size={19} /> : null}
+          </View>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 /** Icon choice of the appearance sheets (design .oIcons); `picture` is drawn in place of the icon. */
 export function IconChoice({
   name,

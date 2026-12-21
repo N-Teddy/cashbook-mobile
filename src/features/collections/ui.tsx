@@ -18,7 +18,7 @@ import { Panel, SectionLine } from '@/features/home/ui';
 import { mix } from '@/features/labels';
 import { useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
-import { useTheme } from '@/theme';
+import { CARD_SHADOW, useTheme } from '@/theme';
 import {
   type CollectionRef,
   colorOf,
@@ -28,8 +28,6 @@ import {
   matchesCollection,
   useCollections,
 } from './index';
-
-const CARD_SHADOW = '0 1px 3px #142d2211, 0 0 0 1px #183c350b';
 
 type Look = Pick<Collection, 'cover' | 'image'> & { photo?: string | null };
 

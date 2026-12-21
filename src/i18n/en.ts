@@ -2012,7 +2012,6 @@ export const en = {
     restore: 'Restore place',
     restoreDesc: 'Use for new entries',
     delete: 'Delete place',
-    deleteDesc: 'Only available for unused places',
     confirm: {
       archiveTitle: 'Archive {{name}}?',
       archiveText:
@@ -2040,6 +2039,11 @@ export const en = {
     noTxHereText: 'Try a different period or filter.',
     applyFilters: 'Apply filters',
     reset: 'Reset',
+    kind: 'Type',
+    allKinds: 'All',
+    deleteUnused: 'Never used, so it can be removed',
+    lockedUsed: 'Used by {{count}}. Archive it instead',
+    lockedKept: 'Used by {{count}}, so it must be kept',
   },
   dates: {
     week: 'In a week',

@@ -9,7 +9,7 @@
 | 3 | Funds | done, new design tested on the phone 21 Dec |
 | 4 | People: fund source | done, tested on the phone 19 Dec |
 | 5 | Shared funds | done, new design tested on the phone 21 Dec |
-| 6 | Places | todo |
+| 6 | Places | done, new design tested on the phone 21 Dec |
 | 7 | Collections | done, new design tested on the phone 21 Dec |
 | 8 | Templates | todo |
 | 9 | Reports and review | todo |
@@ -280,14 +280,16 @@ period chips and spending by category, history, delete blocked while in use → 
 list, restore, Recently used card, creating a place from the entry picker ("Save & use place"),
 ledger filter by place, deleting an unused place.
 
-Not tried: adding or removing a photo (it opens the camera or the gallery), the history filter
-sheet and search, the type filter sheet and search on the list, changing or removing the place in
-Edit details, a fund deposit or spend with a place, French text on the phone.
+New design, tried on the phone on 21 Dec: list, add place, "Place added", details, both menus (delete
+locked while in use), summary, history with its filter sheet, the type sheet, deleting an unused place.
+
+Not tried: adding or removing a photo (it opens the camera or the gallery), the search fields, the
+archived list in its new look, a fund deposit or spend with a place, French and dark mode.
 
 Choices to confirm:
 
 - Summary periods are All time, This month and Last month (the design shows two fixed months),
-  reusing the statement periods; the bars are scaled to the largest category.
+  reusing the statement periods; each bar is the category's share of the total.
 - Spent / Received use the same two-column card as the people totals.
 - The API's place summary and list (count, last used) count every live transaction, so a transfer
   or fund move tagged with a place shows in the count but only expenses and income in the totals.

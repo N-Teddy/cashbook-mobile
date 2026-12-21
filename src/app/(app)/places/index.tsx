@@ -1,9 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import type { PlaceType } from '@/api';
-import { Icon } from '@/components/icon';
-import { AppText, BottomSheet, Button, EmptyState, ListRow, SearchField } from '@/components/ui';
+import { AppText, BottomSheet, Button, EmptyState, PickRow, SearchField } from '@/components/ui';
 import { Desk } from '@/features/home/desk';
 import { RoundButton, SectionLine, Token } from '@/features/home/ui';
 import {
@@ -14,7 +13,9 @@ import {
   TYPE_ICON,
   usePlaces,
 } from '@/features/places';
-import { PlaceCard, PlaceCover, PlaceMark, usePlaceLine } from '@/features/places/ui';
+import { PlaceCard, PlaceCover, PlaceRows } from '@/features/places/ui';
+import { Ring } from '@/features/profiles/ui';
+import { ClearChip } from '@/features/transactions/ui';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme';
 
@@ -24,7 +25,6 @@ export default function Places() {
   const { t } = useI18n();
   const { colors } = useTheme();
   const { places } = usePlaces(archive);
-  const line = usePlaceLine();
   const [query, setQuery] = useState('');
   const [type, setType] = useState<PlaceType | null>(null);
   const [pending, setPending] = useState<PlaceType | null>(null);
@@ -54,6 +54,7 @@ export default function Places() {
           />
         )
       }
+      float
       footer={
         archive || !list ? undefined : (
           <Button
@@ -65,23 +66,39 @@ export default function Places() {
       }
     >
       {list && !list.length ? (
-        <View style={{ alignItems: 'center', marginTop: 8 }}>
-          <View style={{ alignSelf: 'stretch' }}>
-            <PlaceCover place={{ type: 'custom', color: null, image: null }} height={130} />
+        <View style={{ alignItems: 'center', marginTop: 84 }}>
+          <View
+            style={{
+              width: 290,
+              maxWidth: '100%',
+              overflow: 'hidden',
+              borderTopLeftRadius: 120,
+              borderTopRightRadius: 120,
+              borderBottomLeftRadius: 36,
+              borderBottomRightRadius: 36,
+            }}
+          >
+            <PlaceCover
+              place={{ type: 'custom', color: null, image: null }}
+              height={185}
+              radius={0}
+            />
           </View>
-          <View style={{ marginTop: -26 }}>
-            <Token icon={archive ? 'archive' : 'place'} tint="mint" size={52} round />
+          <View style={{ marginTop: -32, borderRadius: 40, backgroundColor: colors.bg }}>
+            <Ring color="#90b396" gap={5}>
+              <Token icon={archive ? 'archive' : 'place'} tint="mint" size={58} round />
+            </Ring>
           </View>
-          <AppText variant="heading" center style={{ marginTop: 12, fontSize: 20 }}>
+          <AppText variant="title" center style={{ marginTop: 22, fontSize: 25 }}>
             {t(archive ? 'places.archivedEmptyTitle' : 'places.emptyTitle')}
           </AppText>
-          <AppText center tone="muted" style={{ marginTop: 6, maxWidth: 300 }}>
+          <AppText center style={{ marginTop: 12, marginHorizontal: 21 }}>
             {t(archive ? 'places.archivedEmptyText' : 'places.emptyText')}
           </AppText>
         </View>
       ) : list ? (
         <>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 6 }}>
             <View style={{ flex: 1 }}>
               <SearchField
                 value={query}
@@ -90,6 +107,7 @@ export default function Places() {
               />
             </View>
             <RoundButton
+              square
               icon="sliders"
               label={t('places.filterType')}
               onPress={() => {
@@ -99,27 +117,7 @@ export default function Places() {
             />
           </View>
           {type ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('places.clearFilter')}
-              onPress={() => setType(null)}
-              style={{
-                alignSelf: 'flex-start',
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 6,
-                marginTop: 12,
-                paddingVertical: 7,
-                paddingHorizontal: 13,
-                borderRadius: 20,
-                backgroundColor: colors.tints.mint.bg,
-              }}
-            >
-              <AppText style={{ fontSize: 13, fontWeight: '700', color: colors.tints.mint.fg }}>
-                {t(`places.types.${type}`)}
-              </AppText>
-              <Icon name="close" color={colors.tints.mint.fg} size={15} />
-            </Pressable>
+            <ClearChip text={t(`places.types.${type}`)} onPress={() => setType(null)} />
           ) : null}
           {recent.length ? (
             <>
@@ -139,22 +137,11 @@ export default function Places() {
                   narrowed ? 'places.results' : archive ? 'places.archivedList' : 'places.all',
                 )}
               />
-              <View style={{ marginTop: -14 }}>
-                {items.map((p) => (
-                  <ListRow
-                    key={p.id}
-                    leading={<PlaceMark place={p} />}
-                    title={p.name}
-                    subtitle={line(p)}
-                    trailing={<Icon name="next" color={colors.muted} size={17} />}
-                    onPress={() => open(p.id)}
-                  />
-                ))}
-              </View>
+              <PlaceRows items={items} withCount onPress={(p) => open(p.id)} />
             </>
           ) : (
             <EmptyState
-              icon="search"
+              art="lens"
               title={t('places.noneFound')}
               text={t(archive ? 'places.noneFoundFilter' : 'places.noneFoundText')}
               action={<Button kind="link" label={t('places.clearAll')} onPress={clear} />}
@@ -169,13 +156,13 @@ export default function Places() {
         title={t('places.typeTitle')}
       >
         {[null, ...PLACE_TYPES].map((k) => (
-          <ListRow
+          <PickRow
             key={k ?? 'all'}
-            leading={<Token icon={k ? TYPE_ICON[k] : 'grid'} tint="mint" size={38} />}
+            first={!k}
+            stays
+            leading={<Token icon={k ? TYPE_ICON[k] : 'grid'} tint="mint" size={44} round />}
             title={k ? t(`places.types.${k}`) : t('places.allTypes')}
-            trailing={
-              pending === k ? <Icon name="check" color={colors.green} size={19} /> : undefined
-            }
+            on={pending === k}
             onPress={() => setPending(k)}
           />
         ))}

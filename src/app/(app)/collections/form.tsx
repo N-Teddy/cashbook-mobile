@@ -15,6 +15,7 @@ import {
   TextField,
   Toggle,
 } from '@/components/ui';
+import { ColorDots } from '@/features/accounts/ui';
 import {
   COLLECTION_COLORS,
   colorOf,
@@ -219,39 +220,12 @@ function Editor({ c }: { c?: Collection }) {
       <AppText variant="label" style={{ marginTop: 20, marginBottom: 8, fontSize: 14 }}>
         {t('places.color')}
       </AppText>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        {Object.entries(COLLECTION_COLORS).map(([key, hex]) => (
-          <Pressable
-            key={key}
-            accessibilityRole="radio"
-            accessibilityLabel={t(`collections.colors.${key as keyof typeof COLLECTION_COLORS}`)}
-            accessibilityState={{ checked: color === hex }}
-            onPress={() => setColor(hex)}
-            style={{
-              width: 47,
-              height: 47,
-              borderRadius: 24,
-              borderWidth: 2,
-              borderColor: color === hex ? hex : 'transparent',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <View
-              style={{
-                width: 37,
-                height: 37,
-                borderRadius: 19,
-                backgroundColor: hex,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              {color === hex ? <Icon name="check" color="#ffffff" size={19} /> : null}
-            </View>
-          </Pressable>
-        ))}
-      </View>
+      <ColorDots
+        colors={COLLECTION_COLORS}
+        label={(k) => t(`collections.colors.${k}`)}
+        value={color}
+        onChange={setColor}
+      />
       {!c && !inline ? (
         <Pressable
           accessible={false}

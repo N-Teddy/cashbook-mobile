@@ -4,11 +4,19 @@ import { Image, Pressable, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import type { Place } from '@/api';
 import { placeCoverXml } from '@/art/place';
-import { Icon } from '@/components/icon';
-import { AppText, BottomSheet, Button, EmptyState, ListRow, SearchField } from '@/components/ui';
+import {
+  AppText,
+  BottomSheet,
+  Button,
+  EmptyState,
+  PickRow,
+  SearchField,
+  sink,
+} from '@/components/ui';
+import { Panel, SectionLine } from '@/features/home/ui';
 import { Mark } from '@/features/labels/ui';
 import { useI18n } from '@/i18n';
-import { useTheme } from '@/theme';
+import { CARD_SHADOW, useTheme } from '@/theme';
 import {
   byName,
   colorOf,
@@ -70,20 +78,23 @@ export function PlaceCard({ place, onPress }: { place: Place; onPress: () => voi
       onPress={onPress}
       style={({ pressed }) => ({
         flex: 1,
-        padding: 8,
-        borderRadius: 22,
-        borderWidth: 1,
-        borderColor: pressed ? colors.pressedBorder : colors.line,
+        borderRadius: 20,
         backgroundColor: pressed ? colors.pressedBg : colors.paper,
+        boxShadow: CARD_SHADOW,
+        ...sink(pressed),
       })}
     >
-      <PlaceCover place={place} height={78} radius={15} />
-      <AppText variant="bodyStrong" numberOfLines={1} style={{ marginTop: 9, marginHorizontal: 4 }}>
-        {place.name}
-      </AppText>
-      <AppText variant="small" style={{ marginHorizontal: 4, marginBottom: 3 }}>
-        {count(place.transactionCount ?? 0)}
-      </AppText>
+      <View style={{ borderTopLeftRadius: 20, borderTopRightRadius: 20, overflow: 'hidden' }}>
+        <PlaceCover place={place} height={82} radius={0} />
+      </View>
+      <View style={{ paddingHorizontal: 13, paddingTop: 10, paddingBottom: 13 }}>
+        <AppText variant="bodyStrong" numberOfLines={1}>
+          {place.name}
+        </AppText>
+        <AppText variant="small" style={{ marginTop: 2, fontSize: 12 }}>
+          {count(place.transactionCount ?? 0)}
+        </AppText>
+      </View>
     </Pressable>
   );
 }
@@ -150,12 +161,12 @@ export function PlaceTitle({ place }: { place: Place }) {
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 10,
-        marginTop: 6,
-        marginBottom: 14,
+        gap: 11,
+        marginTop: 8,
+        marginBottom: 16,
       }}
     >
-      <PlaceMark place={place} size={36} />
+      <PlaceMark place={place} size={46} />
       <AppText variant="bodyStrong" numberOfLines={1} style={{ flex: 1, fontSize: 16 }}>
         {place.name}
       </AppText>
@@ -167,7 +178,7 @@ export function PlaceTitle({ place }: { place: Place }) {
 export function usePlaceLine() {
   const { t } = useI18n();
   const count = useCountText();
-  return (p: Place, withCount = true) =>
+  return (p: Place, withCount?: boolean) =>
     [
       t(`places.types.${typeOf(p)}`),
       p.archivedAt ? t('places.archived') : '',
@@ -175,6 +186,36 @@ export function usePlaceLine() {
     ]
       .filter(Boolean)
       .join(' · ');
+}
+
+/** Places in one box, to open or choose (design box(row(mark…))). */
+export function PlaceRows({
+  items,
+  withCount,
+  chosen,
+  onPress,
+}: {
+  items: Place[];
+  withCount?: boolean;
+  chosen?: string;
+  onPress: (p: Place) => void;
+}) {
+  const line = usePlaceLine();
+  return (
+    <Panel style={{ paddingHorizontal: 15, borderRadius: 22 }}>
+      {items.map((p, i) => (
+        <PickRow
+          key={p.id}
+          first={!i}
+          leading={<PlaceMark place={p} size={46} />}
+          title={p.name}
+          sub={line(p, withCount)}
+          on={p.id === chosen}
+          onPress={() => onPress(p)}
+        />
+      ))}
+    </Panel>
+  );
 }
 
 /**
@@ -195,9 +236,7 @@ export function PlacePicker({
   onPick: (place: PlaceRef | null) => void;
 }) {
   const { t } = useI18n();
-  const { colors } = useTheme();
   const { places } = usePlaces(filtering);
-  const line = usePlaceLine();
   const [query, setQuery] = useState('');
   const shown = places?.filter((p) => matchesPlace(p, query)).sort(byName) ?? [];
   const pick = (p: PlaceRef | null) => {
@@ -212,34 +251,20 @@ export function PlacePicker({
       title={t(filtering ? 'places.filterTitle' : 'places.chooseTitle')}
     >
       <SearchField value={query} onChangeText={setQuery} placeholder={t('places.searchHint')} />
-      <View style={{ marginTop: 6 }}>
-        {shown.map((p) => (
-          <ListRow
-            key={p.id}
-            leading={<PlaceMark place={p} size={40} />}
-            title={p.name}
-            subtitle={line(p, false)}
-            trailing={
-              <Icon
-                name={selected?.id === p.id ? 'check' : 'next'}
-                color={selected?.id === p.id ? colors.green : colors.muted}
-                size={17}
-              />
-            }
-            onPress={() => pick(p)}
-          />
-        ))}
-        {places && !shown.length ? (
-          <EmptyState
-            icon="search"
-            title={t('places.noneFound')}
-            text={t(filtering ? 'places.noneFoundFilter' : 'places.noneFoundText')}
-          />
-        ) : null}
-      </View>
+      <SectionLine title={t(query.trim() ? 'places.results' : 'places.all')} />
+      {shown.length ? (
+        <PlaceRows items={shown} chosen={selected?.id} onPress={pick} />
+      ) : places ? (
+        <EmptyState
+          art="lens"
+          title={t('places.noneFound')}
+          text={t(filtering ? 'places.noneFoundFilter' : 'places.noneFoundText')}
+        />
+      ) : null}
       <View style={{ marginTop: 12, gap: 4 }}>
         {filtering ? null : (
           <Button
+            kind="secondary"
             icon="plus"
             label={t('places.createNew')}
             onPress={() => {

@@ -291,11 +291,14 @@ export function FlowTotals({
   received,
   currency,
   hidden,
+  bare,
 }: {
   spent: number;
   received: number;
   currency: string;
   hidden: boolean;
+  /** Without the difference (design totals() of places). */
+  bare?: boolean;
 }) {
   const { t, lang } = useI18n();
   const half = (icon: IconName, color: string, label: string, v: number) => (
@@ -317,7 +320,7 @@ export function FlowTotals({
     </View>
   );
   return (
-    <HeroPanel round={23} stitch={STITCH} style={{ paddingTop: 16, paddingBottom: 14 }}>
+    <HeroPanel round={23} stitch={STITCH} style={{ paddingTop: 16, paddingBottom: bare ? 17 : 14 }}>
       <View style={{ flexDirection: 'row' }}>
         {half('outgoing', '#ffc476', t('places.spent'), spent)}
         <View style={{ position: 'absolute', top: 0, bottom: 0, left: '50%' }}>
@@ -325,28 +328,30 @@ export function FlowTotals({
         </View>
         {half('incoming', '#98ecc0', t('places.received'), received)}
       </View>
-      <View
-        accessible
-        style={{
-          flexDirection: 'row',
-          justifyContent: 'space-between',
-          gap: 9,
-          marginTop: 13,
-          marginHorizontal: 18,
-          paddingTop: 11,
-        }}
-      >
-        <DashedLine color="#ffffff45" />
-        <AppText variant="small" style={{ color: '#daeae3', fontSize: 13 }}>
-          {t('places.net')}
-        </AppText>
-        <AppText
-          variant="label"
-          style={{ color: '#ffffff', fontSize: 13.5, fontVariant: ['tabular-nums'] }}
+      {bare ? null : (
+        <View
+          accessible
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            gap: 9,
+            marginTop: 13,
+            marginHorizontal: 18,
+            paddingTop: 11,
+          }}
         >
-          {formatMoney(received - spent, currency, lang, { hidden, signed: received !== spent })}
-        </AppText>
-      </View>
+          <DashedLine color="#ffffff45" />
+          <AppText variant="small" style={{ color: '#daeae3', fontSize: 13 }}>
+            {t('places.net')}
+          </AppText>
+          <AppText
+            variant="label"
+            style={{ color: '#ffffff', fontSize: 13.5, fontVariant: ['tabular-nums'] }}
+          >
+            {formatMoney(received - spent, currency, lang, { hidden, signed: received !== spent })}
+          </AppText>
+        </View>
+      )}
     </HeroPanel>
   );
 }

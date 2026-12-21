@@ -3,8 +3,10 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { api, type Place, type PlaceType } from '@/api';
 import { Icon } from '@/components/icon';
-import { AppText, BottomSheet, Button, Notice, sink, TextField } from '@/components/ui';
+import { AppText, BottomSheet, Button, sink, TextField } from '@/components/ui';
+import { ColorDots } from '@/features/accounts/ui';
 import { Desk } from '@/features/home/desk';
+import { mix } from '@/features/labels';
 import { PersonOption } from '@/features/people/ui';
 import {
   colorOf,
@@ -31,7 +33,13 @@ export default function PlaceForm() {
 
 function EditLoader({ id }: { id: string }) {
   const { place } = usePlace(id);
-  return place ? <Editor place={place} /> : null;
+  const { t } = useI18n();
+  if (place) return <Editor place={place} />;
+  return (
+    <Desk title={t('places.editTitle')} onBack={() => router.back()}>
+      {null}
+    </Desk>
+  );
 }
 
 function Editor({ place }: { place?: Place }) {
@@ -91,6 +99,7 @@ function Editor({ place }: { place?: Place }) {
     <Desk
       title={t(place ? 'places.editTitle' : 'places.add')}
       onBack={() => router.back()}
+      float
       footer={
         <Button
           label={t(place ? 'accounts.save' : inline ? 'places.saveUse' : 'places.save')}
@@ -105,7 +114,7 @@ function Editor({ place }: { place?: Place }) {
         onPress={() => setChoosing(true)}
         style={({ pressed }) => ({ marginTop: 8, ...sink(pressed) })}
       >
-        <PlaceCover place={{ type, color, image: null, photo: shown }} height={128} radius={22} />
+        <PlaceCover place={{ type, color, image: null, photo: shown }} height={133} radius={20} />
         <View
           style={{
             position: 'absolute',
@@ -117,11 +126,11 @@ function Editor({ place }: { place?: Place }) {
             paddingVertical: 7,
             paddingHorizontal: 12,
             borderRadius: 18,
-            backgroundColor: colors.paper,
+            backgroundColor: '#15382fee',
           }}
         >
-          <Icon name="camera" color={colors.ink} size={16} />
-          <AppText style={{ fontSize: 13, fontWeight: '700' }}>
+          <Icon name="camera" color="#ffffff" size={16} />
+          <AppText style={{ fontSize: 12.5, fontWeight: '700', color: '#ffffff' }}>
             {t(shown ? 'places.changePhoto' : 'places.addPhoto')}
           </AppText>
         </View>
@@ -135,13 +144,8 @@ function Editor({ place }: { place?: Place }) {
         }}
         placeholder={t('places.namePlaceholder')}
         maxLength={100}
-        error={fieldError('name')}
+        error={unnamed ? t('places.errors.name') : fieldError('name')}
       />
-      {unnamed ? (
-        <View style={{ marginTop: 10 }}>
-          <Notice kind="error" icon="warn" text={t('places.errors.name')} />
-        </View>
-      ) : null}
       <AppText variant="label" style={{ marginTop: 20, marginBottom: 8, fontSize: 14 }}>
         {t('places.type')}
       </AppText>
@@ -157,16 +161,19 @@ function Editor({ place }: { place?: Place }) {
               style={{
                 flex: 1,
                 alignItems: 'center',
-                gap: 5,
-                paddingVertical: 11,
+                gap: 7,
+                paddingVertical: 14,
                 borderRadius: 16,
-                borderWidth: on ? 2 : 1,
+                borderWidth: 1,
                 borderColor: on ? colors.green : colors.line,
-                backgroundColor: on ? colors.tints.mint.bg : colors.paper,
+                backgroundColor: on ? mix(colors.green, colors.paper, 0.1) : colors.paper,
               }}
             >
-              <Icon name={TYPE_ICON[k]} color={on ? colors.green : colors.ink} size={21} />
-              <AppText style={{ fontSize: 12.5, fontWeight: '700' }}>
+              <Icon name={TYPE_ICON[k]} color={on ? colors.link : colors.ink} size={22} />
+              <AppText
+                numberOfLines={1}
+                style={{ fontSize: 12, fontWeight: '700', color: on ? colors.link : colors.ink }}
+              >
                 {t(`places.types.${k}`)}
               </AppText>
             </Pressable>
@@ -184,29 +191,12 @@ function Editor({ place }: { place?: Place }) {
       <AppText variant="label" style={{ marginTop: 20, marginBottom: 8, fontSize: 14 }}>
         {t('places.color')}
       </AppText>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        {Object.entries(PLACE_COLORS).map(([key, hex]) => (
-          <Pressable
-            key={key}
-            accessibilityRole="radio"
-            accessibilityLabel={t(`places.colors.${key as keyof typeof PLACE_COLORS}`)}
-            accessibilityState={{ checked: color === hex }}
-            onPress={() => setColor(hex)}
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: 22,
-              backgroundColor: hex,
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderWidth: 3,
-              borderColor: color === hex ? colors.paper : 'transparent',
-            }}
-          >
-            {color === hex ? <Icon name="check" color="#ffffff" size={20} /> : null}
-          </Pressable>
-        ))}
-      </View>
+      <ColorDots
+        colors={PLACE_COLORS}
+        label={(k) => t(`places.colors.${k}`)}
+        value={color}
+        onChange={setColor}
+      />
 
       <BottomSheet
         visible={choosing}
@@ -240,6 +230,9 @@ function Editor({ place }: { place?: Place }) {
             }}
           />
         ) : null}
+        <View style={{ marginTop: 10 }}>
+          <Button kind="link" label={t('common.cancel')} onPress={() => setChoosing(false)} />
+        </View>
       </BottomSheet>
     </Desk>
   );

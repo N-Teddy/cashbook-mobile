@@ -2044,7 +2044,6 @@ export const fr: Dictionary = {
     restore: 'Restaurer le lieu',
     restoreDesc: 'L’utiliser pour de nouvelles opérations',
     delete: 'Supprimer le lieu',
-    deleteDesc: 'Seulement pour les lieux inutilisés',
     confirm: {
       archiveTitle: 'Archiver {{name}} ?',
       archiveText:
@@ -2073,6 +2072,11 @@ export const fr: Dictionary = {
     noTxHereText: 'Essayez une autre période ou un autre filtre.',
     applyFilters: 'Appliquer les filtres',
     reset: 'Réinitialiser',
+    kind: 'Type',
+    allKinds: 'Tous',
+    deleteUnused: 'Jamais utilisé, il peut être supprimé',
+    lockedUsed: 'Utilisé par {{count}}. Archivez-le plutôt',
+    lockedKept: 'Utilisé par {{count}}, il doit être conservé',
   },
   dates: {
     week: 'Dans une semaine',

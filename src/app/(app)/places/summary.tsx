@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { View } from 'react-native';
 import { AppText, Button } from '@/components/ui';
 import type { Period } from '@/features/accounts';
 import { Chips } from '@/features/accounts/ui';
@@ -7,10 +8,11 @@ import { useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
 import { Panel, SectionLine } from '@/features/home/ui';
 import { useCategories } from '@/features/labels';
-import { Line, Stats } from '@/features/people/ui';
+import { Line } from '@/features/people/ui';
 import { usePlace, usePlaceSummary } from '@/features/places';
 import { Bars, PlaceTitle } from '@/features/places/ui';
 import { useActiveProfile } from '@/features/profiles';
+import { FlowTotals } from '@/features/transactions/ui';
 import { useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
 
@@ -33,6 +35,7 @@ export default function PlaceSummaryScreen() {
     <Desk
       title={t('places.summaryTitle')}
       onBack={() => router.back()}
+      float
       footer={
         <Button
           label={t('places.viewHistory')}
@@ -47,12 +50,15 @@ export default function PlaceSummaryScreen() {
         label={(k) => t(`accounts.periods.${k}`)}
         onChange={setPeriod}
       />
-      <Stats
-        items={[
-          { label: t('places.spent'), value: money(summary?.totalExpense ?? 0) },
-          { label: t('places.received'), value: money(summary?.totalIncome ?? 0) },
-        ]}
-      />
+      <View style={{ marginTop: 18 }}>
+        <FlowTotals
+          bare
+          spent={summary?.totalExpense ?? 0}
+          received={summary?.totalIncome ?? 0}
+          currency={profile?.currency ?? ''}
+          hidden={hidden}
+        />
+      </View>
       <Panel style={{ paddingHorizontal: 15, marginTop: 14 }}>
         <Line
           first
