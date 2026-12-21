@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppText, Title } from '@/components/ui';
-import { useI18n } from '@/i18n';
+import { AppText, Button, Title } from '@/components/ui';
+import { Steps } from '@/features/profiles/ui';
+import { type TKey, useI18n } from '@/i18n';
+import { useKeyboardHeight } from '@/lib/keyboard';
 import { radius, useTheme } from '@/theme';
 import { RoundButton } from './ui';
 
@@ -11,22 +13,31 @@ export function Desk({
   title,
   onBack,
   right,
+  heading,
   children,
   footer,
   float,
+  link,
 }: {
   title: string;
   onBack: () => void;
   right?: ReactNode;
+  /** Drawn in place of the back button and title row. */
+  heading?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
   /** The footer is one button lying over the page, which scrolls under it (design .desk > .primary). */
   float?: boolean;
+  /** A second, quieter action in a pill under the floating button. */
+  link?: { label: string; onPress: () => void };
 }) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const bottom = insets.bottom + 18;
+  // While typing, the button waits under the page: floating, it would cover the field in use.
+  const typing = useKeyboardHeight() > 0;
+  const floats = float && !typing;
   return (
     // Lifts the footer above the keyboard, like Screen (Android is edge-to-edge: no window resize).
     <KeyboardAvoidingView
@@ -35,41 +46,91 @@ export function Desk({
     >
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: float ? bottom + 82 : 24 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingBottom: floats ? bottom + (link ? 124 : 82) : 24,
+        }}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 8 }}>
-          <RoundButton icon="back" label={t('common.back')} onPress={onBack} />
-          <View style={{ flex: 1 }}>
-            <Title
-              text={title}
-              numberOfLines={1}
-              style={{ fontSize: 24, lineHeight: 32, letterSpacing: -1 }}
-            />
+        {heading ?? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 8 }}>
+            <RoundButton icon="back" label={t('common.back')} onPress={onBack} />
+            <View style={{ flex: 1 }}>
+              <Title
+                text={title}
+                numberOfLines={1}
+                style={{ fontSize: 24, lineHeight: 32, letterSpacing: -1 }}
+              />
+            </View>
+            {right}
           </View>
-          {right}
-        </View>
+        )}
         {children}
       </ScrollView>
-      {footer && float ? (
+      {footer && floats ? (
         <View
-          style={{
-            position: 'absolute',
-            left: 20,
-            right: 20,
-            bottom,
-            borderRadius: radius.button,
-            backgroundColor: colors.bg, // a disabled button is see-through
-            boxShadow: '0 8px 18px #0d392e30',
-          }}
+          pointerEvents="box-none"
+          style={{ position: 'absolute', left: 20, right: 20, bottom, gap: 6 }}
         >
-          {footer}
+          <View
+            style={{
+              borderRadius: radius.button,
+              backgroundColor: colors.bg, // a disabled button is see-through
+              boxShadow: '0 8px 18px #0d392e30',
+            }}
+          >
+            {footer}
+          </View>
+          {link ? (
+            <View
+              style={{
+                alignSelf: 'center',
+                paddingHorizontal: 16,
+                borderRadius: 20,
+                backgroundColor: `${colors.bg}db`,
+              }}
+            >
+              <Button kind="link" {...link} />
+            </View>
+          ) : null}
         </View>
       ) : footer ? (
-        <View style={{ paddingHorizontal: 20, paddingBottom: bottom, paddingTop: 10 }}>
+        <View style={{ paddingHorizontal: 20, paddingBottom: bottom, paddingTop: 10, gap: 6 }}>
           {footer}
+          {link ? <Button kind="link" {...link} /> : null}
         </View>
       ) : null}
     </KeyboardAvoidingView>
+  );
+}
+
+/** Head of a page that is one step of a few (design flowHead()): back and progress, then the title. */
+export function FlowHead({
+  title,
+  steps,
+  n,
+  onBack,
+}: {
+  title: string;
+  steps: readonly TKey[];
+  n: 1 | 2 | 3;
+  onBack: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <View style={{ paddingTop: 3, marginBottom: 20 }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          marginBottom: 24,
+        }}
+      >
+        <RoundButton icon="back" label={t('common.back')} onPress={onBack} />
+        <Steps n={n} phases={steps} />
+      </View>
+      <Title text={title} />
+    </View>
   );
 }
 

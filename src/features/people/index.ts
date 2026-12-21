@@ -1,8 +1,7 @@
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { api, type Person, type Transaction } from '@/api';
 import { report } from '@/feedback';
-import { pickContact } from '@/lib/device';
 
 /** Positive net: they owe you; negative: you owe them. */
 export type Direction = 'owed' | 'owing' | 'settled';
@@ -147,8 +146,10 @@ export function usePerson(id: string) {
   return { person, reload: load };
 }
 
-/** Prefill the person form from the system contact picker (nothing happens if cancelled or refused). */
-export async function addFromContacts() {
-  const c = await pickContact();
-  if (c) router.push({ pathname: '/people/form', params: { name: c.name, phone: c.phone ?? '' } });
+const digits = (phone?: string | null) => phone?.replace(/\D/g, '') ?? '';
+
+/** The same number, written with or without its country code ("+237 670…" and "670…"). */
+export function samePhone(a?: string | null, b?: string | null) {
+  const [short, long] = [digits(a), digits(b)].sort((x, y) => x.length - y.length);
+  return short.length > 7 && long.endsWith(short.replace(/^0+/, ''));
 }

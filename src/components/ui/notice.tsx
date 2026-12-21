@@ -1,4 +1,5 @@
 import { View } from 'react-native';
+import { SpotArt, type SpotName } from '@/art';
 import { useTheme } from '@/theme';
 import { Icon, type IconName } from '../icon';
 import { AppText } from './text';
@@ -36,34 +37,50 @@ export function Notice({
   );
 }
 
-/** Centred empty-list state: icon tile, title, one line of direction and an optional action below. */
+/** Centred empty-list state: illustration or icon tile, title, one line of direction and an optional action below. */
 export function EmptyState({
   icon,
+  art,
   title,
   text,
   action,
 }: {
-  icon: IconName;
+  icon?: IconName;
+  /** Drawn in place of the icon (design .pBlank .spot). */
+  art?: SpotName;
   title: string;
   text?: string;
   action?: React.ReactNode;
 }) {
   const { colors } = useTheme();
   return (
-    <View style={{ marginVertical: 36, marginHorizontal: 15, alignItems: 'center' }}>
-      <View
-        style={{
-          width: 64,
-          height: 64,
-          borderRadius: 32,
-          backgroundColor: colors.tile.bg,
-          alignItems: 'center',
-          justifyContent: 'center',
-          marginBottom: 16,
-        }}
-      >
-        <Icon name={icon} color={colors.tile.fg} size={28} />
-      </View>
+    <View
+      style={{
+        marginTop: art ? 22 : 36,
+        marginBottom: 36,
+        marginHorizontal: 15,
+        alignItems: 'center',
+      }}
+    >
+      {art ? (
+        <View style={{ marginBottom: 8 }}>
+          <SpotArt name={art} size="blank" />
+        </View>
+      ) : icon ? (
+        <View
+          style={{
+            width: 64,
+            height: 64,
+            borderRadius: 32,
+            backgroundColor: colors.tile.bg,
+            alignItems: 'center',
+            justifyContent: 'center',
+            marginBottom: 16,
+          }}
+        >
+          <Icon name={icon} color={colors.tile.fg} size={28} />
+        </View>
+      ) : null}
       <AppText variant="heading" center>
         {title}
       </AppText>

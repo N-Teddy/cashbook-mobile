@@ -4,31 +4,41 @@ import Svg, { Defs, Line, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { AccountType, Profile } from '@/api';
 import { AccountArt, FaceArt } from '@/art';
 import { AppText, Heading, PinDots, PinPad, Screen, TopBar } from '@/components/ui';
-import { useI18n } from '@/i18n';
+import { type TKey, useI18n } from '@/i18n';
 import { radius, useTheme } from '@/theme';
 import { artFor } from './index';
 
 const PHASES = ['setup.phaseProfile', 'setup.phaseSecurity', 'setup.phaseAccount'] as const;
 
+type Phases = readonly TKey[];
+
 /**
  * Setup progress (design .steps): the phase's name and one segment per phase. `part` is how far
  * into the phase the screen is, so the bar is never full before the end.
  */
-export function Steps({ n, part = 0.5 }: { n: 1 | 2 | 3; part?: number }) {
+export function Steps({
+  n,
+  part = 0.5,
+  phases = PHASES,
+}: {
+  n: 1 | 2 | 3;
+  part?: number;
+  phases?: Phases;
+}) {
   const { t } = useI18n();
   const { colors } = useTheme();
-  const phase = t(PHASES[n - 1]);
+  const phase = t(phases[n - 1]);
   return (
     <View
       accessible
-      accessibilityLabel={t('setup.step', { n, phase })}
+      accessibilityLabel={t('setup.step', { n, of: phases.length, phase })}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 13 }}
     >
       <AppText variant="label" tone="muted" style={{ fontSize: 13 }}>
         {phase}
       </AppText>
       <View style={{ flexDirection: 'row', gap: 4 }}>
-        {PHASES.map((key, i) => (
+        {phases.map((key, i) => (
           <View
             key={key}
             style={{

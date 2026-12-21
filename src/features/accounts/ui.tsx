@@ -3,11 +3,13 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { Account } from '@/api';
+import { AccountArt } from '@/art';
 import { Icon, type IconName } from '@/components/icon';
 import { AppText, BottomSheet, Button, sink } from '@/components/ui';
 import { type MoneyTab, setMoneyTab } from '@/features/funds/tab';
 import type { Tint } from '@/features/home';
 import { Token } from '@/features/home/ui';
+import { ACCOUNT_KINDS } from '@/features/profiles';
 import { useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
 import { useTheme } from '@/theme';
@@ -127,6 +129,34 @@ export function MoneyCard({ children }: { children: ReactNode }) {
         <Rect width={size.width} height={size.height} fill="url(#acc)" />
       </Svg>
       {children}
+    </View>
+  );
+}
+
+/** An account's picture on its tint, or the icon chosen for it (design accountStamp()). */
+export function AccountStamp({
+  account,
+  size = 36,
+}: {
+  account: Pick<Account, 'type' | 'icon' | 'color'>;
+  size?: number;
+}) {
+  const { colors } = useTheme();
+  const { icon, tint } = lookOf(account);
+  const art = ACCOUNT_KINDS.find((k) => k.art === icon)?.art;
+  if (!art) return <Token icon={icon} tint={tint} size={size} iconSize={size * 0.55} />;
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 3,
+        backgroundColor: colors.tints[tint].bg,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <AccountArt name={art} size={size * 0.84} />
     </View>
   );
 }

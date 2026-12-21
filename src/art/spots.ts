@@ -54,16 +54,45 @@ const SPOTS = {
   <path d="M103 54Q102 22 140 16Q136 50 103 54" fill="#267659"/><path d="M103 54Q106 26 140 16Q116 30 103 54" fill="#55996c"/>
   <path d="M99 62Q74 58 68 30Q96 34 99 62" fill="#f4a83f"/><path d="M99 62Q78 54 68 30Q82 46 99 62" fill="#db8226"/>
   ${coin(44, 144, 0.5, -12)}${coin(166, 142, 0.4, 14)}${sparkle(152, 40, 0.5)}`,
+  lens: `<g transform="rotate(-6 92 96)"><rect x="42" y="62" width="92" height="66" rx="11" fill="#0d392e"/><rect x="42" y="57" width="92" height="66" rx="11" fill="#fff7dc"/>
+  <path d="M56 76h40M56 90h30M56 104h22" stroke="#ecd39b" stroke-width="5" stroke-linecap="round"/></g>
+  <path d="M132 120l22 24" stroke="#0d392e" stroke-width="13" stroke-linecap="round"/><path d="M132 117l22 24" stroke="#c37227" stroke-width="11" stroke-linecap="round"/><path d="M135 120l15 16" stroke="#f4a83f" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="116" cy="98" r="30" fill="#0d392e"/><circle cx="116" cy="94" r="30" fill="url(#jade)"/><circle cx="116" cy="94" r="21" fill="#dff0d6"/>
+  <path d="M103 88a14 14 0 0 1 12-9" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M106 99h20" stroke="#88af86" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="1 8.5"/>`,
+  crate: `<g transform="rotate(-7 84 60)"><rect x="66" y="40" width="54" height="46" rx="5" fill="#f6e6bd"/><path d="M75 52h32M75 63h20" stroke="#dcc790" stroke-width="4" stroke-linecap="round"/></g>
+  <rect x="58" y="84" width="84" height="68" rx="9" fill="#0d392e"/><rect x="58" y="80" width="84" height="68" rx="9" fill="url(#jade)"/>
+  <rect x="65" y="94" width="70" height="47" rx="5" ${stitch}/>
+  <rect x="50" y="70" width="100" height="20" rx="7" fill="#0d392e"/><rect x="50" y="66" width="100" height="20" rx="7" fill="#2c7056"/>
+  <path d="M60 73h50" stroke="#689c7c" stroke-width="3" stroke-linecap="round"/>
+  <rect x="82" y="106" width="36" height="16" rx="5" fill="#fff7dc"/><path d="M90 114h20" stroke="#d79956" stroke-width="3.4" stroke-linecap="round"/>${coin(158, 140, 0.42, 14)}`,
+  gift: `<rect x="58" y="94" width="84" height="60" rx="9" fill="#0d392e"/><rect x="58" y="90" width="84" height="60" rx="9" fill="url(#jade)"/>
+  <rect x="50" y="74" width="100" height="22" rx="7" fill="#2c7056"/><path d="M60 81h26" stroke="#689c7c" stroke-width="3" stroke-linecap="round"/>
+  <rect x="92" y="74" width="16" height="76" fill="#f4a83f"/><rect x="101" y="74" width="7" height="76" fill="#db8226"/>
+  <path d="M100 74Q76 38 60 56Q58 74 100 74" fill="#ffca62"/><path d="M100 74Q124 38 140 56Q142 74 100 74" fill="#f4a83f"/>
+  <circle cx="100" cy="74" r="7.5" fill="#c37227"/><circle cx="100" cy="72.500" r="7.500" fill="#ffca62"/>${coin(154, 140, 0.42, 14)}${coin(46, 142, 0.34, -14)}`,
 };
 export type SpotName = keyof typeof SPOTS;
 
-/** Scene above the title of message screens, drawn at 200x170. */
-export function spotXml(name: SpotName, stage: string, ground: string) {
+// A coin in the scene's corner saying what happened to the money (design spotCoin).
+const GLYPHS = {
+  check: 'M146 58l4.5 5 8-9.5',
+  in: 'M158 52l-11 11m0-8.5v8.5h8.5',
+  out: 'M146 64l11-11m-8.5 0h8.5v8.5',
+};
+export type Glyph = keyof typeof GLYPHS;
+const spotCoin = (
+  glyph: Glyph,
+) => `<circle cx="152" cy="61" r="17" fill="#c37227"/><circle cx="152" cy="58" r="17" fill="#ffca62"/><circle cx="152" cy="58" r="12.6" fill="#f4a83f" stroke="#ffdf86" stroke-width="1.6"/>
+  <path d="${GLYPHS[glyph]}" fill="none" stroke="#fff1b8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+/** Scene above the title of message screens, drawn at 200x170; without a name, an empty stage. */
+export function spotXml(name: SpotName | null, stage: string, ground: string, glyph?: Glyph) {
   return `<svg viewBox="0 0 200 170">${defs}
   <circle class="stage" cx="100" cy="84" r="68"/><ellipse fill="${ground}" cx="100" cy="152" rx="84" ry="7"/>
   <path d="M22 102C2 44 92 12 118 34S90 66 102 40S172 8 184 90" fill="none" stroke="#98af98" stroke-width="1.3" stroke-dasharray="4 6"/>
   ${sprig(42, 151, 0.42, -12)}${sprig(162, 151, -0.4, 22)}
-  ${SPOTS[name]}
+  ${name ? SPOTS[name] : ''}${glyph ? spotCoin(glyph) : ''}
   <circle cx="18" cy="72" r="2.2" fill="#46785e"/><circle cx="168" cy="20" r="2.2" fill="#dc8e36"/>
   ${sparkle(36, 32, 0.6)}${sparkle(180, 50, 0.4, '#41815c')}</svg>`.replaceAll(
     'class="stage"',

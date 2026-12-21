@@ -5,14 +5,14 @@ import type { Dashboard, Transaction } from '@/api';
 import { AccountArt, TotalArt } from '@/art';
 import { Icon, type IconName } from '@/components/icon';
 import { AppText, Button, rowTint, sink } from '@/components/ui';
-import { LabelMark } from '@/features/labels/ui';
+import { LabelMark, Trail } from '@/features/labels/ui';
 import { artFor } from '@/features/profiles';
 import { DashedLine } from '@/features/profiles/ui';
 import { type TxQuery, useLastDay } from '@/features/transactions';
 import { useI18n } from '@/i18n';
 import { formatDate, formatMoney } from '@/lib/format';
 import { useTheme } from '@/theme';
-import { ACCOUNT_TINT, dayTotal, groupByDay, type Tint, txLook } from './index';
+import { ACCOUNT_TINT, dayTotal, groupByDay, type Tint, type TxLook, txLook } from './index';
 
 /** Rounded icon square in one of the design's tints (design .token). */
 export function Token({
@@ -115,7 +115,7 @@ export function SectionLine({
 const isLong = (amount: string) => amount.replace(/\D*$/, '').length > 10;
 
 /** Large amount with a small currency, shrunk to stay on one line (design amount()). */
-function Amount({
+export function Amount({
   text,
   currency,
   size,
@@ -461,22 +461,59 @@ export function Panel({ children, style }: { children: ReactNode; style?: object
   );
 }
 
+/** How a list names its entries; `via` stands in place of the account. */
+export type EntryLook = (tx: Transaction) => TxLook & { via?: string };
+
+/** A few entries on one thread in a card without dates (design txList, not grouped). */
+export function TransactionThread({
+  items,
+  hidden,
+  look,
+  onPress,
+}: {
+  items: Transaction[];
+  hidden: boolean;
+  look?: EntryLook;
+  onPress: (tx: Transaction) => void;
+}) {
+  return (
+    <Panel style={{ paddingHorizontal: 16, paddingVertical: 5 }}>
+      {items.map((tx, i) => (
+        <Entry
+          key={tx.id}
+          tx={tx}
+          hidden={hidden}
+          look={look}
+          when="short"
+          first={i === 0}
+          last={i === items.length - 1}
+          onPress={() => onPress(tx)}
+        />
+      ))}
+    </Panel>
+  );
+}
+
 /**
  * Transactions in dated cards, each card's entries hanging on one stitched thread (design txList).
  * `more`: the list stops before the last entry, so its last day may be cut short; `query` says which
- * entries the list is made of, to total that day in full.
+ * entries the list is made of, to total that day in full. `trail` adds each entry's labels.
  */
 export function TransactionDays({
   items,
   hidden,
   more,
   query,
+  look,
+  trail,
   onPress,
 }: {
   items: Transaction[];
   hidden: boolean;
   more: boolean;
   query?: TxQuery;
+  look?: EntryLook;
+  trail?: boolean;
   onPress: (tx: Transaction) => void;
 }) {
   const { t, lang } = useI18n();
@@ -527,6 +564,8 @@ export function TransactionDays({
               key={tx.id}
               tx={tx}
               hidden={hidden}
+              look={look}
+              trail={trail}
               first={i === 0}
               last={i === day.items.length - 1}
               onPress={() => onPress(tx)}
@@ -542,25 +581,35 @@ export function TransactionDays({
 function Entry({
   tx,
   hidden,
+  look: named,
+  trail,
+  when = 'time',
   first,
   last,
   onPress,
 }: {
   tx: Transaction;
   hidden: boolean;
+  look?: EntryLook;
+  trail?: boolean;
+  /** What the small line says of the moment: the hour, or the day when the card has no date. */
+  when?: 'time' | 'short';
   first: boolean;
   last: boolean;
   onPress: () => void;
 }) {
   const { t, lang } = useI18n();
   const { colors } = useTheme();
-  const look = txLook(tx, t);
+  const look: ReturnType<EntryLook> = named?.(tx) ?? txLook(tx, t);
   const amount = formatMoney(Math.abs(Number(tx.amount)) * (look.sign || 1), tx.currency, lang, {
     hidden,
     signed: look.sign !== 0,
   });
+  // A list with its own names keeps its own tokens too.
+  const mark = named ? null : tx.category;
+  const time = formatDate(tx.date, lang, when);
   // The token is already the same arrow when the entry has no category.
-  const arrow = !tx.category && (look.icon === 'incoming' || look.icon === 'outgoing');
+  const arrow = !mark && (look.icon === 'incoming' || look.icon === 'outgoing');
   return (
     <Pressable
       accessibilityRole="button"
@@ -599,8 +648,8 @@ function Entry({
         </View>
       )}
       <View>
-        {tx.category ? (
-          <LabelMark item={tx.category} size={40} iconSize={20} round />
+        {mark ? (
+          <LabelMark item={mark} size={40} iconSize={20} round />
         ) : (
           <Token icon={look.icon} tint={look.tint} size={40} round iconSize={20} />
         )}
@@ -636,12 +685,21 @@ function Entry({
         <AppText variant="small" numberOfLines={1} style={{ fontSize: 12 }}>
           {[
             tx.isReversed ? t('accounts.reversed') : null,
-            tx.account?.name,
-            formatDate(tx.date, lang, 'time'),
+            when === 'short' ? time : null,
+            look.via ?? tx.account?.name,
+            when === 'time' ? time : null,
           ]
             .filter(Boolean)
             .join(' · ')}
         </AppText>
+        {trail ? (
+          <Trail
+            category={tx.category}
+            place={tx.place}
+            collection={tx.collection}
+            tags={tx.tags}
+          />
+        ) : null}
       </View>
       <AppText
         variant="bodyStrong"

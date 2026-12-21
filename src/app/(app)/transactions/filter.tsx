@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Icon } from '@/components/icon';
@@ -15,13 +15,14 @@ import {
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme';
 
-/** Narrow the history by category and tags, or find entries missing them (design txFilters). */
+/** Narrow the history by category and tags, or find entries missing them (design txFilters). `list`: whose filter. */
 export default function FilterTransactions() {
   const { t } = useI18n();
   const { colors } = useTheme();
-  const [draft, setDraft] = useState<LedgerFilter>(useLedgerFilter());
+  const { list } = useLocalSearchParams<{ list?: string }>();
+  const [draft, setDraft] = useState<LedgerFilter>(useLedgerFilter(list));
   const apply = (filter: LedgerFilter) => {
-    setLedgerFilter(filter);
+    setLedgerFilter(filter, list);
     router.back();
   };
   const toggle = (key: 'noCategory' | 'noTags', label: string, first?: boolean) => (
@@ -69,12 +70,9 @@ export default function FilterTransactions() {
     <Desk
       title={t('labels.filter.title')}
       onBack={() => router.back()}
-      footer={
-        <View style={{ gap: 6 }}>
-          <Button label={t('labels.filter.show')} onPress={() => apply(draft)} />
-          <Button kind="link" label={t('labels.filter.reset')} onPress={() => apply(NO_FILTER)} />
-        </View>
-      }
+      float
+      footer={<Button label={t('labels.filter.show')} onPress={() => apply(draft)} />}
+      link={{ label: t('labels.filter.reset'), onPress: () => apply(NO_FILTER) }}
     >
       <AppText style={{ marginTop: 6 }}>{t('labels.filter.lead')}</AppText>
       <LabelFields

@@ -1,7 +1,15 @@
 import { router, useFocusEffect, useNavigation } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Circle } from 'react-native-svg';
 import { api, type Dashboard, type Profile } from '@/api';
 import { Icon } from '@/components/icon';
 import { AppText, Button, EmptyState, sink, Title } from '@/components/ui';
@@ -224,14 +232,25 @@ function Greeting({ profile, focus }: { profile?: Profile; focus?: string }) {
           borderRadius: 22,
           alignItems: 'center',
           justifyContent: 'center',
-          borderWidth: focus ? 0 : 1.4,
-          borderStyle: 'dashed',
-          borderColor: dial.line,
           backgroundColor: focus ? dial.on : 'transparent',
           boxShadow: focus ? '0 0 0 4px #ffca6240, 0 3px 0 #c37227' : undefined,
           ...sink(pressed, 0.93),
         })}
       >
+        {focus ? null : (
+          // Drawn: Android's own dashed border has much coarser dashes.
+          <Svg width={43} height={43} style={StyleSheet.absoluteFill}>
+            <Circle
+              cx={21.5}
+              cy={21.5}
+              r={20.8}
+              fill="none"
+              stroke={dial.line}
+              strokeWidth={1.4}
+              strokeDasharray="4.2 2.8"
+            />
+          </Svg>
+        )}
         <Icon name="focus" color={focus ? dial.onFg : dial.fg} size={21} />
       </Pressable>
     </View>

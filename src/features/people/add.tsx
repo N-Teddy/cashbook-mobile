@@ -2,7 +2,6 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 import { AppText, BottomSheet, Button } from '@/components/ui';
 import { useI18n } from '@/i18n';
-import { addFromContacts } from './index';
 import { FacesArt, PersonOption } from './ui';
 
 export type AddStep = 'source' | 'access';
@@ -43,7 +42,7 @@ export function AddPersonSheets({
         />
       </BottomSheet>
       <BottomSheet visible={step === 'access'} onClose={() => onStep(null)}>
-        <FacesArt />
+        <FacesArt faces={[1, 2, 5]} />
         <AppText variant="heading" center style={{ fontSize: 23, marginBottom: 12 }}>
           {t('people.accessTitle')}
         </AppText>
@@ -55,7 +54,7 @@ export function AddPersonSheets({
             label={t('people.chooseContacts')}
             onPress={() => {
               onStep(null);
-              addFromContacts();
+              router.push('/people/contacts');
             }}
           />
           <Button kind="link" label={t('people.manualInstead')} onPress={manual} />

@@ -4,7 +4,7 @@ import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-nativ
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Person } from '@/api';
 import { Icon } from '@/components/icon';
-import { AppText, Button, EmptyState } from '@/components/ui';
+import { AppText, Button, EmptyState, Title } from '@/components/ui';
 import { Chips, Fab } from '@/features/accounts/ui';
 import { useHomePrefs } from '@/features/home';
 import { Panel, RoundButton } from '@/features/home/ui';
@@ -52,13 +52,9 @@ export default function People() {
           paddingBottom: 14,
         }}
       >
-        <AppText
-          variant="title"
-          accessibilityRole="header"
-          style={{ fontSize: 29, letterSpacing: -1.3, flex: 1 }}
-        >
-          {t('people.title')}
-        </AppText>
+        <View style={{ flex: 1 }}>
+          <Title text={t('people.title')} style={{ fontSize: 29, letterSpacing: -1.3 }} />
+        </View>
         <RoundButton
           icon="archive"
           label={t('people.archived')}
@@ -87,8 +83,8 @@ export default function People() {
           />
         )}
         {people && !people.length && (
-          <View style={{ alignItems: 'center', paddingTop: 70, paddingHorizontal: 17 }}>
-            <FacesArt />
+          <View style={{ alignItems: 'center', paddingTop: 72, paddingHorizontal: 17 }}>
+            <FacesArt faces={[3, 0, 2]} />
             <AppText
               variant="title"
               center
@@ -155,7 +151,7 @@ export default function People() {
               </View>
             ) : (
               <>
-                <Totals people={people} money={money} onPress={setFilter} />
+                <Totals people={people} currency={currency} money={money} onPress={setFilter} />
                 <View style={{ marginTop: 18, marginBottom: 15 }}>
                   <Chips
                     spread
@@ -182,7 +178,7 @@ export default function People() {
               </Panel>
             ) : (
               <EmptyState
-                icon="search"
+                art="lens"
                 title={t('people.noMatches')}
                 action={
                   <Button

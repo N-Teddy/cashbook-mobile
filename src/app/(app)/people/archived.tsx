@@ -24,7 +24,7 @@ export default function ArchivedPeople() {
       <AppText style={{ marginBottom: 14 }}>{t('people.archivedText')}</AppText>
       {!archived && <ActivityIndicator color={colors.green} style={{ marginTop: 30 }} />}
       {archived?.length ? (
-        <Panel style={{ paddingHorizontal: 16 }}>
+        <Panel style={{ paddingHorizontal: 15, borderRadius: 22 }}>
           {archived.map((p, i) => (
             <PersonRow
               key={p.id}
@@ -37,7 +37,7 @@ export default function ArchivedPeople() {
           ))}
         </Panel>
       ) : archived ? (
-        <EmptyState icon="archive" title={t('people.noArchived')} />
+        <EmptyState art="crate" title={t('people.noArchived')} />
       ) : null}
     </Desk>
   );

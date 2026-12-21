@@ -74,7 +74,7 @@ const CHIP = {
   /** Review and details lines (design .txSummary). */
   small: { height: 30, padX: 9, font: 12, icon: 13 },
   /** Entry form (design .txFields). */
-  field: { height: 38, padX: 11, font: 13, icon: 14 },
+  field: { height: 32, padX: 11, font: 13, icon: 14 },
   /** Lists and pickers (design .oChip). */
   regular: { height: 41, padX: 14, font: 14, icon: 15 },
   /** Editor preview (design .oPreview). */
@@ -330,16 +330,27 @@ export function Palette({
   );
 }
 
-/** Under an entry's name in a list: its category, then up to two tags and "+n" (design trail()). */
+/** Under an entry's name in a list: its category, place and collection, then up to two tags and "+n" (design trail()). */
 export function Trail({
   category,
+  place,
+  collection,
   tags = [],
 }: {
   category?: { name: string } | null;
+  place?: { name: string } | null;
+  collection?: { name: string } | null;
   tags?: Pick<Tag, 'slug' | 'name' | 'color'>[];
 }) {
   const { colors } = useTheme();
-  if (!category && !tags.length) return null;
+  const where = (icon: IconName, name: string) => (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 }}>
+      <Icon name={icon} color={colors.muted} size={13} />
+      <AppText variant="small" numberOfLines={1} style={{ fontSize: 12, flexShrink: 1 }}>
+        {name}
+      </AppText>
+    </View>
+  );
   return (
     <>
       {category ? (
@@ -347,6 +358,8 @@ export function Trail({
           {category.name}
         </AppText>
       ) : null}
+      {place ? where('place', place.name) : null}
+      {collection ? where('folder', collection.name) : null}
       {tags.length ? (
         <View
           style={{

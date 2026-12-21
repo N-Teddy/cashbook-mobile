@@ -1,25 +1,38 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { type Account, api } from '@/api';
+import { StageArt } from '@/art';
 import { Icon } from '@/components/icon';
 import {
   AppText,
   BottomSheet,
   Button,
+  DaySheet,
   EmptyState,
   Notice,
-  PickerSheet,
   rowTint,
   Screen,
+  SearchField,
   SelectField,
-  TextField,
+  SheetScroll,
+  Title,
 } from '@/components/ui';
-import { lookOf, recentDays, useAccounts, useStepBack } from '@/features/accounts';
+import { useAccounts, useStepBack } from '@/features/accounts';
+import { AccountStamp } from '@/features/accounts/ui';
+import { isOpen, useFocusCollection } from '@/features/collections';
 import { freeIn, useFundShares } from '@/features/funds';
 import { FundMark } from '@/features/funds/ui';
+import { useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
-import { Panel, Token } from '@/features/home/ui';
+import { Amount, Panel, RoundButton, Token } from '@/features/home/ui';
+import {
+  DetailInput,
+  DetailRow,
+  LabelFields,
+  LabelLines,
+  NO_LABELS,
+} from '@/features/labels/fields';
 import {
   directionOf,
   excessOf,
@@ -39,6 +52,7 @@ import {
   Toggle2,
 } from '@/features/people/ui';
 import { loadCurrencies, useActiveProfile, useLoad } from '@/features/profiles';
+import { DashedLine } from '@/features/profiles/ui';
 import { errorCode, useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
 import { formatDate, formatMoney, toAmount, toIsoDate } from '@/lib/format';
@@ -55,6 +69,7 @@ type Step = 'form' | 'review' | 'saved';
 export default function RecordEntry() {
   const { id, kind } = useLocalSearchParams<{ id: string; kind: Kind }>();
   const { t, lang } = useI18n();
+  const { colors } = useTheme();
   const { person } = usePerson(id);
   const { accounts } = useAccounts();
   const { profile } = useActiveProfile();
@@ -63,17 +78,23 @@ export default function RecordEntry() {
   const [received, setReceived] = useState(false);
   const [amount, setAmount] = useState('');
   const [accountId, setAccountId] = useState<string>();
-  const [day, setDay] = useState(toIsoDate(new Date()));
+  const [day, setDay] = useState(() => toIsoDate(new Date()));
   const [note, setNote] = useState('');
+  const [labels, setLabels] = useState(NO_LABELS);
+  const [unlabelled, setUnlabelled] = useState(false);
+  const { hidden } = useHomePrefs();
+  const { focus } = useFocusCollection();
+  const focusApplied = useRef(false);
   const [overpayment, setOverpayment] = useState<Overpayment>();
   const [fundId, setFundId] = useState<string>();
   const { funds, shares } = useFundShares();
-  const [pick, setPick] = useState<'account' | 'fund' | 'day' | 'excess' | null>(null);
+  const [pick, setPick] = useState<'account' | 'fund' | 'day' | 'excess' | 'help' | null>(null);
   const [step, setStep] = useState<Step>('form');
   const [error, setError] = useState<string>();
   // Balance before saving, so the success screen can show the new one.
   const [startNet, setStartNet] = useState<number>();
-  const days = useMemo(() => recentDays(), []);
+  const [query, setQuery] = useState('');
+  const today = toIsoDate(new Date());
   const toForm = useCallback(() => setStep('form'), []);
   useStepBack(step === 'review', toForm);
 
@@ -93,6 +114,13 @@ export default function RecordEntry() {
     setAccountId((accounts.find((a) => a.isDefault) ?? accounts[0]).id);
   }, [accounts, accountId]);
 
+  // Only gifts join the collection in Focus Mode by themselves (design coField, inherit).
+  useEffect(() => {
+    if (kind !== 'gift' || !focus || focusApplied.current || !isOpen(focus)) return;
+    focusApplied.current = true;
+    setLabels((l) => (l.collection ? l : { ...l, collection: focus }));
+  }, [focus, kind]);
+
   const account = accounts?.find((a) => a.id === accountId);
   const currency = (write ? profile?.currency : account?.currency) ?? profile?.currency ?? '';
   const decimals = currencies?.find((c) => c.code === currency)?.decimals ?? 2;
@@ -100,20 +128,17 @@ export default function RecordEntry() {
   const balanceOf = (a?: Account) => Number(a?.currentBalance ?? 0);
   const excess = excessOf(net, kind, value);
   const after = netAfter(net, kind, value, overpayment);
+  // What the user types is always shown; balances follow "hide balances".
   const money = (v: number) => formatMoney(Math.abs(v), currency, lang);
+  const held = (v: number) => formatMoney(Math.abs(v), currency, lang, { hidden });
   const netLabel = (n: number) =>
-    n ? `${t(DIRECTION_KEY[directionOf(n)])} · ${money(n)}` : t('people.settled');
-  const dayLabel = (d: string) =>
-    d === days[0]
-      ? t('accounts.today')
-      : d === days[1]
-        ? t('accounts.yesterday')
-        : formatDate(d, lang, 'full');
+    n ? `${t(DIRECTION_KEY[directionOf(n)])} · ${held(n)}` : t('people.settled');
   const first = person?.name.split(' ')[0] ?? '';
   const title =
     kind === 'repay'
       ? t(incoming ? 'people.repaidInTitle' : 'people.repaidOutTitle')
       : t(`people.kinds.${kind}`);
+  const empty = (a?: Account) => !write && !incoming && balanceOf(a) <= 0;
   const low = (a?: Account) => !write && !incoming && value > balanceOf(a);
   // Funds only matter once the profile has some (design fundField / fundPicker).
   const useFund = !write && !!funds?.length;
@@ -151,7 +176,7 @@ export default function RecordEntry() {
   const lowText = t(
     accounts && accounts.length > 1 ? 'people.errors.lowMany' : 'people.errors.lowOne',
     {
-      amount: money(balanceOf(account)),
+      amount: held(balanceOf(account)),
     },
   );
   const check = () => {
@@ -160,13 +185,13 @@ export default function RecordEntry() {
     if (write && value > Math.abs(net)) return setError(t('people.errors.writeMax'));
     if (write && !note.trim()) return setError(t('people.errors.reason'));
     if (low(account)) return setError(lowText);
-    if (fundLow(fundId)) return setError(t('people.fundLow', { amount: money(heldBy(fundId)) }));
+    if (fundLow(fundId)) return setError(t('people.fundLow', { amount: held(heldBy(fundId)) }));
     if (excess > 0) return setPick('excess');
     setStep('review');
   };
 
   const save = async () => {
-    const date = day === days[0] ? {} : { date: day };
+    const date = day === today ? {} : { date: day };
     const notes = note.trim() ? { notes: note.trim() } : {};
     const params = { id };
     const base = {
@@ -202,7 +227,27 @@ export default function RecordEntry() {
                   }),
       { quiet: true, inline: ['ERR_PERSON_NO_ACTIVE_ACCOUNT'] },
     );
-    if (r.ok) return setStep('saved');
+    if (r.ok) {
+      const { category, tags, place, collection } = labels;
+      if (category || tags.length || place || collection) {
+        // The money is already recorded: labels that fail to save must not bring the form back.
+        const labelled = await submit(
+          () =>
+            api.patch('/transactions/{id}/metadata', {
+              params: { id: r.data.id },
+              body: {
+                categorySlug: category?.slug,
+                tagSlugs: tags.map((x) => x.slug),
+                placeId: place?.id,
+                collectionId: collection?.id,
+              },
+            }),
+          { quiet: true },
+        );
+        setUnlabelled(!labelled.ok);
+      }
+      return setStep('saved');
+    }
     if (errorCode(r.error) === 'ERR_PERSON_NO_ACTIVE_ACCOUNT') {
       setStep('form');
       setError(t('people.errors.missing'));
@@ -218,6 +263,7 @@ export default function RecordEntry() {
   const details = (done: boolean) => (
     <Panel style={{ paddingHorizontal: 15, borderRadius: 22 }}>
       <Line first label={t('people.entryLabel')} value={entryName()} />
+      {unlabelled ? null : <LabelLines value={labels} />}
       {!write && account ? (
         <Line label={t(incoming ? 'people.receivedIn' : 'people.paidFrom')} value={account.name} />
       ) : null}
@@ -239,26 +285,22 @@ export default function RecordEntry() {
     </Panel>
   );
   const receipt = (done: boolean) => (
-    <View style={{ alignItems: 'center', paddingTop: 21, paddingBottom: 18 }}>
+    <View style={{ alignItems: 'center', paddingTop: done ? 26 : 21, paddingBottom: 18 }}>
       {done ? (
-        <View style={{ marginTop: 27, marginBottom: 22 }}>
-          <Token icon="check" tint="mint" size={84} iconSize={40} round />
-        </View>
+        <StageArt size={92} glyph={write ? 'check' : incoming ? 'in' : 'out'}>
+          <PersonAvatar person={person} size={92} />
+        </StageArt>
       ) : (
         <PersonAvatar person={person} size={81} />
       )}
-      <AppText variant="heading" center style={{ fontSize: 23, marginTop: done ? 0 : 12 }}>
-        {done ? t('people.savedTitle') : person.name}
-      </AppText>
-      <AppText
-        variant="display"
-        center
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        style={{ fontSize: 34, lineHeight: 44, marginTop: 16 }}
-      >
-        {money(value)}
-      </AppText>
+      <View style={{ marginTop: done ? 4 : 12, marginBottom: 14 }}>
+        <Title
+          center
+          text={done ? t('people.savedTitle') : person.name}
+          style={{ fontSize: 23, lineHeight: 30, letterSpacing: -0.8 }}
+        />
+      </View>
+      <Amount text={money(value)} currency={currency} size={34} unit={18} color={colors.ink} />
       <AppText center style={{ marginTop: 6 }}>
         {write
           ? t('people.noMoneyMoved')
@@ -283,6 +325,7 @@ export default function RecordEntry() {
       >
         {receipt(true)}
         {details(true)}
+        {unlabelled ? <Notice kind="error" text={t('people.labelsNotSaved')} /> : null}
       </Screen>
     );
 
@@ -291,16 +334,15 @@ export default function RecordEntry() {
       <Desk
         title={t(write ? 'people.reviewWriteOff' : 'people.review')}
         onBack={toForm}
+        float
         footer={
-          <View style={{ gap: 6 }}>
-            <Button
-              label={t(write ? 'people.confirmWriteOff' : 'people.saveEntry')}
-              loading={busy}
-              onPress={save}
-            />
-            <Button kind="link" label={t('people.editEntry')} onPress={toForm} />
-          </View>
+          <Button
+            label={t(write ? 'people.confirmWriteOff' : 'people.saveEntry')}
+            loading={busy}
+            onPress={save}
+          />
         }
+        link={{ label: t('people.editEntry'), onPress: toForm }}
       >
         {receipt(false)}
         {details(false)}
@@ -310,11 +352,52 @@ export default function RecordEntry() {
       </Desk>
     );
 
-  const many = (accounts?.length ?? 0) > 1;
+  const count = accounts?.length ?? 0;
+  const long = count > 5;
+  const q = query.trim().toLocaleLowerCase();
+  const found = (accounts ?? []).filter((a) =>
+    `${a.name} ${t(`accountTypes.${a.type}`)}`.toLocaleLowerCase().includes(q),
+  );
+  const accountRows = found.length ? (
+    <Panel style={{ paddingHorizontal: 12, borderRadius: 22 }}>
+      {found.map((a, i) => (
+        <Choice
+          key={a.id}
+          first={i === 0}
+          mark={<AccountStamp account={a} />}
+          title={a.name}
+          sub={t(empty(a) ? 'people.noMoneyIn' : `accountTypes.${a.type}`)}
+          amount={held(balanceOf(a))}
+          blocked={low(a) || empty(a)}
+          short={!empty(a)}
+          on={a.id === accountId}
+          onPress={() => {
+            setAccountId(a.id);
+            setFundId(undefined);
+            setError(undefined);
+            setPick(null);
+          }}
+        />
+      ))}
+    </Panel>
+  ) : (
+    <EmptyState art="lens" title={t('people.noAccounts')} text={t('people.noAccountsText')} />
+  );
+
   return (
     <Desk
       title={title}
       onBack={() => router.back()}
+      right={
+        write ? (
+          <RoundButton
+            icon="help"
+            label={t('people.writeHelp.title')}
+            onPress={() => setPick('help')}
+          />
+        ) : undefined
+      }
+      float
       footer={
         <Button
           label={t(write ? 'people.reviewWriteOff' : 'people.review')}
@@ -331,11 +414,15 @@ export default function RecordEntry() {
           items={['gave', 'received'] as const}
           value={received ? 'received' : 'gave'}
           label={(k) => t(k === 'gave' ? 'people.iGave' : 'people.iReceived')}
-          onChange={(k) => setReceived(k === 'received')}
+          onChange={(k) => {
+            setReceived(k === 'received');
+            // Income and spending have their own categories.
+            setLabels({ ...labels, category: null });
+          }}
         />
       ) : null}
       {kind === 'repay' || write ? (
-        <Line first label={t(DIRECTION_KEY[directionOf(net)])} value={money(net)} />
+        <Line first label={t(DIRECTION_KEY[directionOf(net)])} value={held(net)} />
       ) : null}
       <AmountCard
         label={t('people.amountIn', { currency })}
@@ -359,18 +446,21 @@ export default function RecordEntry() {
         <SelectField
           label={t(incoming ? 'people.toAccount' : 'people.fromAccount')}
           value={account?.name ?? t('accounts.choose')}
-          suffix={account ? money(balanceOf(account)) : undefined}
-          leading={account ? <Token {...lookOf(account)} size={36} iconSize={20} /> : undefined}
-          onPress={many ? () => setPick('account') : undefined}
+          suffix={account ? held(balanceOf(account)) : undefined}
+          leading={account ? <AccountStamp account={account} /> : undefined}
+          down
+          onPress={count > 1 ? () => setPick('account') : undefined}
         />
       ) : null}
-      {useFund ? (
+      {!write && funds ? (
         <SelectField
           label={t('accounts.optional', {
             label: t(incoming ? 'people.allocateTo' : 'people.moneySource'),
           })}
           value={fund?.name ?? t('people.unallocated')}
-          suffix={shares ? money(heldBy(fundId)) : undefined}
+          suffix={useFund ? (shares ? held(heldBy(fundId)) : undefined) : t('people.noFund')}
+          down
+          locked={!useFund}
           leading={
             fund ? (
               <FundMark fund={fund} size={36} />
@@ -378,23 +468,38 @@ export default function RecordEntry() {
               <Token icon="coin" tint="stone" size={36} iconSize={20} />
             )
           }
-          onPress={() => setPick('fund')}
+          onPress={useFund ? () => setPick('fund') : undefined}
         />
       ) : null}
-      {error ? <Notice kind="error" icon="warn" text={error} /> : null}
-      <SelectField
-        label={t('accounts.date')}
-        value={dayLabel(day)}
-        onPress={() => setPick('day')}
-      />
-      <TextField
-        label={write ? t('people.reason') : t('accounts.optional', { label: t('accounts.note') })}
-        value={note}
-        onChangeText={setNote}
-        placeholder={t(write ? 'people.reasonPlaceholder' : 'people.notePlaceholder')}
-        maxLength={500}
-      />
-      {!error ? (
+      <LabelFields
+        entry={received ? 'income' : 'expense'}
+        uncategorized={kind !== 'gift'}
+        value={labels}
+        onChange={setLabels}
+        focus={kind === 'gift' ? focus : undefined}
+      >
+        <DetailRow
+          icon="calendar"
+          tail="down"
+          label={
+            day === today
+              ? `${t('accounts.today')} · ${formatDate(day, lang, 'medium')}`
+              : formatDate(day, lang, 'medium')
+          }
+          onPress={() => setPick('day')}
+        />
+        <DetailInput
+          icon="edit"
+          label={t(write ? 'people.reason' : 'accounts.note')}
+          value={note}
+          onChangeText={setNote}
+          placeholder={t(write ? 'people.reasonPlaceholder' : 'people.notePlaceholder')}
+          maxLength={500}
+        />
+      </LabelFields>
+      {error ? (
+        <Notice kind="error" icon="warn" text={error} />
+      ) : (
         <Notice
           icon="ledger"
           text={
@@ -407,45 +512,51 @@ export default function RecordEntry() {
                   : t('people.afterLine', { balance: netLabel(after) })
           }
         />
-      ) : null}
+      )}
 
-      <BottomSheet visible={pick === 'account'} onClose={() => setPick(null)}>
-        <AppText variant="heading" style={{ fontSize: 23 }}>
-          {t(incoming ? 'people.receivingAccount' : 'people.payFrom')}
-        </AppText>
-        <AppText variant="small" style={{ fontSize: 14, marginTop: 5, marginBottom: 16 }}>
-          {t(incoming ? 'people.amountFrom' : 'people.amountTo', {
-            amount: money(value),
-            name: first,
-          })}
-        </AppText>
-        <Panel style={{ paddingHorizontal: 12, borderRadius: 22 }}>
-          {(accounts ?? []).map((a, i) => {
-            const blocked = low(a);
-            const on = !blocked && a.id === accountId;
-            return (
-              <Choice
-                key={a.id}
-                first={i === 0}
-                mark={<Token {...lookOf(a)} size={36} iconSize={20} />}
-                title={a.name}
-                sub={t(`accountTypes.${a.type}`)}
-                amount={money(balanceOf(a))}
-                blocked={blocked}
-                on={on}
-                onPress={() => {
-                  setAccountId(a.id);
-                  setFundId(undefined);
-                  setError(undefined);
-                  setPick(null);
-                }}
-              />
-            );
-          })}
-        </Panel>
+      <BottomSheet
+        visible={pick === 'account'}
+        fill={long}
+        onClose={() => {
+          setPick(null);
+          setQuery('');
+        }}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+          <View style={{ flex: 1 }}>
+            <AppText variant="heading" accessibilityRole="header" style={{ fontSize: 23 }}>
+              {t(incoming ? 'people.receivingAccount' : 'people.payFrom')}
+            </AppText>
+            <AppText variant="small" style={{ fontSize: 14, marginTop: 4 }}>
+              {t(incoming ? 'people.amountFrom' : 'people.amountTo', {
+                amount: money(value),
+                name: first,
+              })}
+            </AppText>
+          </View>
+          <RoundButton icon="close" label={t('common.close')} onPress={() => setPick(null)} />
+        </View>
+        {long ? (
+          <>
+            <SearchField
+              value={query}
+              onChangeText={setQuery}
+              placeholder={t('people.searchAccounts')}
+            />
+            <SheetScroll
+              style={{ flex: 1, marginTop: 14 }}
+              keyboardShouldPersistTaps="handled"
+              showsVerticalScrollIndicator={false}
+            >
+              {accountRows}
+            </SheetScroll>
+          </>
+        ) : (
+          accountRows
+        )}
       </BottomSheet>
       <BottomSheet visible={pick === 'fund'} onClose={() => setPick(null)}>
-        <AppText variant="heading" style={{ fontSize: 23 }}>
+        <AppText variant="heading" accessibilityRole="header" style={{ fontSize: 23 }}>
           {t(incoming ? 'people.allocateTo' : 'people.chooseSource')}
         </AppText>
         <AppText variant="small" style={{ fontSize: 14, marginTop: 5, marginBottom: 16 }}>
@@ -453,7 +564,7 @@ export default function RecordEntry() {
         </AppText>
         <Panel style={{ paddingHorizontal: 12, borderRadius: 22 }}>
           {[undefined, ...(funds ?? [])].map((f, i) => {
-            const blocked = fundLow(f?.id);
+            const none = !incoming && !!shares && heldBy(f?.id) <= 0;
             return (
               <Choice
                 key={f?.id ?? 'none'}
@@ -466,9 +577,11 @@ export default function RecordEntry() {
                   )
                 }
                 title={f?.name ?? t('people.unallocated')}
-                amount={shares ? money(heldBy(f?.id)) : ''}
-                blocked={blocked}
-                on={!blocked && f?.id === fundId}
+                sub={none ? t('people.noMoneyInNamed', { name: account?.name ?? '' }) : undefined}
+                amount={shares ? held(heldBy(f?.id)) : ''}
+                blocked={none || fundLow(f?.id)}
+                short={!none}
+                on={f?.id === fundId}
                 onPress={() => {
                   setFundId(f?.id);
                   setError(undefined);
@@ -479,16 +592,41 @@ export default function RecordEntry() {
           })}
         </Panel>
       </BottomSheet>
-      <PickerSheet<string>
+      <DaySheet
         visible={pick === 'day'}
-        onClose={() => setPick(null)}
-        title={t('accounts.date')}
-        items={days}
-        keyOf={(d) => d}
-        labelOf={dayLabel}
-        selected={day}
+        title={t('people.entryDate')}
+        value={day}
         onPick={setDay}
+        onClose={() => setPick(null)}
       />
+      <BottomSheet visible={pick === 'help'} onClose={() => setPick(null)}>
+        <AppText variant="heading" accessibilityRole="header" style={{ fontSize: 23 }}>
+          {t('people.writeHelp.title')}
+        </AppText>
+        <AppText style={{ marginTop: 8, marginBottom: 10 }}>{t('people.writeHelp.lead')}</AppText>
+        {(
+          [
+            ['edit', 'stone', 'debt'],
+            ['swap', 'sky', 'repaid'],
+            ['clock', 'mint', 'history'],
+          ] as const
+        ).map(([icon, tint, key]) => (
+          <View
+            key={key}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11 }}
+          >
+            <Token icon={icon} tint={tint} size={46} iconSize={22} round />
+            <View style={{ flex: 1 }}>
+              <AppText variant="bodyStrong" style={{ fontSize: 14.5 }}>
+                {t(`people.writeHelp.${key}`)}
+              </AppText>
+              <AppText variant="small" style={{ marginTop: 2 }}>
+                {t(`people.writeHelp.${key}Text`)}
+              </AppText>
+            </View>
+          </View>
+        ))}
+      </BottomSheet>
       <BottomSheet visible={pick === 'excess'} onClose={() => setPick(null)}>
         <AppText variant="heading" style={{ fontSize: 23, marginBottom: 8 }}>
           {t('people.extraTitle', { amount: money(excess) })}
@@ -532,7 +670,8 @@ function Choice({
   sub,
   amount,
   blocked,
-  on,
+  short,
+  on: chosen,
   onPress,
 }: {
   first: boolean;
@@ -541,11 +680,14 @@ function Choice({
   sub?: string;
   amount: string;
   blocked: boolean;
+  /** Blocked for lack of money: say so under the amount (an empty one says it under its name). */
+  short: boolean;
   on: boolean;
   onPress: () => void;
 }) {
   const { t } = useI18n();
   const { colors } = useTheme();
+  const on = chosen && !blocked;
   return (
     <Pressable
       accessibilityRole="radio"
@@ -558,12 +700,11 @@ function Choice({
         gap: 9,
         minHeight: 70,
         paddingVertical: 11,
-        borderTopWidth: first ? 0 : 1,
-        borderColor: colors.line,
         opacity: blocked ? 0.55 : 1,
         ...rowTint(pressed),
       })}
     >
+      {first ? null : <DashedLine color={colors.line} />}
       {mark}
       <View style={{ flex: 1 }}>
         <AppText variant="bodyStrong" style={{ fontSize: 14 }} numberOfLines={1}>
@@ -579,7 +720,7 @@ function Choice({
         <AppText variant="label" style={{ fontSize: 13 }}>
           {amount}
         </AppText>
-        {blocked ? (
+        {blocked && short ? (
           <AppText variant="small" tone="debit" style={{ fontSize: 11, fontWeight: '600' }}>
             {t('people.insufficient')}
           </AppText>

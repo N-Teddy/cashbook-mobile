@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react';
 import { Image, Pressable, View } from 'react-native';
-import type { Person, Transaction } from '@/api';
+import Svg, { Line as SvgLine } from 'react-native-svg';
+import type { Person } from '@/api';
+import { PortraitArt, SparkArt } from '@/art';
 import { Icon, type IconName } from '@/components/icon';
-import { AppText, BottomSheet, Button, Input, rowTint } from '@/components/ui';
-import { MoneyCard } from '@/features/accounts/ui';
+import { AppText, BottomSheet, Button, Input, rowTint, sink } from '@/components/ui';
 import type { Tint } from '@/features/home';
-import { Panel, Token } from '@/features/home/ui';
-import { EntryRow } from '@/features/transactions/ui';
+import { Amount, type EntryLook, STITCH, Token } from '@/features/home/ui';
+import { DashedLine, HeroPanel } from '@/features/profiles/ui';
 import { type TKey, useI18n } from '@/i18n';
-import { formatDate, formatMoney } from '@/lib/format';
+import { formatMoney } from '@/lib/format';
 import { useTheme } from '@/theme';
 import { directionOf, type EntryLabel, initials, type Kind, personEntry } from './index';
 
@@ -20,11 +21,10 @@ export function PersonAvatar({
 }: {
   person: Pick<Person, 'name' | 'image'>;
   size?: number;
-  /** Outline colour, for overlapping faces (design .pStack / .pArt). */
+  /** Outline colour, for overlapping faces (design .pStack). */
   ring?: string;
 }) {
-  const { colors } = useTheme();
-  const c = colors.tints.stone;
+  const c = { bg: '#e3e9dc', fg: '#375f4b' };
   const frame = {
     width: size,
     height: size,
@@ -69,7 +69,13 @@ export const KIND_LOOK: Record<Kind, { icon: IconName; tint: Tint }> = {
 };
 
 /** Name with the relationship (or phone) under it (design .pIdentity). */
-export function Identity({ person, size = 45 }: { person: Person; size?: number }) {
+export function Identity({
+  person,
+  size = 45,
+}: {
+  person: Pick<Person, 'name' | 'image' | 'relationship' | 'phone'>;
+  size?: number;
+}) {
   const { t } = useI18n();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1, minWidth: 0 }}>
@@ -101,10 +107,13 @@ export function PersonRow({
   first?: boolean;
 }) {
   const { t, lang } = useI18n();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const net = person.netBalance ?? 0;
   const dir = directionOf(net);
-  const tone = dir === 'owed' ? 'credit' : dir === 'owing' ? 'debit' : 'muted';
+  const used = !!person.transactionCount;
+  const tone = !used || !net ? 'muted' : net > 0 ? 'credit' : 'debit';
+  const pill =
+    scheme === 'dark' ? '#ffffff14' : !used || !net ? '#e6eae5' : net > 0 ? '#dcefdf' : '#fbe3d6';
   return (
     <Pressable
       accessibilityRole="button"
@@ -115,21 +124,16 @@ export function PersonRow({
         gap: 12,
         minHeight: 67,
         paddingVertical: 10,
-        borderTopWidth: first ? 0 : 1,
-        borderColor: colors.line,
         ...rowTint(pressed),
       })}
     >
+      {first ? null : <DashedLine color={colors.line} />}
       <Identity person={person} />
       {person.archivedAt ? (
         <Icon name="next" color={colors.muted} size={17} />
-      ) : !person.transactionCount ? (
-        <AppText variant="small" style={{ fontSize: 11.5 }}>
-          {t('people.noEntries')}
-        </AppText>
       ) : (
-        <View style={{ alignItems: 'flex-end', maxWidth: '45%' }}>
-          {net ? (
+        <View style={{ alignItems: 'flex-end', maxWidth: '48%' }}>
+          {!used ? null : net ? (
             <AppText
               variant="bodyStrong"
               tone={tone}
@@ -141,16 +145,34 @@ export function PersonRow({
           ) : (
             <Icon name="check" color={colors.muted} size={16} />
           )}
-          <AppText variant="small" tone={tone} style={{ fontSize: 11.5, fontWeight: '600' }}>
-            {t(DIRECTION_KEY[dir])}
-          </AppText>
+          <View
+            style={{
+              marginTop: 4,
+              paddingVertical: 2,
+              paddingHorizontal: 8,
+              borderRadius: 10,
+              backgroundColor: pill,
+            }}
+          >
+            <AppText
+              variant="small"
+              tone={tone}
+              numberOfLines={1}
+              style={{ fontSize: 10.5, lineHeight: 15, fontWeight: '700' }}
+            >
+              {t(used ? DIRECTION_KEY[dir] : 'people.noEntries')}
+            </AppText>
+          </View>
         </View>
       )}
     </Pressable>
   );
 }
 
-/** Sheet choice with a tinted token, a description and a chevron (design .pOption). */
+/**
+ * Sheet choice with a round tinted token, a description and a chevron (design .pOption). `locked`: it
+ * cannot be used now, and `desc` says why (design lockedRow()).
+ */
 export function PersonOption({
   icon,
   tint,
@@ -158,14 +180,16 @@ export function PersonOption({
   desc,
   onPress,
   danger,
+  locked,
   first,
 }: {
   icon: IconName;
   tint: Tint;
   label: string;
   desc?: string;
-  onPress: () => void;
+  onPress?: () => void;
   danger?: boolean;
+  locked?: boolean;
   first?: boolean;
 }) {
   const { colors } = useTheme();
@@ -173,6 +197,8 @@ export function PersonOption({
     <Pressable
       accessibilityRole="button"
       accessibilityHint={desc}
+      accessibilityState={{ disabled: locked }}
+      disabled={locked}
       onPress={onPress}
       style={({ pressed }) => ({
         flexDirection: 'row',
@@ -180,14 +206,19 @@ export function PersonOption({
         gap: 12,
         minHeight: 75,
         paddingVertical: 11,
-        borderTopWidth: first ? 0 : 1,
-        borderColor: colors.line,
         ...rowTint(pressed),
       })}
     >
-      <Token icon={icon} tint={tint} size={46} iconSize={22} />
+      {first ? null : <DashedLine color={colors.line} />}
+      <View style={{ opacity: locked ? 0.55 : 1 }}>
+        <Token icon={icon} tint={locked ? 'stone' : tint} size={46} iconSize={22} round />
+      </View>
       <View style={{ flex: 1 }}>
-        <AppText variant="bodyStrong" tone={danger ? 'debit' : 'ink'} style={{ fontSize: 14.5 }}>
+        <AppText
+          variant="bodyStrong"
+          tone={locked ? 'muted' : danger ? 'debit' : 'ink'}
+          style={{ fontSize: 14.5 }}
+        >
           {label}
         </AppText>
         {desc ? (
@@ -196,7 +227,7 @@ export function PersonOption({
           </AppText>
         ) : null}
       </View>
-      <Icon name="next" color={colors.muted} size={17} />
+      <Icon name={locked ? 'lock' : 'next'} color={colors.muted} size={17} />
     </Pressable>
   );
 }
@@ -229,10 +260,21 @@ export function PersonConfirm({
   other?: { label: string; onPress: () => void };
 }) {
   const { t } = useI18n();
+  const { colors } = useTheme();
   return (
     <BottomSheet visible={visible} onClose={onClose}>
-      <View style={{ alignItems: 'center', marginTop: 2, marginBottom: 15 }}>
-        <Token icon={icon} tint={tint} size={60} iconSize={28} />
+      <View
+        style={{
+          alignSelf: 'center',
+          marginBottom: 15,
+          padding: 4,
+          borderRadius: 40,
+          borderWidth: 1.4,
+          borderStyle: 'dashed',
+          borderColor: `${colors.tints[tint].fg}57`,
+        }}
+      >
+        <Token icon={icon} tint={tint} size={60} iconSize={28} round />
       </View>
       <AppText variant="heading" center style={{ fontSize: 23, marginBottom: 12 }}>
         {title}
@@ -257,14 +299,15 @@ export function PersonConfirm({
   );
 }
 
-/** Three overlapping faces, the middle one larger (design .pArt). */
-export function FacesArt() {
+/** Three illustrated people side by side, the middle one larger, and two stars (design .pArt). */
+export function FacesArt({ faces }: { faces: readonly [number, number, number] }) {
   const { colors } = useTheme();
   const tilt = (deg: number) => ({ transform: [{ rotate: `${deg}deg` }] });
   return (
     <View
       style={{
         flexDirection: 'row',
+        alignSelf: 'stretch',
         alignItems: 'center',
         justifyContent: 'center',
         marginTop: 18,
@@ -272,38 +315,39 @@ export function FacesArt() {
       }}
     >
       <View style={tilt(-12)}>
-        <PersonAvatar person={{ name: 'D E', image: null }} size={78} />
+        <PortraitArt face={faces[0]} size={78} />
       </View>
-      <View style={{ marginHorizontal: -12, zIndex: 1, transform: [{ translateY: -12 }] }}>
-        <View style={{ borderRadius: 55, borderWidth: 5, borderColor: colors.bg }}>
-          <View
-            style={{
-              width: 99,
-              height: 99,
-              borderRadius: 50,
-              backgroundColor: colors.tints.mint.bg,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Icon name="user" color={colors.tints.mint.fg} size={46} />
-          </View>
-        </View>
+      <View
+        style={{
+          marginHorizontal: -17,
+          zIndex: 1,
+          transform: [{ translateY: -12 }],
+          borderRadius: 55,
+          borderWidth: 5,
+          borderColor: colors.bg,
+        }}
+      >
+        <PortraitArt face={faces[1]} size={99} />
       </View>
       <View style={tilt(12)}>
-        <PersonAvatar person={{ name: 'C M', image: null }} size={78} />
+        <PortraitArt face={faces[2]} size={78} />
+      </View>
+      <View style={{ position: 'absolute', top: -26, right: '14%' }}>
+        <SparkArt />
       </View>
     </View>
   );
 }
 
-/** You owe | People owe you on the dark card, with the first faces (design .pTotals / .pHalf). */
+/** You owe | People owe you on the stitched dark card, with the first faces (design .pTotals). */
 export function Totals({
   people,
+  currency,
   money,
   onPress,
 }: {
   people: Person[];
+  currency: string;
   money: (v: number) => string;
   onPress: (dir: 'owing' | 'owed') => void;
 }) {
@@ -318,13 +362,11 @@ export function Totals({
         style={({ pressed }) => ({
           flex: 1,
           minWidth: 0,
-          opacity: pressed ? 0.75 : 1,
-          ...(sign > 0
-            ? { borderLeftWidth: 1, borderColor: '#ffffff45', paddingLeft: 18 }
-            : { paddingRight: 17 }),
+          paddingHorizontal: 18,
+          ...sink(pressed),
         })}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 5 }}>
           <Icon
             name={sign < 0 ? 'outgoing' : 'incoming'}
             color={sign < 0 ? '#ffc476' : '#98ecc0'}
@@ -338,16 +380,8 @@ export function Totals({
             {t(sign < 0 ? 'people.youOwe' : 'people.peopleOweYou')}
           </AppText>
         </View>
-        <AppText
-          variant="display"
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.5}
-          style={{ color: '#ffffff', fontSize: 24, lineHeight: 32, marginTop: 7, marginBottom: 14 }}
-        >
-          {money(total)}
-        </AppText>
-        <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 31 }}>
+        <Amount text={money(total)} currency={currency} size={24} unit={12.7} color="#ffffff" />
+        <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 31, marginTop: 13 }}>
           {group.length ? (
             group.slice(0, 3).map((p, i) => (
               <View key={p.id} style={{ marginLeft: i ? -6 : 0 }}>
@@ -385,12 +419,23 @@ export function Totals({
     );
   };
   return (
-    <MoneyCard>
+    <HeroPanel round={25} stitch={STITCH} style={{ paddingTop: 21, paddingBottom: 19 }}>
       <View style={{ flexDirection: 'row' }}>
         {half(-1)}
+        <Svg width={1.4} height="100%" style={{ position: 'absolute', left: '50%' }}>
+          <SvgLine
+            x1="0.7"
+            x2="0.7"
+            y1="0"
+            y2="100%"
+            stroke="#ffffff45"
+            strokeWidth={1.4}
+            strokeDasharray="4 4"
+          />
+        </Svg>
         {half(1)}
       </View>
-    </MoneyCard>
+    </HeroPanel>
   );
 }
 
@@ -399,11 +444,13 @@ export function Summary({
   warm,
   label,
   amount,
+  currency,
   children,
 }: {
   warm?: boolean;
   label: string;
   amount?: string;
+  currency: string;
   children?: ReactNode;
 }) {
   const fg = warm ? '#863e24' : '#174936';
@@ -411,32 +458,41 @@ export function Summary({
     <View
       style={{
         backgroundColor: warm ? '#ffebd5' : '#def0df',
-        borderRadius: 23,
-        paddingVertical: 18,
+        borderRadius: 24,
+        paddingTop: 20,
+        paddingBottom: 19,
         paddingHorizontal: 14,
         alignItems: 'center',
       }}
     >
-      <AppText variant="label" style={{ color: fg, fontSize: 14 }}>
+      <View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          top: 6,
+          bottom: 6,
+          left: 6,
+          right: 6,
+          borderWidth: 1.4,
+          borderStyle: 'dashed',
+          borderColor: `${fg}38`,
+          borderRadius: 19,
+        }}
+      />
+      <AppText variant="label" center style={{ color: fg, fontSize: 14 }}>
         {label}
       </AppText>
       {amount ? (
-        <AppText
-          variant="display"
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.4}
-          style={{ color: fg, fontSize: 33, lineHeight: 42, marginTop: 6, marginBottom: 13 }}
-        >
-          {amount}
-        </AppText>
+        <View style={{ marginTop: 4, marginBottom: 12, maxWidth: '100%' }}>
+          <Amount text={amount} currency={currency} size={33} unit={17.5} color={fg} />
+        </View>
       ) : null}
       {children}
     </View>
   );
 }
 
-/** White pill on the summary card (design .pPay). */
+/** Cream pill on the summary card (design .pPay). */
 export function PayButton({
   icon,
   label,
@@ -457,7 +513,9 @@ export function PayButton({
         height: 40,
         paddingHorizontal: 18,
         borderRadius: 25,
-        backgroundColor: pressed ? '#ffffffaa' : '#ffffffda',
+        backgroundColor: '#fffdf6',
+        boxShadow: '0 2px 0 #17493622',
+        ...sink(pressed),
       })}
     >
       <Icon name={icon} color="#174936" size={18} />
@@ -532,10 +590,9 @@ export function Line({ label, value, first }: { label: string; value: string; fi
         gap: 12,
         minHeight: 48,
         paddingVertical: 10,
-        borderTopWidth: first ? 0 : 1,
-        borderColor: colors.line,
       }}
     >
+      {first ? null : <DashedLine color={colors.line} />}
       <AppText variant="small" style={{ fontSize: 13.5 }}>
         {label}
       </AppText>
@@ -645,46 +702,15 @@ const ENTRY_LOOK: Record<EntryLabel, { icon: IconName; tint: Tint }> = {
   writeOff: { icon: 'edit', tint: 'stone' },
 };
 
-/** Loans, repayments and gifts with one person (design history()). */
-export function PersonEntries({
-  items,
-  hidden,
-  onPress,
-}: {
-  items: Transaction[];
-  hidden: boolean;
-  onPress: (tx: Transaction) => void;
-}) {
-  const { t, lang } = useI18n();
-  return (
-    <Panel style={{ paddingHorizontal: 15 }}>
-      {items.map((tx, i) => {
-        const { label, sign } = personEntry(tx);
-        return (
-          <EntryRow
-            key={tx.id}
-            first={i === 0}
-            {...ENTRY_LOOK[label]}
-            tokenSize={42}
-            title={t(`people.entry.${label}`)}
-            sub={[
-              tx.isReversed ? t('accounts.reversed') : null,
-              formatDate(tx.date, lang, 'short'),
-              label === 'writeOff' ? t('people.noMoneyMoved') : tx.account?.name,
-              label === 'writeOff' ? null : tx.fund?.name,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-            value={formatMoney(Math.abs(Number(tx.amount)) * (sign || 1), tx.currency, lang, {
-              hidden,
-              signed: sign !== 0,
-            })}
-            positive={sign > 0}
-            dim={tx.isReversed}
-            onPress={() => onPress(tx)}
-          />
-        );
-      })}
-    </Panel>
-  );
-}
+/** Names a person's entries by what they did, not by their note (design history()). */
+export const personLook =
+  (t: (k: TKey) => string): EntryLook =>
+  (tx) => {
+    const { label, sign } = personEntry(tx);
+    return {
+      ...ENTRY_LOOK[label],
+      sign,
+      title: t(`people.entry.${label}`),
+      ...(sign ? {} : { via: t('people.noMoneyMoved') }),
+    };
+  };

@@ -4,6 +4,7 @@ import { Icon } from '@/components/icon';
 import { useI18n } from '@/i18n';
 import { formatDate, toIsoDate } from '@/lib/format';
 import { useTheme } from '@/theme';
+import { BottomSheet } from './sheet';
 import { AppText } from './text';
 
 /** Days of a month grid, Monday first, with null padding before the 1st. */
@@ -16,18 +17,21 @@ export function monthDays(year: number, month: number): (string | null)[] {
   ];
 }
 
-/** A month to pick one day in ("YYYY-MM-DD"); days before `min` are off. */
+/** A month to pick one day in ("YYYY-MM-DD"); days outside `min` and `max` are off. */
 export function Calendar({
   value,
   min,
+  max,
   onPick,
 }: {
   value: string | null;
   min?: string;
+  max?: string;
   onPick: (day: string) => void;
 }) {
   const { lang } = useI18n();
   const { colors } = useTheme();
+  const today = toIsoDate(new Date());
   const start = value ? new Date(`${value}T12:00:00`) : new Date();
   const [shown, setShown] = useState({ y: start.getFullYear(), m: start.getMonth() });
   const days = monthDays(shown.y, shown.m);
@@ -71,7 +75,7 @@ export function Calendar({
           // biome-ignore lint/suspicious/noArrayIndexKey: empty cells before the 1st have no day
           if (!d) return <View key={`pad${i}`} style={{ width: '14.28%' }} />;
           const on = d === value;
-          const off = !!min && d < min;
+          const off = (!!min && d < min) || (!!max && d > max);
           return (
             <Pressable
               key={d}
@@ -89,7 +93,11 @@ export function Calendar({
                   borderRadius: 19,
                   alignItems: 'center',
                   justifyContent: 'center',
-                  backgroundColor: on ? colors.green : 'transparent',
+                  backgroundColor: on ? colors.hero.to : 'transparent',
+                  // Today is ringed (design .calDay.today).
+                  borderWidth: d === today && !on ? 1.6 : 0,
+                  borderStyle: 'dashed',
+                  borderColor: '#db9a34',
                 }}
               >
                 <AppText
@@ -108,5 +116,68 @@ export function Calendar({
         })}
       </View>
     </View>
+  );
+}
+
+/** Date of an entry (design dateRow's sheet): today, yesterday, or a past day on the calendar. */
+export function DaySheet({
+  visible,
+  title,
+  value,
+  onPick,
+  onClose,
+}: {
+  visible: boolean;
+  title: string;
+  value: string;
+  onPick: (day: string) => void;
+  onClose: () => void;
+}) {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  const now = new Date();
+  const today = toIsoDate(now);
+  const yesterday = toIsoDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+  const pick = (day: string) => {
+    onPick(day);
+    onClose();
+  };
+  const chip = (label: string, day: string) => {
+    const on = day === value;
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ selected: on }}
+        onPress={() => pick(day)}
+        style={{
+          height: 35,
+          paddingHorizontal: 14,
+          borderRadius: 19,
+          justifyContent: 'center',
+          borderWidth: 1,
+          borderColor: on ? colors.green : colors.line,
+          backgroundColor: on ? colors.green : colors.paper,
+        }}
+      >
+        <AppText
+          variant="label"
+          style={{ fontSize: 12.5, color: on ? colors.onGreen : colors.ink }}
+        >
+          {label}
+        </AppText>
+      </Pressable>
+    );
+  };
+  return (
+    <BottomSheet visible={visible} onClose={onClose}>
+      <AppText variant="heading" center style={{ fontSize: 23, marginBottom: 14 }}>
+        {title}
+      </AppText>
+      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 7, marginBottom: 12 }}>
+        {chip(t('accounts.today'), today)}
+        {chip(t('accounts.yesterday'), yesterday)}
+      </View>
+      <Calendar value={value} max={today} onPick={pick} />
+    </BottomSheet>
   );
 }

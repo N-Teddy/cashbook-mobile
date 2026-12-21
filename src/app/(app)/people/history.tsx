@@ -1,22 +1,22 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { api, type DebtSummary, type PageMeta, type Transaction } from '@/api';
+import { api, type DebtSummary } from '@/api';
 import { Button, EmptyState } from '@/components/ui';
 import { useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
-import { SectionLine } from '@/features/home/ui';
+import { SectionLine, TransactionDays } from '@/features/home/ui';
 import { directionOf, usePerson } from '@/features/people';
-import { DIRECTION_KEY, Identity, Line, PersonEntries, Stats } from '@/features/people/ui';
+import { DIRECTION_KEY, Identity, Line, personLook, Stats } from '@/features/people/ui';
 import { useActiveProfile } from '@/features/profiles';
+import { filterQuery, useLedgerFilter, useTransactions } from '@/features/transactions';
+import { FilterPill } from '@/features/transactions/ui';
 import { report } from '@/feedback';
 import { useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
 import { useTheme } from '@/theme';
 
-const PAGE = 20;
-
-/** Every entry with one person and the running totals (design pHistory). */
+/** Every entry with one person, by day, and the running totals (design pHistory). */
 export default function PersonHistory() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, lang } = useI18n();
@@ -25,37 +25,17 @@ export default function PersonHistory() {
   const { profile } = useActiveProfile();
   const { person } = usePerson(id);
   const [summary, setSummary] = useState<DebtSummary>();
-  const [items, setItems] = useState<Transaction[]>();
-  const [page, setPage] = useState({ current: 1, total: 1 });
-  const [loading, setLoading] = useState(false);
+  const filter = useLedgerFilter(id);
+  const query = { personId: id, ...filterQuery(filter) };
+  const { items, hasMore, loading, failed, more, reload } = useTransactions(query);
 
-  const load = useCallback(
-    async (n: number) => {
-      setLoading(true);
-      try {
-        const r = await api.get('/people/{id}/transactions', {
-          params: { id },
-          query: { page: n, limit: PAGE },
-        });
-        const meta = r.meta as PageMeta | undefined;
-        setItems((cur) => (n === 1 ? r.data : [...(cur ?? []), ...r.data]));
-        setPage({ current: n, total: meta?.totalPages ?? 1 });
-      } catch (e) {
-        report(e);
-      } finally {
-        setLoading(false);
-      }
-    },
-    [id],
-  );
   useFocusEffect(
     useCallback(() => {
-      load(1);
       api
         .get('/people/{id}/debt-summary', { params: { id } })
         .then((r) => setSummary(r.data))
         .catch(report);
-    }, [id, load]),
+    }, [id]),
   );
 
   const money = (v: number) => formatMoney(Math.abs(v), profile?.currency ?? '', lang, { hidden });
@@ -84,30 +64,44 @@ export default function PersonHistory() {
       {summary ? (
         <Stats items={stats.map(([key, v]) => ({ label: t(key), value: money(v) }))} />
       ) : null}
+      <View style={{ height: 8 }} />
+      <FilterPill list={id} />
       <SectionLine title={t('people.allEntries')} />
-      {!items && <ActivityIndicator color={colors.green} style={{ marginTop: 30 }} />}
+      {!items && !failed ? (
+        <ActivityIndicator color={colors.green} style={{ marginTop: 30 }} />
+      ) : null}
+      {!items && failed ? (
+        <EmptyState
+          icon="warn"
+          title={t('home.loadFailed')}
+          action={<Button kind="secondary" label={t('common.retry')} onPress={reload} />}
+        />
+      ) : null}
       {items?.length ? (
-        <PersonEntries
+        <TransactionDays
           items={items}
           hidden={hidden}
+          more={hasMore}
+          query={query}
+          look={personLook(t)}
+          trail
           onPress={(tx) => router.push({ pathname: '/transactions/[id]', params: { id: tx.id } })}
+        />
+      ) : items && Object.keys(filterQuery(filter)).length ? (
+        <EmptyState
+          art="lens"
+          title={t('labels.filter.noMatchTitle')}
+          text={t('labels.filter.noMatchText')}
         />
       ) : items ? (
         <EmptyState
-          icon="list"
+          art="gift"
           title={t('people.noEntriesTitle')}
           text={t('people.noEntriesText')}
         />
       ) : null}
-      {items && page.current < page.total ? (
-        <View style={{ marginTop: 12 }}>
-          <Button
-            kind="secondary"
-            label={t('accounts.loadMore')}
-            loading={loading}
-            onPress={() => load(page.current + 1)}
-          />
-        </View>
+      {hasMore ? (
+        <Button kind="secondary" label={t('accounts.loadMore')} loading={loading} onPress={more} />
       ) : null}
     </Desk>
   );

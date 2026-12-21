@@ -4,9 +4,16 @@ import type { Person } from '@/api';
 vi.mock('expo-router', () => ({ router: {}, useFocusEffect: () => {} }));
 vi.mock('@/api', () => ({ api: {} }));
 vi.mock('@/feedback', () => ({ report: () => ({}) }));
-vi.mock('@/lib/device', () => ({ pickContact: async () => null }));
-const { excessOf, initials, isIncoming, kindsFor, matchesPerson, netAfter, personEntry } =
-  await import('@/features/people');
+const {
+  excessOf,
+  initials,
+  isIncoming,
+  kindsFor,
+  matchesPerson,
+  netAfter,
+  personEntry,
+  samePhone,
+} = await import('@/features/people');
 
 const person = (patch: Partial<Person> = {}): Person => ({
   id: 'p',
@@ -25,6 +32,14 @@ describe('people', () => {
   it('initials take the first letters of two words', () => {
     expect(initials('amélie njoya ekane')).toBe('AN');
     expect(initials('  ')).toBe('');
+  });
+
+  it('a contact is recognised with or without its country code', () => {
+    expect(samePhone('+237 670 52 18 73', '670521873')).toBe(true);
+    expect(samePhone('0670521873', '+237670521873')).toBe(true);
+    expect(samePhone('670521873', '670521874')).toBe(false);
+    expect(samePhone(null, null)).toBe(false);
+    expect(samePhone('873', '670521873')).toBe(false);
   });
 
   it('search matches name or relationship; filters skip people without entries', () => {

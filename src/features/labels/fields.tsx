@@ -1,14 +1,15 @@
 import { router, useFocusEffect } from 'expo-router';
 import { type ReactNode, useCallback, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
-import { Icon } from '@/components/icon';
-import { AppText } from '@/components/ui';
+import { Pressable, type TextInputProps, View } from 'react-native';
+import { Icon, type IconName } from '@/components/icon';
+import { AppText, Input, rowTint } from '@/components/ui';
 import { type CollectionRef, takeCreatedCollection } from '@/features/collections';
 import { CollectionPicker, CollectionThumb } from '@/features/collections/ui';
 import { type PlaceRef, takeCreatedPlace } from '@/features/places';
 import { PlaceMark, PlacePicker } from '@/features/places/ui';
+import { DashedLine } from '@/features/profiles/ui';
 import { useI18n } from '@/i18n';
-import { useTheme } from '@/theme';
+import { textStyle, useTheme } from '@/theme';
 import { isActive, type Kind, mix, takeCreated, useCategories, useTags } from './index';
 import { CategoryPicker, type CategoryRef, TagPicker, type TagRef } from './pickers';
 import { Cloud, LabelMark, TagChip } from './ui';
@@ -22,9 +23,128 @@ export type Labels = {
 };
 export const NO_LABELS: Labels = { category: null, tags: [], place: null, collection: null };
 
+const ROW_TEXT = { fontSize: 14.5, fontWeight: '600' as const };
+
+/** 32px disc that starts a row of the details card (design .txIco), amber while its input is in use. */
+function RowIcon({ name, on }: { name: IconName; on?: boolean }) {
+  const { colors } = useTheme();
+  return (
+    <View
+      style={{
+        width: 32,
+        height: 32,
+        borderRadius: 16,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: on ? colors.dial.on : `${colors.green}17`,
+      }}
+    >
+      <Icon name={name} color={on ? colors.dial.onFg : colors.green} size={17} />
+    </View>
+  );
+}
+
+/** One choice in the details card (design .txRow): mark, text, then a caption and a chevron. */
+export function DetailRow({
+  icon,
+  mark,
+  label,
+  over,
+  caption,
+  tail = 'next',
+  first,
+  onPress,
+}: {
+  icon: IconName;
+  /** Drawn in place of the icon, clipped to the same disc. */
+  mark?: ReactNode;
+  label: string;
+  /** Small line above the label. */
+  over?: ReactNode;
+  caption?: string;
+  tail?: 'next' | 'down';
+  first?: boolean;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => ({
+        // Not `flex: 1`: in the card's column that would drop the height of a wrapped label.
+        flexGrow: 1,
+        flexShrink: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        minHeight: 56,
+        paddingVertical: 10,
+        ...rowTint(pressed),
+      })}
+    >
+      {first ? null : <DashedLine color={colors.line} />}
+      {mark ? (
+        <View style={{ width: 32, height: 32, borderRadius: 16, overflow: 'hidden' }}>{mark}</View>
+      ) : (
+        <RowIcon name={icon} />
+      )}
+      <View style={{ flex: 1 }}>
+        {over}
+        <AppText variant="body" tone="ink" numberOfLines={2} style={ROW_TEXT}>
+          {label}
+        </AppText>
+      </View>
+      {caption ? (
+        <AppText variant="small" style={{ fontSize: 12, fontWeight: '600' }}>
+          {caption}
+        </AppText>
+      ) : null}
+      <Icon name={tail} color={colors.muted} size={16} />
+    </Pressable>
+  );
+}
+
+/** A text line of the details card, such as the note (design inputRow()). */
+export function DetailInput({
+  icon,
+  label,
+  ...input
+}: TextInputProps & { icon: IconName; label: string }) {
+  const { colors } = useTheme();
+  const [on, setOn] = useState(false);
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        minHeight: 56,
+        paddingVertical: 4,
+      }}
+    >
+      <DashedLine color={colors.line} />
+      <RowIcon name={icon} on={on} />
+      <Input
+        accessibilityLabel={label}
+        placeholderTextColor={colors.ink}
+        onFocus={() => setOn(true)}
+        onBlur={() => setOn(false)}
+        style={[
+          textStyle('body'),
+          ROW_TEXT,
+          { flex: 1, minHeight: 48, paddingVertical: 0, color: colors.ink },
+        ]}
+        {...input}
+      />
+    </View>
+  );
+}
+
 /**
- * Category and tags of an entry form (design .txFields), with their pickers. With `filtering`
- * the same fields choose what a list is narrowed by.
+ * The details card of an entry form (design .txFields.txCard): collection, category, tags and place
+ * as uniform rows with their pickers, then the form's own rows (`children`: date, note…). With
+ * `filtering` the same rows choose what a list is narrowed by.
  */
 export function LabelFields({
   entry,
@@ -33,6 +153,8 @@ export function LabelFields({
   filtering,
   focus,
   collectionSlot,
+  uncategorized,
+  children,
 }: {
   entry?: 'income' | 'expense';
   value: Labels;
@@ -40,8 +162,11 @@ export function LabelFields({
   filtering?: boolean;
   /** The collection in Focus Mode, preselected on new entries (design coField .coAuto). */
   focus?: CollectionRef | null;
-  /** Shown in place of the collection field (a template's collection setting). */
+  /** Shown in place of the collection row (a template's collection setting). */
   collectionSlot?: ReactNode;
+  /** These entries take no category (loans and repayments are neither income nor spending). */
+  uncategorized?: boolean;
+  children?: ReactNode;
 }) {
   const { t } = useI18n();
   const { colors } = useTheme();
@@ -65,205 +190,158 @@ export function LabelFields({
 
   const chosen = value.category;
   const full = chosen && categories.items?.find((c) => c.slug === chosen.slug);
-  const optional = (label: string) => (filtering ? label : t('accounts.optional', { label }));
-
-  const box = (pressed: boolean) => ({
-    flexDirection: 'row' as const,
-    alignItems: 'center' as const,
-    gap: 10,
-    minHeight: 53,
-    marginTop: 8,
-    paddingVertical: 8,
-    paddingHorizontal: 13,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: pressed ? colors.pressedBorder : colors.line,
-    backgroundColor: pressed ? colors.pressedBg : colors.paper,
-  });
   const inFocus = !filtering && !!focus && value.collection?.id === focus.id;
 
   return (
     <View>
-      {collectionSlot ?? (
-        <>
-          <AppText variant="label" style={{ marginTop: 20, fontSize: 14 }}>
-            {optional(t('collections.one'))}
-          </AppText>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setPick('collection')}
-              style={({ pressed }) => [
-                box(pressed),
-                { flex: 1 },
-                inFocus ? { borderColor: colors.green, backgroundColor: colors.tints.mint.bg } : {},
-              ]}
-            >
-              {value.collection ? (
-                <CollectionThumb c={value.collection} size={35} />
-              ) : (
-                <Icon name="folder" color={colors.ink} size={19} />
-              )}
-              <View style={{ flex: 1 }}>
-                {value.collection ? (
+      {collectionSlot}
+      <View
+        style={{
+          marginTop: 14,
+          marginBottom: 4,
+          paddingVertical: 2,
+          paddingHorizontal: 14,
+          borderRadius: 22,
+          borderWidth: 1,
+          borderColor: colors.line,
+          backgroundColor: colors.paper,
+        }}
+      >
+        {collectionSlot ? null : (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <DetailRow
+              first
+              icon="folder"
+              mark={value.collection ? <CollectionThumb c={value.collection} size={32} /> : null}
+              label={
+                value.collection?.name ??
+                t(
+                  filtering
+                    ? 'collections.all'
+                    : focus
+                      ? 'collections.skipFocus'
+                      : 'collections.add',
+                )
+              }
+              over={
+                value.collection ? (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                     {inFocus ? <Icon name="focus" color={colors.green} size={13} /> : null}
-                    <AppText variant="small" style={{ fontSize: 11.5 }}>
+                    <AppText variant="small" style={{ fontSize: 11.5, lineHeight: 16 }}>
                       {t(inFocus ? 'collections.focusMode' : 'collections.one')}
                     </AppText>
                   </View>
-                ) : null}
-                <AppText variant="bodyStrong" style={{ fontSize: 14 }} numberOfLines={2}>
-                  {value.collection?.name ??
-                    t(
-                      filtering
-                        ? 'collections.all'
-                        : focus
-                          ? 'collections.skipFocus'
-                          : 'collections.add',
-                    )}
-                </AppText>
-              </View>
-              <Icon name="next" color={colors.muted} size={17} />
-            </Pressable>
+                ) : null
+              }
+              onPress={() => setPick('collection')}
+            />
             {value.collection && !filtering ? (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t('collections.removeFromEntry')}
                 onPress={() => onChange({ ...value, collection: null })}
-                hitSlop={6}
-                style={({ pressed }) => [
-                  box(pressed),
-                  { width: 53, justifyContent: 'center', paddingHorizontal: 0 },
-                ]}
+                hitSlop={12}
               >
-                <Icon name="close" color={colors.ink} size={18} />
+                <Icon name="close" color={colors.muted} size={17} />
               </Pressable>
             ) : null}
           </View>
-          <CollectionPicker
-            visible={pick === 'collection'}
-            onClose={() => setPick(null)}
-            selected={value.collection}
-            filtering={filtering}
-            focusing={!!focus}
-            onPick={(collection) => onChange({ ...value, collection })}
-          />
-        </>
-      )}
-
-      <AppText variant="label" style={{ marginTop: 20, fontSize: 14 }}>
-        {optional(t('labels.category.one'))}
-      </AppText>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => setPick('category')}
-        style={({ pressed }) => ({
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 10,
-          minHeight: 53,
-          marginTop: 8,
-          paddingVertical: 8,
-          paddingHorizontal: 13,
-          borderRadius: 16,
-          borderWidth: 1,
-          borderColor: pressed ? colors.pressedBorder : colors.line,
-          backgroundColor: pressed ? colors.pressedBg : colors.paper,
-        })}
-      >
-        {chosen ? (
-          <LabelMark item={chosen} size={35} iconSize={20} />
-        ) : (
-          <Icon name="grid" color={colors.ink} size={19} />
         )}
-        <AppText variant="bodyStrong" style={{ flex: 1, fontSize: 14 }} numberOfLines={2}>
-          {chosen?.name ?? t(filtering ? 'labels.fields.allCategories' : 'labels.fields.choose')}
-        </AppText>
-        <Icon name="next" color={colors.muted} size={17} />
-      </Pressable>
-      {full && !isActive(full) ? (
-        <AppText variant="small" style={{ marginTop: 8 }}>
-          {t('labels.fields.unavailable')}
-        </AppText>
-      ) : null}
-
-      <AppText variant="label" style={{ marginTop: 20, marginBottom: 8, fontSize: 14 }}>
-        {optional(t('labels.tag.plural'))}
-      </AppText>
-      <Cloud tight>
-        {value.tags.map((x) => (
-          <TagChip
-            key={x.slug}
-            tag={x}
-            name={x.name}
-            size="field"
-            removable
-            onPress={() =>
-              onChange({ ...value, tags: value.tags.filter((y) => y.slug !== x.slug) })
+        {uncategorized ? null : (
+          <DetailRow
+            first={!!collectionSlot}
+            icon="grid"
+            mark={chosen ? <LabelMark item={chosen} size={32} iconSize={18} round /> : null}
+            label={
+              chosen?.name ?? t(filtering ? 'labels.fields.allCategories' : 'labels.fields.choose')
             }
+            caption={chosen ? t('labels.category.one') : undefined}
+            onPress={() => setPick('category')}
           />
-        ))}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('labels.fields.addTags')}
-          onPress={() => setPick('tag')}
-          style={({ pressed }) => ({
+        )}
+        {full && !isActive(full) ? (
+          <AppText variant="small" style={{ paddingLeft: 44, paddingBottom: 10 }}>
+            {t('labels.fields.unavailable')}
+          </AppText>
+        ) : null}
+        <View
+          style={{
             flexDirection: 'row',
             alignItems: 'center',
-            gap: 4,
-            minHeight: 38,
-            paddingVertical: 8,
-            paddingHorizontal: 11,
-            borderRadius: 25,
-            borderWidth: 1,
-            borderStyle: 'dashed',
-            borderColor: mix(colors.green, colors.bg, 0.36),
-            backgroundColor: pressed ? colors.pressedBg : colors.paper,
-          })}
+            gap: 12,
+            minHeight: 56,
+            paddingVertical: 10,
+          }}
         >
-          <Icon name="plus" color={colors.green} size={16} />
-          {value.tags.length ? null : (
-            <AppText style={{ fontSize: 13, fontWeight: '700', color: colors.green }}>
-              {t(filtering ? 'labels.fields.chooseTags' : 'labels.fields.addTags')}
-            </AppText>
-          )}
-        </Pressable>
-      </Cloud>
+          <DashedLine color={colors.line} />
+          <RowIcon name="hashtag" />
+          <View style={{ flex: 1 }}>
+            <Cloud tight>
+              {value.tags.map((x) => (
+                <TagChip
+                  key={x.slug}
+                  tag={x}
+                  name={x.name}
+                  size="field"
+                  removable
+                  onPress={() =>
+                    onChange({ ...value, tags: value.tags.filter((y) => y.slug !== x.slug) })
+                  }
+                />
+              ))}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('labels.fields.addTags')}
+                onPress={() => setPick('tag')}
+                hitSlop={8}
+                style={({ pressed }) => ({
+                  minHeight: 32,
+                  justifyContent: 'center',
+                  opacity: pressed ? 0.6 : 1,
+                  ...(value.tags.length
+                    ? {
+                        paddingHorizontal: 11,
+                        borderRadius: 25,
+                        borderWidth: 1,
+                        borderStyle: 'dashed',
+                        borderColor: mix(colors.green, colors.bg, 0.36),
+                      }
+                    : null),
+                })}
+              >
+                {value.tags.length ? (
+                  <Icon name="plus" color={colors.green} size={16} />
+                ) : (
+                  <AppText tone="ink" style={ROW_TEXT}>
+                    {t(filtering ? 'labels.fields.chooseTags' : 'labels.fields.addTags')}
+                  </AppText>
+                )}
+              </Pressable>
+            </Cloud>
+          </View>
+        </View>
+        <DetailRow
+          icon="place"
+          mark={value.place ? <PlaceMark place={value.place} size={32} /> : null}
+          label={
+            value.place
+              ? value.place.name + (value.place.archivedAt ? ` · ${t('places.archived')}` : '')
+              : t(filtering ? 'places.all' : 'places.add')
+          }
+          caption={value.place ? t('places.one') : undefined}
+          onPress={() => setPick('place')}
+        />
+        {children}
+      </View>
 
-      <AppText variant="label" style={{ marginTop: 20, fontSize: 14 }}>
-        {optional(t('places.one'))}
-      </AppText>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => setPick('place')}
-        style={({ pressed }) => ({
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 10,
-          minHeight: 53,
-          marginTop: 8,
-          paddingVertical: 8,
-          paddingHorizontal: 13,
-          borderRadius: 16,
-          borderWidth: 1,
-          borderColor: pressed ? colors.pressedBorder : colors.line,
-          backgroundColor: pressed ? colors.pressedBg : colors.paper,
-        })}
-      >
-        {value.place ? (
-          <PlaceMark place={value.place} size={35} />
-        ) : (
-          <Icon name="place" color={colors.ink} size={19} />
-        )}
-        <AppText variant="bodyStrong" style={{ flex: 1, fontSize: 14 }} numberOfLines={2}>
-          {value.place
-            ? value.place.name + (value.place.archivedAt ? ` · ${t('places.archived')}` : '')
-            : t(filtering ? 'places.all' : 'places.add')}
-        </AppText>
-        <Icon name="next" color={colors.muted} size={17} />
-      </Pressable>
-
+      <CollectionPicker
+        visible={pick === 'collection'}
+        onClose={() => setPick(null)}
+        selected={value.collection}
+        filtering={filtering}
+        focusing={!!focus}
+        onPick={(collection) => onChange({ ...value, collection })}
+      />
       <PlacePicker
         visible={pick === 'place'}
         onClose={() => setPick(null)}
@@ -315,10 +393,9 @@ function SummaryLine({ label, children }: { label: string; children: ReactNode }
         gap: 12,
         minHeight: 48,
         paddingVertical: 10,
-        borderTopWidth: 1,
-        borderColor: colors.line,
       }}
     >
+      <DashedLine color={colors.line} />
       <AppText variant="small" style={{ fontSize: 13.5 }}>
         {label}
       </AppText>

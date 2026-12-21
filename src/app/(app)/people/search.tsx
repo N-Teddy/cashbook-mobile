@@ -24,6 +24,7 @@ export default function SearchPeople() {
 
   return (
     <Desk title={t('people.find')} onBack={() => router.back()}>
+      <View style={{ height: 9 }} />
       <SearchField
         value={query}
         onChangeText={setQuery}
@@ -33,6 +34,7 @@ export default function SearchPeople() {
       {owing ? (
         <View style={{ marginTop: 14 }}>
           <Chips
+            spread
             items={FILTERS}
             value={filter}
             label={(k) => t(FILTER_KEY[k])}
@@ -42,7 +44,7 @@ export default function SearchPeople() {
       ) : null}
       <View style={{ marginTop: 14 }}>
         {shown?.length ? (
-          <Panel style={{ paddingHorizontal: 16 }}>
+          <Panel style={{ paddingHorizontal: 15, borderRadius: 22 }}>
             {shown.map((p, i) => (
               <PersonRow
                 key={p.id}
@@ -56,7 +58,7 @@ export default function SearchPeople() {
           </Panel>
         ) : shown ? (
           <EmptyState
-            icon="search"
+            art="lens"
             title={t('people.noMatches')}
             action={
               <Button

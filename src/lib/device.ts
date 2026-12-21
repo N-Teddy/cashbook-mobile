@@ -1,4 +1,10 @@
-import { Contact, getPermissionsAsync, requestPermissionsAsync } from 'expo-contacts';
+import {
+  Contact,
+  ContactField,
+  ContactsSortOrder,
+  getPermissionsAsync,
+  requestPermissionsAsync,
+} from 'expo-contacts';
 import * as ImagePicker from 'expo-image-picker';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as SecureStore from 'expo-secure-store';
@@ -53,19 +59,30 @@ export async function forgetPin(profileId: string): Promise<void> {
 
 /* ---------- Contacts ---------- */
 
-export type PickedContact = { name: string; phone: string | null };
+export type PhoneContact = {
+  id: string;
+  name: string;
+  phone: string | null;
+  /** Thumbnail on this phone. */
+  image: string | null;
+};
 
-/** System contact picker, to prefill a person. null when cancelled or access is refused. */
-export async function pickContact(): Promise<PickedContact | null> {
+/** The phone's contacts by name, to choose people from. null when access is refused. */
+export async function listContacts(): Promise<PhoneContact[] | null> {
   const permission = await getPermissionsAsync();
   if (!permission.granted && !(await requestPermissionsAsync()).granted) return null;
-  const contact = await Contact.presentPicker();
-  if (!contact) return null;
-  const [name, phones] = await Promise.all([
-    contact.getFullName(),
-    contact.getPhones().catch(() => []),
-  ]);
-  return { name: name.trim(), phone: phones.find((p) => p.number)?.number ?? null };
+  const all = await Contact.getAllDetails(
+    [ContactField.FULL_NAME, ContactField.PHONES, ContactField.THUMBNAIL],
+    { sortOrder: ContactsSortOrder.GivenName },
+  );
+  return all
+    .map((c) => ({
+      id: c.id,
+      name: c.fullName?.trim() ?? '',
+      phone: c.phones?.find((p) => p.number)?.number ?? null,
+      image: c.thumbnail ?? null,
+    }))
+    .filter((c) => c.name);
 }
 
 /* ---------- Photos ---------- */

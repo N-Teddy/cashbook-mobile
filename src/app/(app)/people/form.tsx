@@ -1,33 +1,41 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { api } from '@/api';
-import { Icon } from '@/components/icon';
 import { AppText, BottomSheet, Button, TextField } from '@/components/ui';
 import { SheetOption } from '@/features/accounts/ui';
-import { Desk } from '@/features/home/desk';
+import { Desk, FlowHead } from '@/features/home/desk';
+import { Token } from '@/features/home/ui';
 import { usePerson } from '@/features/people';
 import { PersonAvatar } from '@/features/people/ui';
 import { useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
-import { type PickedPhoto, photoForm, pickPhoto } from '@/lib/device';
+import { type PhoneContact, type PickedPhoto, photoForm, pickPhoto } from '@/lib/device';
 import { useTheme } from '@/theme';
 
-/** Add or edit a person (design pCreate / pEdit / pPhoto). `name`/`phone` prefill from a contact. */
+const photoOf = (c?: PhoneContact): PickedPhoto | null =>
+  c?.image ? { uri: c.image, mimeType: 'image/jpeg', fileName: `contact-${c.id}.jpg` } : null;
+
+/** Add or edit a person (design pCreate / pEdit / pPhoto). `contacts`: people to review in turn. */
 export default function PersonForm() {
-  const params = useLocalSearchParams<{ id?: string; name?: string; phone?: string }>();
+  const params = useLocalSearchParams<{ id?: string; contacts?: string }>();
   const editing = !!params.id;
+  const [queue] = useState<PhoneContact[]>(() => JSON.parse(params.contacts ?? '[]'));
+  const [at, setAt] = useState(0);
+  const importing = queue.length > 0;
   const { t } = useI18n();
   const { colors } = useTheme();
   const { person } = usePerson(params.id ?? '');
   const { submit, busy } = useSubmit();
-  const [name, setName] = useState(params.name ?? '');
-  const [phone, setPhone] = useState(params.phone ?? '');
+  const [name, setName] = useState(queue[0]?.name ?? '');
+  const [phone, setPhone] = useState(queue[0]?.phone ?? '');
   const [relationship, setRelationship] = useState('');
   const [notes, setNotes] = useState('');
   const [image, setImage] = useState<string | null>(null);
-  const [photo, setPhoto] = useState<PickedPhoto | null>(null);
+  const [photo, setPhoto] = useState<PickedPhoto | null>(() => photoOf(queue[0]));
   const [choosing, setChoosing] = useState(false);
+  // Saved but its photo failed to upload: trying again must not add the person twice.
+  const savedId = useRef(params.id);
 
   // Fill the form once the person arrives (edit mode only).
   useEffect(() => {
@@ -53,9 +61,9 @@ export default function PersonForm() {
       notes: notes.trim(),
     };
     const r = await submit(async () => {
-      const saved = params.id
+      const saved = savedId.current
         ? await api.patch('/people/{id}', {
-            params: { id: params.id },
+            params: { id: savedId.current },
             // Cleared fields and a removed photo are sent as null.
             body: {
               name: fields.name,
@@ -68,6 +76,7 @@ export default function PersonForm() {
         : await api.post('/people', {
             body: Object.fromEntries(Object.entries(fields).filter(([, v]) => v)) as typeof fields,
           });
+      savedId.current = saved.data.id;
       if (!photo) return saved;
       await api.post('/people/{id}/image', {
         params: { id: saved.data.id },
@@ -76,6 +85,18 @@ export default function PersonForm() {
       return saved;
     });
     if (!r.ok) return;
+    const next = queue[at + 1];
+    if (next) {
+      savedId.current = undefined;
+      setAt(at + 1);
+      setName(next.name);
+      setPhone(next.phone ?? '');
+      setPhoto(photoOf(next));
+      setRelationship('');
+      setNotes('');
+      return;
+    }
+    if (importing) return router.dismissTo('/people');
     if (editing) router.back();
     else router.replace({ pathname: '/people/[id]', params: { id: r.data.id } });
   };
@@ -83,45 +104,57 @@ export default function PersonForm() {
   const shown = photo?.uri ?? image;
   return (
     <Desk
-      title={t(editing ? 'people.edit' : params.name ? 'people.reviewContact' : 'people.add')}
+      title={t(editing ? 'people.edit' : 'people.add')}
+      heading={
+        importing ? (
+          <FlowHead
+            title={t('people.reviewContact')}
+            steps={['people.stepChoose', 'people.stepReview']}
+            n={2}
+            onBack={() => router.back()}
+          />
+        ) : undefined
+      }
       onBack={() => router.back()}
+      float
       footer={
         <Button
-          label={t(editing ? 'people.saveChanges' : 'people.save')}
+          label={t(
+            editing
+              ? 'people.saveChanges'
+              : at + 1 < queue.length
+                ? 'people.saveNext'
+                : 'people.save',
+          )}
           disabled={!name.trim() || (editing && !person)}
           loading={busy}
           onPress={save}
         />
       }
     >
-      <View style={{ alignItems: 'center', marginTop: 24, marginBottom: 6 }}>
+      <View style={{ alignItems: 'center', marginTop: importing ? 4 : 24, marginBottom: 6 }}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('people.changePhoto')}
           onPress={() => setChoosing(true)}
         >
-          <PersonAvatar person={{ name: name || '?', image: shown }} size={94} />
+          <PersonAvatar person={{ name, image: shown }} size={94} />
           <View
             style={{
               position: 'absolute',
-              right: -2,
-              bottom: 0,
-              width: 40,
-              height: 40,
-              borderRadius: 20,
+              right: -5,
+              bottom: -3,
               borderWidth: 3,
               borderColor: colors.bg,
-              backgroundColor: colors.green,
-              alignItems: 'center',
-              justifyContent: 'center',
+              borderRadius: 20,
             }}
           >
-            <Icon name="camera" color={colors.bg} size={17} />
+            <Token icon="camera" tint="mint" size={34} iconSize={17} round />
           </View>
         </Pressable>
-        {params.name ? (
-          <AppText variant="small" style={{ marginTop: 10 }}>
-            {t('people.fromPhone')}
+        {importing ? (
+          <AppText variant="small" center style={{ marginTop: 10 }}>
+            {t(at + 1 < queue.length ? 'people.reviewEach' : 'people.fromPhone')}
           </AppText>
         ) : null}
       </View>

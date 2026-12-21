@@ -2,12 +2,13 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { type ApiResult, api, type PageMeta, type Transaction } from '@/api';
+import { StageArt } from '@/art';
 import type { IconName } from '@/components/icon';
 import { AppText, BottomSheet, Button, EmptyState } from '@/components/ui';
 import type { Tint } from '@/features/home';
 import { useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
-import { RoundButton, SectionLine } from '@/features/home/ui';
+import { RoundButton, SectionLine, TransactionThread } from '@/features/home/ui';
 import { directionOf, type Kind, kindsFor, usePerson } from '@/features/people';
 import {
   DIRECTION_KEY,
@@ -15,16 +16,16 @@ import {
   PayButton,
   PersonAvatar,
   PersonConfirm,
-  PersonEntries,
   PersonOption,
+  personLook,
   Summary,
 } from '@/features/people/ui';
 import { useActiveProfile } from '@/features/profiles';
-import { errorCode, report, useSubmit } from '@/feedback';
+import { report, useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
 
-type Ask = 'archive' | 'restore' | 'delete' | 'debt' | 'keep';
+type Ask = 'archive' | 'restore' | 'delete' | 'debt';
 type Confirm = {
   icon: IconName;
   tint: Tint;
@@ -83,16 +84,9 @@ export default function PersonDetail() {
     go();
   };
   const history = () => router.push({ pathname: '/people/history', params: { id } });
-  // Ask only what the API allows: settle first, and history means archive.
-  const tryRemove = (want: 'archive' | 'delete') =>
-    fromMenu(() => setAsk(net ? 'debt' : want === 'delete' && used ? 'keep' : want));
 
   const run = async <T,>(call: () => Promise<ApiResult<T>>, after: 'back' | 'reload') => {
-    const r = await submit(call, { inline: ['ERR_PERSON_DELETE_HAS_TRANSACTIONS'] });
-    if (!r.ok) {
-      if (errorCode(r.error) === 'ERR_PERSON_DELETE_HAS_TRANSACTIONS') setAsk('keep');
-      return;
-    }
+    if (!(await submit(call)).ok) return;
     setAsk(null);
     if (after === 'back') router.back();
     else reload();
@@ -137,18 +131,6 @@ export default function PersonDetail() {
         setSheet('actions');
       },
     },
-    keep: {
-      icon: 'ledger',
-      tint: 'gold',
-      title: t('people.confirm.keepTitle'),
-      text: t('people.confirm.keepText', { name: first }),
-      action: archived ? t('people.viewHistory') : t('people.confirm.keepAction'),
-      onConfirm: () => {
-        if (!archived) return setAsk('archive');
-        setAsk(null);
-        history();
-      },
-    },
   };
 
   const label = archived
@@ -166,6 +148,7 @@ export default function PersonDetail() {
       right={
         <RoundButton icon="more" label={t('people.moreOptions')} onPress={() => setSheet('menu')} />
       }
+      float
       footer={
         archived ? (
           <Button label={t('people.restore')} onPress={() => setAsk('restore')} />
@@ -178,9 +161,11 @@ export default function PersonDetail() {
         )
       }
     >
-      <View style={{ alignItems: 'center', marginTop: 6 }}>
-        <PersonAvatar person={person} size={81} />
-        <AppText variant="title" center style={{ fontSize: 25, letterSpacing: -1, marginTop: 12 }}>
+      <View style={{ alignItems: 'center' }}>
+        <StageArt size={92}>
+          <PersonAvatar person={person} size={92} />
+        </StageArt>
+        <AppText variant="title" center style={{ fontSize: 25, letterSpacing: -1 }}>
           {person.name}
         </AppText>
         <AppText variant="small" center style={{ fontSize: 13.5, marginTop: 6, marginBottom: 18 }}>
@@ -188,7 +173,12 @@ export default function PersonDetail() {
         </AppText>
       </View>
       {archived || used ? (
-        <Summary warm={!archived && net < 0} label={label} amount={net ? money(net) : undefined}>
+        <Summary
+          warm={net < 0}
+          label={label}
+          amount={net ? money(net) : undefined}
+          currency={profile?.currency ?? ''}
+        >
           {!net ? (
             <AppText variant="small" style={{ color: '#174936', marginTop: 6 }}>
               {t('people.noOutstanding')}
@@ -210,15 +200,16 @@ export default function PersonDetail() {
       {recent?.total ? (
         <>
           <SectionLine title={t('people.recent')} link={t('people.viewHistory')} onLink={history} />
-          <PersonEntries
+          <TransactionThread
             items={recent.data}
             hidden={hidden}
+            look={personLook(t)}
             onPress={(tx) => router.push({ pathname: '/transactions/[id]', params: { id: tx.id } })}
           />
         </>
       ) : recent ? (
         <EmptyState
-          icon="list"
+          art="gift"
           title={t('people.noEntriesTitle')}
           text={t('people.noEntriesText')}
         />
@@ -264,7 +255,8 @@ export default function PersonDetail() {
               tint="gold"
               label={t('people.archive')}
               desc={t('people.archiveDesc')}
-              onPress={() => tryRemove('archive')}
+              // The API archives only settled people.
+              onPress={() => fromMenu(() => setAsk(net ? 'debt' : 'archive'))}
             />
           </>
         )}
@@ -272,9 +264,16 @@ export default function PersonDetail() {
           icon="bin"
           tint="rose"
           danger
+          locked={used}
           label={t('people.delete')}
-          desc={t('people.deleteDesc')}
-          onPress={() => tryRemove('delete')}
+          desc={t(
+            !used
+              ? 'people.deleteDesc'
+              : archived
+                ? 'people.deleteLockedArchived'
+                : 'people.deleteLocked',
+          )}
+          onPress={() => fromMenu(() => setAsk('delete'))}
         />
         <View style={{ marginTop: 14 }}>
           <Button kind="link" label={t('common.cancel')} onPress={() => setSheet(null)} />

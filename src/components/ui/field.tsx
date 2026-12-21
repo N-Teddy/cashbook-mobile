@@ -122,18 +122,26 @@ export function SearchField(props: TextInputProps) {
   );
 }
 
-/** A field-looking button that opens a picker (design field() with data-go): value, then a suffix or chevron. */
+/**
+ * A field-looking button that opens a picker (design field() with data-go): value, then a suffix or chevron (both
+ * with `down`).
+ * `locked`: there is nothing to choose yet, and the suffix says why.
+ */
 export function SelectField({
   label,
   value,
   leading,
   suffix,
+  down,
+  locked,
   onPress,
 }: {
   label: string;
   value: string;
   leading?: ReactNode;
   suffix?: string;
+  down?: boolean;
+  locked?: boolean;
   onPress?: () => void;
 }) {
   const { colors } = useTheme();
@@ -151,22 +159,29 @@ export function SelectField({
           borderRadius: radius.field,
           borderWidth: 1,
           borderColor: pressed ? colors.pressedBorder : colors.line,
-          backgroundColor: pressed ? colors.pressedBg : colors.paper,
-          paddingHorizontal: 16,
+          backgroundColor: locked ? `${colors.ink}0a` : pressed ? colors.pressedBg : colors.paper,
+          paddingHorizontal: down || locked ? 12 : 16,
           flexDirection: 'row',
           alignItems: 'center',
           gap: 11,
         })}
       >
-        {leading}
-        <AppText variant="body" style={{ flex: 1, color: colors.fieldText }} numberOfLines={1}>
+        {locked ? <View style={{ opacity: 0.55 }}>{leading}</View> : leading}
+        <AppText
+          variant="body"
+          style={{ flex: 1, color: locked ? colors.muted : colors.fieldText }}
+          numberOfLines={1}
+        >
           {value}
         </AppText>
         {suffix ? (
-          <AppText variant="label" tone="muted">
+          <AppText variant="label" tone="muted" numberOfLines={1} style={{ maxWidth: '58%' }}>
             {suffix}
           </AppText>
-        ) : onPress ? (
+        ) : null}
+        {locked ? (
+          <Icon name="lock" color={colors.muted} size={16} />
+        ) : onPress && (down || !suffix) ? (
           <Icon name="down" color={colors.muted} size={18} />
         ) : null}
       </Pressable>

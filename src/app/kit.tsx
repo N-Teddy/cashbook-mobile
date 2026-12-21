@@ -26,7 +26,7 @@ import {
   TopBar,
 } from '@/components/ui';
 import { showToast, useSubmit } from '@/feedback';
-import { biometricsAvailable, pickContact, pickPhoto, recallPin, rememberPin } from '@/lib/device';
+import { biometricsAvailable, listContacts, pickPhoto, recallPin, rememberPin } from '@/lib/device';
 import { formatDate, formatMoney } from '@/lib/format';
 import { useTheme } from '@/theme';
 
@@ -139,7 +139,7 @@ export default function Kit() {
         <Button
           kind="secondary"
           label="Pick a contact"
-          onPress={async () => setDevice(`device: ${JSON.stringify(await pickContact())}`)}
+          onPress={async () => setDevice(`device: ${(await listContacts())?.length} contacts`)}
         />
         <Button
           kind="secondary"

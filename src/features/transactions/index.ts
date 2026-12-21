@@ -31,6 +31,7 @@ const PAGE = 20;
 
 /** The list filters the app uses (query of GET /transactions and of its summary). */
 export type TxQuery = {
+  personId?: string;
   fundId?: string;
   accountId?: string;
   type?: Transaction['type'];
@@ -161,20 +162,21 @@ export const NO_FILTER: LedgerFilter = {
   noTags: false,
 };
 
-let ledgerFilter = NO_FILTER;
+// One filter per list: the ledger's, and one for each person's history (`list` is their id).
+let filters: Record<string, LedgerFilter> = {};
 const watchers = new Set<() => void>();
-export function setLedgerFilter(next: LedgerFilter) {
-  ledgerFilter = next;
+export function setLedgerFilter(next: LedgerFilter, list = 'ledger') {
+  filters = { ...filters, [list]: next };
   for (const w of watchers) w();
 }
 /** Kept while the app runs, so the history stays filtered when coming back from an entry. */
-export const useLedgerFilter = () =>
+export const useLedgerFilter = (list = 'ledger') =>
   useSyncExternalStore(
     (w) => {
       watchers.add(w);
       return () => watchers.delete(w);
     },
-    () => ledgerFilter,
+    () => filters[list] ?? NO_FILTER,
   );
 
 export const filterQuery = (f: LedgerFilter): TxQuery => ({

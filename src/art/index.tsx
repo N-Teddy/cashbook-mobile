@@ -1,12 +1,14 @@
+import type { ReactNode } from 'react';
 import { Image, type ImageStyle, type StyleProp, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { useTheme } from '@/theme';
 import { type AccountArtName, accountXml } from './accounts';
 import { type FaceName, faceXml, totalXml } from './home';
+import { portraitXml, sparkXml } from './people';
 import { sceneXml } from './scenes';
-import { cornerXml, type SpotName, spotXml, wreathXml } from './spots';
+import { cornerXml, type Glyph, type SpotName, spotXml, wreathXml } from './spots';
 
-export type { AccountArtName };
+export type { AccountArtName, SpotName };
 
 /** Onboarding illustration: 0 wallet, 1 village, 2 growth. Drawn at 360x310 and scaled to `width`. */
 export function SceneArt({ scene, width }: { scene: 0 | 1 | 2; width: number }) {
@@ -16,10 +18,11 @@ export function SceneArt({ scene, width }: { scene: 0 | 1 | 2; width: number }) 
 const SPOT_SIZE = {
   start: { width: 172, style: { marginTop: -22, marginBottom: 20, marginLeft: -16 } },
   center: { width: 262, style: { alignSelf: 'center', marginBottom: 26 } },
+  blank: { width: 190, style: { alignSelf: 'center' } },
   tiny: { width: 124, style: { alignSelf: 'center', marginTop: -14, marginBottom: 12 } },
 } as const;
 
-/** Illustration above a title (design .spot): at the start, large and centred, or tiny over a PIN pad. */
+/** Illustration above a title (design .spot): at the start, large and centred, over an empty list, or tiny over a PIN pad. */
 export function SpotArt({
   name,
   sun,
@@ -39,6 +42,53 @@ export function SpotArt({
       style={style}
     />
   );
+}
+
+/**
+ * A round mark (`size` across) standing on the empty scene (design .ppStage, .stageMark); the coin in
+ * the corner says what happened to the money.
+ */
+export function StageArt({
+  size,
+  glyph,
+  children,
+}: {
+  size: number;
+  glyph?: Glyph;
+  children: ReactNode;
+}) {
+  const { stage, bg } = useTheme().colors;
+  return (
+    <View style={{ width: 206, height: 175, alignSelf: 'center', marginTop: -8, marginBottom: 2 }}>
+      <SvgXml xml={spotXml(null, stage.mint, stage.ground, glyph)} width={206} height={175} />
+      <View
+        style={{
+          position: 'absolute',
+          left: 103 - size / 2 - 4,
+          top: 175 * 0.49 - size / 2 - 4,
+          borderWidth: 4,
+          borderColor: bg,
+          borderRadius: size,
+        }}
+      >
+        {children}
+      </View>
+    </View>
+  );
+}
+
+/** An illustrated person (design avatar(): 0–6). */
+export function PortraitArt({ face, size }: { face: number; size: number }) {
+  return (
+    <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden' }}>
+      <SvgXml xml={portraitXml(face)} width={size} height={size} />
+    </View>
+  );
+}
+
+/** Two small stars (design spark()). */
+export function SparkArt() {
+  return <SvgXml xml={sparkXml} width={33} height={40} />;
 }
 
 /** Frame around the 86px profile photo of the setup form (design .wreath), centred behind it. */

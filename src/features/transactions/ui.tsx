@@ -1,14 +1,16 @@
+import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import type { Transaction } from '@/api';
 import { Icon, type IconName } from '@/components/icon';
-import { AppText, rowTint } from '@/components/ui';
+import { AppText, Button, rowTint } from '@/components/ui';
 import { type Tint, txLook } from '@/features/home';
 import { Panel, Token } from '@/features/home/ui';
 import { LabelMark, Trail } from '@/features/labels/ui';
 import { useI18n } from '@/i18n';
 import { formatDate, formatMoney } from '@/lib/format';
 import { useTheme } from '@/theme';
+import { filterNames, NO_FILTER, setLedgerFilter, useLedgerFilter } from './index';
 
 /** One entry in a boxed list (design .pRow): token, title, small line, signed amount. */
 export function EntryRow({
@@ -222,6 +224,62 @@ export function Receipt({
         </AppText>
       ) : null}
       {sub ? <AppText variant="small">{sub}</AppText> : null}
+    </View>
+  );
+}
+
+/** What a list is narrowed by, opening the filter page (design .txFilter). `list`: whose filter. */
+export function FilterPill({ list }: { list?: string }) {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  const names = filterNames(
+    useLedgerFilter(list),
+    t('labels.filter.uncategorized'),
+    t('labels.filter.noTags'),
+  );
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 8,
+        marginTop: 9,
+        marginBottom: 13,
+      }}
+    >
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('labels.filter.title')}
+        onPress={() =>
+          router.push({ pathname: '/transactions/filter', params: list ? { list } : {} })
+        }
+        style={({ pressed }) => ({
+          flexDirection: 'row',
+          alignItems: 'center',
+          flexShrink: 1,
+          gap: 6,
+          minHeight: 36,
+          paddingVertical: 8,
+          paddingHorizontal: 12,
+          borderRadius: 20,
+          borderWidth: 1,
+          borderColor: pressed ? colors.pressedBorder : colors.line,
+          backgroundColor: pressed ? colors.pressedBg : colors.paper,
+        })}
+      >
+        <Icon name="sliders" color={colors.link} size={16} />
+        <AppText variant="link" style={{ fontSize: 13, flexShrink: 1, color: colors.link }}>
+          {names.join(' · ') || t('labels.filter.pill')}
+        </AppText>
+      </Pressable>
+      {names.length ? (
+        <Button
+          kind="link"
+          label={t('labels.filter.clear')}
+          onPress={() => setLedgerFilter(NO_FILTER, list)}
+        />
+      ) : null}
     </View>
   );
 }
