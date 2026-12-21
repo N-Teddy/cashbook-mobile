@@ -1,9 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { type ComponentProps, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { type ApiResult, api } from '@/api';
 import { Icon } from '@/components/icon';
-import { AppText, BottomSheet, Button, EmptyState } from '@/components/ui';
+import { AppText, BottomSheet, Button, EmptyState, sink } from '@/components/ui';
 import {
   isOpen,
   useCollection,
@@ -11,29 +11,29 @@ import {
   useFocusCollection,
 } from '@/features/collections';
 import { FocusFlow } from '@/features/collections/focus';
-import { CollectionCover, FocusBadge, useDates } from '@/features/collections/ui';
+import { CollectionTitle, CoverCard, useCountText, useDates } from '@/features/collections/ui';
 import { useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
-import { Panel, RoundButton, SectionLine } from '@/features/home/ui';
-import { Line, PersonConfirm, PersonOption, Stats } from '@/features/people/ui';
-import { useCountText } from '@/features/places/ui';
+import { RoundButton, SectionLine, TransactionDays } from '@/features/home/ui';
+import { mix } from '@/features/labels';
+import { PersonConfirm, PersonOption } from '@/features/people/ui';
 import { useActiveProfile } from '@/features/profiles';
 import { useTransactions } from '@/features/transactions';
-import { EntryRows } from '@/features/transactions/ui';
-import { errorCode, useSubmit } from '@/feedback';
+import { FlowTotals, SavedNote } from '@/features/transactions/ui';
+import { useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
-import { formatMoney } from '@/lib/format';
 import { useTheme } from '@/theme';
 
-type Ask = 'close' | 'cancel' | 'reopen' | 'archive' | 'restore' | 'delete' | 'blocked';
+type Notice = 'created' | 'focus' | 'added' | 'moved' | 'removed';
+type Ask = 'close' | 'cancel' | 'reopen' | 'archive' | 'restore' | 'delete';
 
 /**
  * Collection (design coDetail / coCreated / coClosed / coAdd / coMenu and its confirmations).
- * ?notice=created|focus shows the saved banner.
+ * ?notice= says what was just done here or in the history, `n` entries of it.
  */
 export default function CollectionDetail() {
-  const { id, notice } = useLocalSearchParams<{ id: string; notice?: string }>();
-  const { t, lang } = useI18n();
+  const { id, notice, n } = useLocalSearchParams<{ id: string; notice?: Notice; n?: string }>();
+  const { t } = useI18n();
   const { colors } = useTheme();
   const { hidden } = useHomePrefs();
   const { profile } = useActiveProfile();
@@ -58,7 +58,6 @@ export default function CollectionDetail() {
   const open = isOpen(c);
   const archived = !!c.archivedAt;
   const currency = profile?.currency ?? '';
-  const money = (v: number) => formatMoney(v, currency, lang, { hidden });
   const leave = (go: () => void) => {
     setSheet(null);
     go();
@@ -71,12 +70,10 @@ export default function CollectionDetail() {
     leave(() => router.push({ pathname: '/collections/history', params: { id, adding: '1' } }));
 
   const run = async <T,>(call: () => Promise<ApiResult<T>>, after: 'back' | 'reload') => {
-    const r = await submit(call, { inline: ['ERR_COLLECTION_HAS_TRANSACTIONS'] });
-    if (!r.ok) {
-      if (errorCode(r.error) === 'ERR_COLLECTION_HAS_TRANSACTIONS') setAsk('blocked');
-      return;
-    }
+    const r = await submit(call);
+    if (!r.ok) return;
     setAsk(null);
+    router.setParams({ notice: undefined, n: undefined }); // it was about the step before
     if (after === 'back') router.back();
     else {
       reload();
@@ -90,35 +87,36 @@ export default function CollectionDetail() {
     );
 
   type Confirm = Omit<ComponentProps<typeof PersonConfirm>, 'visible' | 'onClose' | 'busy'>;
+  const ends = c.isFocus ? ` ${t('collections.confirm.focusEnds')}` : '';
+  const back = { label: t('collections.confirm.goBack'), onPress: () => setAsk(null) };
   const archive: Confirm = {
     icon: 'archive',
     tint: 'gold',
     title: t('collections.confirm.archiveTitle', { name: c.name }),
-    text: t('collections.confirm.archiveText'),
+    text: t('collections.confirm.archiveText') + ends,
     action: t('collections.archive'),
     onConfirm: () => run(() => api.post('/collections/{id}/archive', { params: { id } }), 'back'),
   };
   const confirms: Record<Ask, Confirm> = {
     close: {
-      icon: 'check',
-      tint: 'mint',
+      icon: 'folder',
+      tint: 'gold',
       title: t('collections.confirm.closeTitle', { name: c.name }),
-      text: t('collections.confirm.closeText'),
+      text: t('collections.confirm.closeText') + ends,
       action: t('collections.close'),
       onConfirm: status('closed'),
     },
     cancel: {
-      icon: 'close',
-      tint: 'rose',
-      danger: true,
+      icon: 'folder',
+      tint: 'gold',
       title: t('collections.confirm.cancelTitle', { name: c.name }),
-      text: t('collections.confirm.cancelText'),
+      text: t('collections.confirm.cancelText') + ends,
       action: t('collections.cancel'),
       onConfirm: status('cancelled'),
     },
     reopen: {
-      icon: 'restore',
-      tint: 'mint',
+      icon: 'folder',
+      tint: 'gold',
       title: t('collections.confirm.reopenTitle', { name: c.name }),
       text: t('collections.confirm.reopenText'),
       action: t('collections.reopen'),
@@ -127,9 +125,9 @@ export default function CollectionDetail() {
     archive,
     restore: {
       icon: 'archive',
-      tint: 'mint',
+      tint: 'gold',
       title: t('collections.confirm.restoreTitle', { name: c.name }),
-      text: t('collections.confirm.restoreText'),
+      text: t('collections.confirm.restoreText', { status: t(`collections.status.${c.status}`) }),
       action: t('collections.restore'),
       onConfirm: () =>
         run(() => api.post('/collections/{id}/unarchive', { params: { id } }), 'reload'),
@@ -143,31 +141,25 @@ export default function CollectionDetail() {
       action: t('collections.delete'),
       onConfirm: () => run(() => api.delete('/collections/{id}', { params: { id } }), 'back'),
     },
-    blocked: archived
-      ? {
-          icon: 'warn',
-          tint: 'gold',
-          title: t('collections.confirm.blockedTitle'),
-          text: `${t('collections.confirm.blockedText', { count: count(total), name: c.name })} ${t('collections.confirm.blockedArchived')}`,
-          action: t('common.close'),
-          onConfirm: () => setAsk(null),
-        }
-      : {
-          ...archive,
-          icon: 'warn',
-          title: t('collections.confirm.blockedTitle'),
-          text: `${t('collections.confirm.blockedText', { count: count(total), name: c.name })} ${t('collections.confirm.blockedArchive')}`,
-        },
   };
 
-  const banner =
+  const said =
     notice === 'created' || notice === 'focus'
-      ? t(notice === 'focus' ? 'collections.createdFocus' : 'collections.created')
-      : null;
+      ? t(`collections.notice.${notice}`)
+      : notice
+        ? t(`collections.notice.${notice}`, { count: count(Number(n)) })
+        : null;
+  const history = () => router.push({ pathname: '/collections/history', params: { id } });
 
   return (
     <Desk
-      title={t(archived ? 'collections.archivedOne' : 'collections.one')}
+      title={t(
+        archived
+          ? 'collections.archivedOne'
+          : open
+            ? 'collections.one'
+            : `collections.finished.${c.status}`,
+      )}
       onBack={() => router.back()}
       right={
         <RoundButton
@@ -175,6 +167,12 @@ export default function CollectionDetail() {
           label={t('collections.options')}
           onPress={() => setSheet('menu')}
         />
+      }
+      float
+      link={
+        open && !archived && items && !items.length
+          ? { label: t('collections.addExisting'), onPress: addExisting }
+          : undefined
       }
       footer={
         archived ? (
@@ -186,60 +184,52 @@ export default function CollectionDetail() {
         )
       }
     >
-      {banner ? (
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 8,
-            marginTop: 6,
-            marginBottom: 4,
-            padding: 12,
-            borderRadius: 16,
-            backgroundColor: colors.tints.mint.bg,
-          }}
-        >
-          <Icon name="check" color={colors.tints.mint.fg} size={18} />
-          <AppText style={{ fontWeight: '700', color: colors.tints.mint.fg }}>{banner}</AppText>
-        </View>
-      ) : null}
-      <View
-        style={{
-          marginTop: 10,
-          borderRadius: 24,
-          borderWidth: 1,
-          borderColor: colors.line,
-          backgroundColor: colors.paper,
-          overflow: 'hidden',
-        }}
-      >
-        <View>
-          <CollectionCover c={c} height={136} radius={0} />
-          {c.isFocus ? <FocusBadge /> : null}
-        </View>
-        <View style={{ padding: 15 }}>
-          <AppText variant="heading" numberOfLines={2} style={{ fontSize: 20 }}>
-            {c.name}
-          </AppText>
-          <AppText variant="small" style={{ marginTop: 2 }}>
-            {open ? dates(c) : `${t(`collections.status.${c.status}`)} · ${dates(c)}`}
-          </AppText>
-          {c.description ? (
-            <AppText tone="muted" style={{ marginTop: 8 }}>
-              {c.description}
+      {said ? <SavedNote text={said} /> : null}
+      <View style={{ marginTop: 6 }}>
+        <CoverCard c={c}>
+          <View style={{ alignItems: 'center', paddingTop: 12, paddingHorizontal: 15 }}>
+            <AppText
+              variant="heading"
+              center
+              numberOfLines={2}
+              style={{ fontSize: 21, letterSpacing: -0.8 }}
+            >
+              {c.name}
             </AppText>
-          ) : null}
-          {open && !archived ? (
-            <View style={{ marginTop: 12 }}>
-              <Button
-                kind="secondary"
-                icon="focus"
-                label={t(c.isFocus ? 'collections.focus.end' : 'collections.focus.start')}
+            <AppText variant="small" center style={{ marginTop: 1 }}>
+              {dates(c)}
+            </AppText>
+            {c.description ? (
+              <AppText center style={{ marginTop: 4, fontSize: 13, lineHeight: 20 }}>
+                {c.description}
+              </AppText>
+            ) : null}
+            <View style={{ height: 14 }} />
+            {open && !archived ? (
+              <Pressable
+                accessibilityRole="button"
                 onPress={() => setFocusing(true)}
-              />
-            </View>
-          ) : null}
-        </View>
+                style={({ pressed }) => ({
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 9,
+                  marginTop: -4,
+                  marginBottom: 14,
+                  paddingVertical: 8,
+                  paddingHorizontal: 14,
+                  borderRadius: 17,
+                  backgroundColor: mix(colors.green, colors.paper, 0.09),
+                  ...sink(pressed),
+                })}
+              >
+                <Icon name="focus" color={colors.link} size={18} />
+                <AppText variant="link" style={{ fontSize: 13, color: colors.link }}>
+                  {t(c.isFocus ? 'collections.focus.end' : 'collections.focus.start')}
+                </AppText>
+              </Pressable>
+            ) : null}
+          </View>
+        </CoverCard>
       </View>
 
       {items?.length ? (
@@ -249,35 +239,30 @@ export default function CollectionDetail() {
             link={t('collections.breakdown')}
             onLink={() => router.push({ pathname: '/collections/breakdown', params: { id } })}
           />
-          <Stats
-            items={[
-              { label: t('places.spent'), value: money(summary?.totalExpense ?? 0) },
-              { label: t('places.received'), value: money(summary?.totalIncome ?? 0) },
-            ]}
+          <FlowTotals
+            spent={summary?.totalExpense ?? 0}
+            received={summary?.totalIncome ?? 0}
+            currency={currency}
+            hidden={hidden}
           />
-          <Panel style={{ paddingHorizontal: 15, marginTop: 14 }}>
-            <Line
-              first
-              label={t('places.net')}
-              value={formatMoney(summary?.netAmount ?? 0, currency, lang, { hidden, signed: true })}
-            />
-          </Panel>
           <SectionLine
             title={t('places.recentTx')}
-            link={t('funds.seeAll')}
-            onLink={() => router.push({ pathname: '/collections/history', params: { id } })}
+            link={t('collections.viewAll')}
+            onLink={history}
           />
-          <EntryRows
+          <TransactionDays
             items={items.slice(0, 3)}
             hidden={hidden}
+            more={total > 3}
+            query={{ collectionId: id }}
             onPress={(tx) => router.push({ pathname: '/transactions/[id]', params: { id: tx.id } })}
           />
         </>
       ) : items ? (
         <EmptyState
-          icon="ledger"
+          art="album"
           title={t('collections.noTxTitle')}
-          text={t(open ? 'collections.noTxText' : 'collections.noTxClosed')}
+          text={t(open && !archived ? 'collections.noTxText' : 'collections.noTxClosed')}
         />
       ) : null}
 
@@ -298,14 +283,12 @@ export default function CollectionDetail() {
               icon="focus"
               tint="mint"
               label={t(c.isFocus ? 'collections.focus.end' : 'collections.focus.start')}
-              desc={t(c.isFocus ? 'collections.focusEndDesc' : 'collections.focusDesc')}
               onPress={() => leave(() => setFocusing(true))}
             />
             <PersonOption
-              icon="plus"
-              tint="sky"
+              icon="ledger"
+              tint="mint"
               label={t('collections.addExisting')}
-              desc={t('collections.addExistingDesc')}
               onPress={addExisting}
             />
             <PersonOption
@@ -317,7 +300,7 @@ export default function CollectionDetail() {
             />
             <PersonOption
               icon="close"
-              tint="rose"
+              tint="gold"
               label={t('collections.cancel')}
               desc={t('collections.cancelDesc')}
               onPress={() => leave(() => setAsk('cancel'))}
@@ -328,16 +311,14 @@ export default function CollectionDetail() {
             icon="restore"
             tint="mint"
             label={t('collections.reopen')}
-            desc={t('collections.reopenDesc')}
             onPress={() => leave(() => setAsk('reopen'))}
           />
         ) : null}
         {archived ? (
           <PersonOption
             icon="archive"
-            tint="mint"
+            tint="gold"
             label={t('collections.restore')}
-            desc={t('collections.restoreDesc')}
             onPress={() => leave(() => setAsk('restore'))}
           />
         ) : (
@@ -345,17 +326,22 @@ export default function CollectionDetail() {
             icon="archive"
             tint="gold"
             label={t('collections.archive')}
-            desc={t('collections.archiveDesc')}
             onPress={() => leave(() => setAsk('archive'))}
           />
         )}
         <PersonOption
           icon="bin"
           tint="rose"
-          danger
+          locked={total > 0}
           label={t('collections.delete')}
-          desc={t('collections.deleteDesc')}
-          onPress={() => leave(() => setAsk(total ? 'blocked' : 'delete'))}
+          desc={
+            total
+              ? t(archived ? 'collections.keptArchived' : 'collections.kept', {
+                  count: count(total),
+                })
+              : t('collections.deleteDesc')
+          }
+          onPress={() => leave(() => setAsk('delete'))}
         />
       </BottomSheet>
 
@@ -364,9 +350,7 @@ export default function CollectionDetail() {
         onClose={() => setSheet(null)}
         title={t('collections.addTx')}
       >
-        <AppText tone="muted" style={{ marginBottom: 10 }}>
-          {t('collections.addTo', { name: c.name })}
-        </AppText>
+        <CollectionTitle c={c} />
         <PersonOption
           first
           icon="outgoing"
@@ -391,7 +375,15 @@ export default function CollectionDetail() {
         />
       </BottomSheet>
 
-      {ask && <PersonConfirm visible onClose={() => setAsk(null)} busy={busy} {...confirms[ask]} />}
+      {ask && (
+        <PersonConfirm
+          visible
+          onClose={() => setAsk(null)}
+          busy={busy}
+          other={back}
+          {...confirms[ask]}
+        />
+      )}
       {focusing ? (
         <FocusFlow
           c={c}

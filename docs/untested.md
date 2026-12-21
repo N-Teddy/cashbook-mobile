@@ -10,7 +10,7 @@
 | 4 | People: fund source | done, tested on the phone 19 Dec |
 | 5 | Shared funds | done, new design tested on the phone 21 Dec |
 | 6 | Places | todo |
-| 7 | Collections | todo |
+| 7 | Collections | done, new design tested on the phone 21 Dec |
 | 8 | Templates | todo |
 | 9 | Reports and review | todo |
 | 10 | Design review pass | todo |
@@ -295,23 +295,23 @@ Choices to confirm:
 
 ## 7. Collections
 
-Tried on the phone: empty list, presets → new collection (name, dates with the calendar, colour,
-"Start Focus Mode"), "Collection created and in focus", Home focus button and focus card, drawer
-Focus Mode row, a new expense picks the collection in focus on its own, add existing entries
-(select, review, add), breakdown (category, account, place, income, largest), history with select →
-remove from collection, Focus Mode screen (end focus, restart with "Today only"), close and reopen,
-the list card with count and spending, the edit form loading the saved values.
+New design, tried on the phone on 21 Dec: list, filter sheet, search, cover step, new collection with
+dates and cover sheets, the empty collection, options, add existing entries (select, review, one
+already in another collection → Skip conflicts), breakdown, history with select → the move sheet and
+remove, close, delete.
 
-Not tried: cover photo upload (it opens the gallery), move to another collection, the conflict
-sheet (entries already in another collection), cancel, archive / restore / delete, the list's
-filter and search screens, the "Until a date" duration, the collection field in Edit details,
-French text on the phone.
+Tried on 19 Dec in the earlier design, same logic: a new expense picks the collection in focus, reopen,
+the edit form loading the saved values.
+
+Not tried: cover photo upload (it opens the gallery), finishing a move to another collection, "Move
+and add all", cancel, archive / restore, the label filter in the history, French, dark mode.
 
 Choices to confirm:
 
-- "Add existing entries" filters the loaded pages of the ledger client-side; "Load more" brings
-  older entries. The API has no "not in this collection" filter.
-- Largest expenses come from the first page of the collection's expenses (20 entries).
+- "Add existing" filters the loaded pages of the ledger client-side; "Show more" brings older
+  entries. The API has no "not in this collection" filter, so the total of a day cut by the page also
+  counts entries already in the collection.
+- "Largest expenses" left the breakdown: the new design has no such section.
 - `GET /collections/focus` now also returns the count and spending, for the Home card.
 
 ## 8. Templates

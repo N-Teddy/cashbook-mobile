@@ -1,11 +1,20 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import type { Collection } from '@/api';
-import { type Cover, collectionCoverXml } from '@/art/collection';
+import { COVERS, type Cover, collectionCoverXml } from '@/art/collection';
 import { Icon } from '@/components/icon';
-import { AppText, BottomSheet, Button, EmptyState, ListRow, SearchField } from '@/components/ui';
+import {
+  AppText,
+  BottomSheet,
+  Button,
+  EmptyState,
+  PickRow,
+  SearchField,
+  sink,
+} from '@/components/ui';
+import { Panel, SectionLine } from '@/features/home/ui';
 import { mix } from '@/features/labels';
 import { useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
@@ -19,6 +28,8 @@ import {
   matchesCollection,
   useCollections,
 } from './index';
+
+const CARD_SHADOW = '0 1px 3px #142d2211, 0 0 0 1px #183c350b';
 
 type Look = Pick<Collection, 'cover' | 'image'> & { photo?: string | null };
 
@@ -44,11 +55,11 @@ export function CollectionCover({
   );
 }
 
-/** Square crop of the cover for rows and fields (design .coThumb). */
+/** Round crop of the cover for rows and titles (design .coThumb). */
 export function CollectionThumb({ c, size = 44 }: { c: Look; size?: number }) {
   return (
     <View style={{ width: size }}>
-      <CollectionCover c={c} height={size} radius={Math.round(size * 0.3)} />
+      <CollectionCover c={c} height={size} radius={size / 2} />
     </View>
   );
 }
@@ -59,19 +70,19 @@ export function FocusBadge() {
     <View
       style={{
         position: 'absolute',
-        left: 10,
-        top: 10,
+        left: 13,
+        top: 12,
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 5,
-        paddingVertical: 5,
-        paddingHorizontal: 10,
-        borderRadius: 14,
-        backgroundColor: '#ffffffee',
+        gap: 6,
+        paddingVertical: 6,
+        paddingHorizontal: 11,
+        borderRadius: 30,
+        backgroundColor: '#164e3e',
       }}
     >
-      <Icon name="focus" color="#174e46" size={15} />
-      <AppText style={{ fontSize: 12, fontWeight: '800', color: '#174e46' }}>
+      <Icon name="focus" color="#ffffff" size={15} />
+      <AppText style={{ fontSize: 12, fontWeight: '700', color: '#ffffff' }}>
         {t('collections.inFocus')}
       </AppText>
     </View>
@@ -87,6 +98,20 @@ export function useDates() {
 export function useCountText() {
   const { t } = useI18n();
   return (n: number) => t(n === 1 ? 'places.countOne' : 'places.countMany', { n });
+}
+
+/** A white card with the cover across its top (design .coCard / .coHero). */
+export function CoverCard({ c, children }: { c: Collection; children: ReactNode }) {
+  const { colors } = useTheme();
+  return (
+    <View style={{ borderRadius: 22, backgroundColor: colors.paper, boxShadow: CARD_SHADOW }}>
+      <View style={{ borderTopLeftRadius: 22, borderTopRightRadius: 22, overflow: 'hidden' }}>
+        <CollectionCover c={c} height={116} radius={0} />
+        {c.isFocus ? <FocusBadge /> : null}
+      </View>
+      {children}
+    </View>
+  );
 }
 
 /** A collection in the list (design .coCard): cover, colour dot, dates, count and spending. */
@@ -110,42 +135,123 @@ export function CollectionCard({
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => ({
-        marginTop: 14,
-        padding: 8,
-        borderRadius: 24,
-        borderWidth: 1,
-        borderColor: pressed ? colors.pressedBorder : colors.line,
-        backgroundColor: pressed ? colors.pressedBg : colors.paper,
-      })}
+      style={({ pressed }) => ({ marginTop: 14, ...sink(pressed) })}
     >
-      <View>
-        <CollectionCover c={c} height={112} radius={18} />
-        {c.isFocus ? <FocusBadge /> : null}
-      </View>
-      <View style={{ padding: 8, paddingBottom: 6 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colorOf(c) }} />
-          <AppText variant="bodyStrong" numberOfLines={1} style={{ flex: 1, fontSize: 16 }}>
-            {c.name}
-          </AppText>
-          <Icon name="next" color={colors.muted} size={17} />
-        </View>
-        <AppText variant="small" style={{ marginTop: 2 }}>
-          {dates(c)}
-        </AppText>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 }}>
-          <AppText variant="small">{count(n)}</AppText>
-          {n ? (
-            <AppText variant="bodyStrong" style={{ fontSize: 13 }}>
-              {t('collections.spentAmount', {
-                amount: formatMoney(c.spent ?? 0, currency, lang, { hidden }),
-              })}
+      <CoverCard c={c}>
+        <View style={{ paddingTop: 11, paddingHorizontal: 16, paddingBottom: 13 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
+            <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: colorOf(c) }} />
+            <AppText
+              variant="bodyStrong"
+              numberOfLines={1}
+              style={{ flex: 1, fontSize: 17, letterSpacing: -0.5 }}
+            >
+              {c.name}
             </AppText>
-          ) : null}
+            <Icon name="next" color={colors.muted} size={17} />
+          </View>
+          <AppText variant="small" style={{ marginLeft: 18, marginTop: 1 }}>
+            {dates(c)}
+          </AppText>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              marginTop: 9,
+            }}
+          >
+            <AppText variant="small" style={{ fontSize: 12 }}>
+              {count(n)}
+            </AppText>
+            {n ? (
+              <AppText
+                variant="bodyStrong"
+                style={{ fontSize: 13.5, fontVariant: ['tabular-nums'] }}
+              >
+                {t('collections.spentAmount', {
+                  amount: formatMoney(c.spent ?? 0, currency, lang, { hidden }),
+                })}
+              </AppText>
+            ) : null}
+          </View>
         </View>
-      </View>
+      </CoverCard>
     </Pressable>
+  );
+}
+
+/** Collections in one box, to open or choose (design box(row(thumb…))). */
+export function CollectionRows({
+  items,
+  sub,
+  chosen,
+  onPress,
+}: {
+  items: Collection[];
+  sub: (c: Collection) => string;
+  chosen?: string;
+  onPress: (c: Collection) => void;
+}) {
+  return (
+    <Panel style={{ paddingHorizontal: 15, borderRadius: 22 }}>
+      {items.map((c, i) => (
+        <PickRow
+          key={c.id}
+          first={!i}
+          leading={<CollectionThumb c={c} size={48} />}
+          title={c.name}
+          sub={sub(c)}
+          on={c.id === chosen}
+          onPress={() => onPress(c)}
+        />
+      ))}
+    </Panel>
+  );
+}
+
+/** The collection an entry is already in, while adding it to another (design .coOther). */
+export function InCollection({ name }: { name: string }) {
+  const { colors } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 4 }}>
+      <Icon name="folder" color={colors.debit} size={13} />
+      <AppText variant="small" tone="debit" numberOfLines={1} style={{ fontSize: 12 }}>
+        {name}
+      </AppText>
+    </View>
+  );
+}
+
+/** The six covers with their names, two per row (design .coPresets / .coCovers). */
+export function CoverGrid({ height, onPick }: { height: number; onPick: (c: Cover) => void }) {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 15 }}>
+      {COVERS.map((k) => (
+        <Pressable
+          key={k}
+          accessibilityRole="button"
+          onPress={() => onPick(k)}
+          style={({ pressed }) => ({
+            flexBasis: '45%',
+            flexGrow: 1,
+            borderRadius: 18,
+            backgroundColor: pressed ? colors.pressedBg : colors.paper,
+            boxShadow: CARD_SHADOW,
+            ...sink(pressed),
+          })}
+        >
+          <View style={{ borderTopLeftRadius: 18, borderTopRightRadius: 18, overflow: 'hidden' }}>
+            <CollectionCover c={{ cover: k, image: null }} height={height} radius={0} />
+          </View>
+          <AppText variant="bodyStrong" center style={{ fontSize: 14, paddingVertical: 11 }}>
+            {t(`collections.covers.${k}`)}
+          </AppText>
+        </Pressable>
+      ))}
+    </View>
   );
 }
 
@@ -157,17 +263,19 @@ export function CollectionTitle({ c }: { c: Collection }) {
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 11,
-        marginTop: 6,
-        marginBottom: 14,
+        gap: 13,
+        marginTop: 8,
+        marginBottom: 16,
       }}
     >
-      <CollectionThumb c={c} size={44} />
+      <CollectionThumb c={c} size={52} />
       <View style={{ flex: 1 }}>
         <AppText variant="bodyStrong" numberOfLines={1} style={{ fontSize: 16 }}>
           {c.name}
         </AppText>
-        <AppText variant="small">{dates(c)}</AppText>
+        <AppText variant="small" style={{ marginTop: 2 }}>
+          {dates(c)}
+        </AppText>
       </View>
     </View>
   );
@@ -208,7 +316,6 @@ export function CollectionPicker({
   onPick: (c: CollectionRef | null) => void;
 }) {
   const { t } = useI18n();
-  const { colors } = useTheme();
   const { collections } = useCollections(filtering);
   const line = useCollectionLine();
   const [query, setQuery] = useState('');
@@ -226,31 +333,21 @@ export function CollectionPicker({
       title={t(filtering ? 'collections.filterTitle' : 'collections.chooseTitle')}
     >
       <SearchField value={query} onChangeText={setQuery} placeholder={t('collections.search')} />
-      <View style={{ marginTop: 6 }}>
-        {shown.map((c) => (
-          <ListRow
-            key={c.id}
-            leading={<CollectionThumb c={c} size={42} />}
-            title={c.name}
-            subtitle={line(c, filtering)}
-            trailing={
-              <Icon
-                name={selected?.id === c.id ? 'check' : 'next'}
-                color={selected?.id === c.id ? colors.green : colors.muted}
-                size={17}
-              />
-            }
-            onPress={() => pick(c)}
-          />
-        ))}
-        {collections && !shown.length ? (
-          <EmptyState
-            icon="search"
-            title={t('collections.noMatch')}
-            text={t('collections.noMatchText')}
-          />
-        ) : null}
-      </View>
+      <SectionLine title={t(filtering ? 'collections.all' : 'collections.activeOnes')} />
+      {shown.length ? (
+        <CollectionRows
+          items={shown}
+          sub={(c) => line(c, filtering)}
+          chosen={selected?.id}
+          onPress={pick}
+        />
+      ) : collections ? (
+        <EmptyState
+          art="lens"
+          title={t('collections.noMatch')}
+          text={t('collections.noMatchText')}
+        />
+      ) : null}
       <View style={{ marginTop: 12, gap: 4 }}>
         {filtering ? null : (
           <Button
@@ -275,8 +372,6 @@ export function CollectionPicker({
     </BottomSheet>
   );
 }
-
-export const coverKey = (c: Cover) => `collections.covers.${c}` as const;
 
 /** Home's strip for the collection in focus (design coHome): opens it; the button manages focus. */
 export function FocusHome({

@@ -4,7 +4,7 @@ import { api, type Collection, type CollectionSummary } from '@/api';
 import { COVERS, type Cover } from '@/art/collection';
 import { type Period, periodRange } from '@/features/accounts';
 import { report } from '@/feedback';
-import type { Lang } from '@/i18n';
+import type { Lang, TKey } from '@/i18n';
 import { formatDate, toIsoDate } from '@/lib/format';
 
 /** What an entry keeps of its collection. */
@@ -48,6 +48,13 @@ export function datesText(
   if (e) return t('collections.until', { date: day(e) });
   return null;
 }
+
+/** The steps of a new collection; the last one only when it goes in focus (design presetGrid(), form()). */
+export const FORM_STEPS = [
+  'collections.steps.cover',
+  'collections.steps.details',
+  'collections.steps.focus',
+] as const satisfies readonly TKey[];
 
 export const matchesCollection = (c: Collection, query: string) =>
   `${c.name} ${c.description ?? ''}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());

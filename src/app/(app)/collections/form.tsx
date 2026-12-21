@@ -2,37 +2,36 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { api, type Collection } from '@/api';
-import { COVERS, type Cover } from '@/art/collection';
+import type { Cover } from '@/art/collection';
 import { Icon } from '@/components/icon';
 import {
   AppText,
   BottomSheet,
   Button,
-  Calendar,
-  ListRow,
+  ChoiceField,
+  DateField,
   Notice,
   sink,
   TextField,
   Toggle,
 } from '@/components/ui';
-import { Chips } from '@/features/accounts/ui';
 import {
   COLLECTION_COLORS,
   colorOf,
   coverOf,
   datesText,
   dayOf,
+  FORM_STEPS,
   focusUntil,
   handBackCollection,
   useCollection,
 } from '@/features/collections';
-import { CollectionCover, coverKey } from '@/features/collections/ui';
-import { Desk } from '@/features/home/desk';
+import { CollectionCover, CoverGrid } from '@/features/collections/ui';
+import { Desk, FlowHead } from '@/features/home/desk';
 import { Token } from '@/features/home/ui';
 import { useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
 import { type PickedPhoto, photoForm, pickPhoto } from '@/lib/device';
-import { formatDate } from '@/lib/format';
 import { useTheme } from '@/theme';
 
 /**
@@ -45,8 +44,14 @@ export default function CollectionForm() {
 }
 
 function EditLoader({ id }: { id: string }) {
+  const { t } = useI18n();
   const { collection } = useCollection(id);
-  return collection ? <Editor c={collection} /> : null;
+  if (collection) return <Editor c={collection} />;
+  return (
+    <Desk title={t('collections.editTitle')} onBack={() => router.back()}>
+      {null}
+    </Desk>
+  );
 }
 
 function Editor({ c }: { c?: Collection }) {
@@ -67,14 +72,14 @@ function Editor({ c }: { c?: Collection }) {
   const [photo, setPhoto] = useState<PickedPhoto>();
   const [focus, setFocus] = useState(params.focus === '1');
   const [sheet, setSheet] = useState<'cover' | 'dates' | null>(null);
-  const [range, setRange] = useState({ start, end, side: 'start' as 'start' | 'end' });
-  const [error, setError] = useState<string>();
+  const [range, setRange] = useState({ start, end });
+  const [error, setError] = useState<'name' | 'dates'>();
 
   const shown = photo?.uri ?? image;
   const dates = datesText({ startDate: start || null, endDate: end || null }, lang, t);
 
   const save = async () => {
-    if (!name.trim()) return setError(t('collections.errors.name'));
+    if (!name.trim()) return setError('name');
     const body = {
       name: name.trim(),
       description: note.trim() || (c ? null : undefined),
@@ -108,19 +113,32 @@ function Editor({ c }: { c?: Collection }) {
     if (!r.ok) return;
     if (inline) {
       handBackCollection(r.data);
-      router.back();
+      router.dismiss(2);
     } else if (c) router.back();
-    else
-      router.replace({
+    else {
+      router.dismissTo('/collections');
+      router.push({
         pathname: '/collections/[id]',
         params: { id: r.data.id, notice: focus ? 'focus' : 'created' },
       });
+    }
   };
 
   return (
     <Desk
       title={t(c ? 'collections.editTitle' : 'collections.new')}
       onBack={() => router.back()}
+      heading={
+        c ? undefined : (
+          <FlowHead
+            title={t('collections.newHead')}
+            steps={FORM_STEPS.slice(0, focus ? 3 : 2)}
+            n={2}
+            onBack={() => router.back()}
+          />
+        )
+      }
+      float
       footer={
         <Button
           label={t(
@@ -135,25 +153,25 @@ function Editor({ c }: { c?: Collection }) {
         accessibilityRole="button"
         accessibilityLabel={t('collections.changeCover')}
         onPress={() => setSheet('cover')}
-        style={({ pressed }) => ({ marginTop: 8, ...sink(pressed) })}
+        style={({ pressed }) => ({ marginTop: c ? 6 : 0, ...sink(pressed) })}
       >
-        <CollectionCover c={{ cover, image: null, photo: shown }} height={138} radius={22} />
+        <CollectionCover c={{ cover, image: null, photo: shown }} height={136} radius={22} />
         <View
           style={{
             position: 'absolute',
             right: 12,
-            bottom: 12,
+            bottom: 11,
             flexDirection: 'row',
             alignItems: 'center',
-            gap: 6,
+            gap: 8,
             paddingVertical: 7,
-            paddingHorizontal: 12,
-            borderRadius: 18,
-            backgroundColor: colors.paper,
+            paddingHorizontal: 13,
+            borderRadius: 16,
+            backgroundColor: '#142d22cc',
           }}
         >
-          <Icon name="camera" color={colors.ink} size={16} />
-          <AppText style={{ fontSize: 13, fontWeight: '700' }}>
+          <Icon name="camera" color="#ffffff" size={16} />
+          <AppText style={{ fontSize: 12.5, fontWeight: '700', color: '#ffffff' }}>
             {t('collections.changeCover')}
           </AppText>
         </View>
@@ -167,7 +185,7 @@ function Editor({ c }: { c?: Collection }) {
         }}
         placeholder={t('collections.namePlaceholder')}
         maxLength={100}
-        error={fieldError('name')}
+        error={error === 'name' ? t('collections.errors.name') : fieldError('name')}
       />
       <TextField
         label={t('accounts.optional', { label: t('collections.description') })}
@@ -177,15 +195,13 @@ function Editor({ c }: { c?: Collection }) {
         maxLength={500}
         error={fieldError('description')}
       />
-      <AppText variant="label" style={{ marginTop: 20, fontSize: 14 }}>
-        {t('accounts.optional', { label: t('collections.dates') })}
-      </AppText>
-      <ListRow
-        leading={<Token icon="calendar" tint="sky" size={38} />}
-        title={dates ?? t('collections.noDates')}
-        trailing={<Icon name="next" color={colors.muted} size={17} />}
+      <ChoiceField
+        label={t('accounts.optional', { label: t('collections.dates') })}
+        name={dates ?? t('collections.noDates')}
+        leading={<Token icon="clock" tint="sky" size={34} iconSize={18} round />}
         onPress={() => {
-          setRange({ start, end, side: 'start' });
+          setRange({ start, end });
+          setError(undefined);
           setSheet('dates');
         }}
       />
@@ -201,35 +217,55 @@ function Editor({ c }: { c?: Collection }) {
             accessibilityState={{ checked: color === hex }}
             onPress={() => setColor(hex)}
             style={{
-              width: 44,
-              height: 44,
-              borderRadius: 22,
-              backgroundColor: hex,
+              width: 47,
+              height: 47,
+              borderRadius: 24,
+              borderWidth: 2,
+              borderColor: color === hex ? hex : 'transparent',
               alignItems: 'center',
               justifyContent: 'center',
-              borderWidth: 3,
-              borderColor: color === hex ? colors.paper : 'transparent',
             }}
           >
-            {color === hex ? <Icon name="check" color="#ffffff" size={20} /> : null}
+            <View
+              style={{
+                width: 37,
+                height: 37,
+                borderRadius: 19,
+                backgroundColor: hex,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              {color === hex ? <Icon name="check" color="#ffffff" size={19} /> : null}
+            </View>
           </Pressable>
         ))}
       </View>
       {!c && !inline ? (
-        <ListRow
-          leading={<Token icon="focus" tint="mint" size={38} />}
-          title={t('collections.focus.start')}
-          subtitle={t('collections.focus.toggleHint')}
-          trailing={
-            <Toggle label={t('collections.focus.start')} value={focus} onChange={setFocus} />
-          }
+        <Pressable
+          accessible={false}
           onPress={() => setFocus(!focus)}
-        />
-      ) : null}
-      {error ? (
-        <View style={{ marginTop: 12 }}>
-          <Notice kind="error" icon="warn" text={error} />
-        </View>
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+            marginTop: 18,
+            padding: 14,
+            borderRadius: 18,
+            backgroundColor: colors.paper,
+          }}
+        >
+          <Icon name="focus" color={colors.ink} size={22} />
+          <View style={{ flex: 1 }}>
+            <AppText variant="bodyStrong" style={{ fontSize: 14 }}>
+              {t('collections.focus.start')}
+            </AppText>
+            <AppText variant="small" style={{ fontSize: 12, marginTop: 1 }}>
+              {t('collections.focus.toggleHint')}
+            </AppText>
+          </View>
+          <Toggle label={t('collections.focus.start')} value={focus} onChange={setFocus} />
+        </Pressable>
       ) : null}
 
       <BottomSheet
@@ -237,32 +273,15 @@ function Editor({ c }: { c?: Collection }) {
         onClose={() => setSheet(null)}
         title={t('collections.chooseCover')}
       >
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          {COVERS.map((k) => (
-            <Pressable
-              key={k}
-              accessibilityRole="button"
-              onPress={() => {
-                setCover(k);
-                setPhoto(undefined);
-                setImage(null);
-                setSheet(null);
-              }}
-              style={{
-                width: '31%',
-                padding: 5,
-                borderRadius: 15,
-                borderWidth: cover === k && !shown ? 2 : 1,
-                borderColor: cover === k && !shown ? colors.green : colors.line,
-              }}
-            >
-              <CollectionCover c={{ cover: k, image: null }} height={54} radius={11} />
-              <AppText variant="small" center style={{ marginTop: 4, fontSize: 12 }}>
-                {t(coverKey(k))}
-              </AppText>
-            </Pressable>
-          ))}
-        </View>
+        <CoverGrid
+          height={77}
+          onPick={(k) => {
+            setCover(k);
+            setPhoto(undefined);
+            setImage(null);
+            setSheet(null);
+          }}
+        />
         <View style={{ marginTop: 16, gap: 8 }}>
           <Button
             kind="secondary"
@@ -283,39 +302,29 @@ function Editor({ c }: { c?: Collection }) {
         onClose={() => setSheet(null)}
         title={t('collections.datesTitle')}
       >
-        <AppText tone="muted" style={{ marginBottom: 12 }}>
-          {t('collections.datesLead')}
-        </AppText>
-        <Chips
-          items={['start', 'end'] as const}
-          value={range.side}
-          label={(k) =>
-            `${t(k === 'start' ? 'collections.startDate' : 'collections.endDate')}${
-              range[k] ? ` · ${formatDate(`${range[k]}T12:00:00`, lang, 'short')}` : ''
-            }`
-          }
-          onChange={(side) => setRange({ ...range, side })}
-        />
-        <View style={{ marginTop: 12 }}>
-          <Calendar
-            key={range.side}
-            value={range[range.side] || null}
-            min={range.side === 'end' ? range.start || undefined : undefined}
-            onPick={(d) =>
-              setRange({
-                ...range,
-                [range.side]: d,
-                // Picking a start after the end clears the end.
-                ...(range.side === 'start' && range.end && d > range.end ? { end: '' } : {}),
-                side: 'end',
-              })
-            }
+        <AppText center>{t('collections.datesLead')}</AppText>
+        {(['start', 'end'] as const).map((side) => (
+          <DateField
+            key={side}
+            label={t(side === 'start' ? 'collections.startDate' : 'collections.endDate')}
+            title={t(side === 'start' ? 'collections.startDate' : 'collections.endDate')}
+            value={range[side] || null}
+            kind="any"
+            optional
+            onChange={(d) => {
+              setRange({ ...range, [side]: d ?? '' });
+              setError(undefined);
+            }}
           />
-        </View>
+        ))}
+        {error === 'dates' ? (
+          <Notice kind="error" icon="warn" text={t('collections.errors.dates')} />
+        ) : null}
         <View style={{ marginTop: 16, gap: 4 }}>
           <Button
             label={t('collections.applyDates')}
             onPress={() => {
+              if (range.start && range.end && range.end < range.start) return setError('dates');
               setStart(range.start);
               setEnd(range.end);
               setSheet(null);

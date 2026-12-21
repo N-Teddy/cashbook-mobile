@@ -1,24 +1,32 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
 import { api, type Collection, type Transaction } from '@/api';
-import { Icon } from '@/components/icon';
-import { AppText, BottomSheet, Button, EmptyState, ListRow, SearchField } from '@/components/ui';
-import { PERIODS, type Period, periodRange, useAccounts } from '@/features/accounts';
+import { AppText, BottomSheet, Button, EmptyState, SearchField } from '@/components/ui';
+import { PERIODS, type Period, periodRange, useAccounts, useStepBack } from '@/features/accounts';
 import { Chips } from '@/features/accounts/ui';
-import { isOpen, useCollection, useCollections } from '@/features/collections';
-import { CollectionThumb, CollectionTitle, useDates } from '@/features/collections/ui';
-import { useHomePrefs } from '@/features/home';
+import { isOpen, matchesCollection, useCollection, useCollections } from '@/features/collections';
+import {
+  CollectionRows,
+  CollectionTitle,
+  InCollection,
+  useCountText,
+  useDates,
+} from '@/features/collections/ui';
+import { txLook, useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
-import { RoundButton, SectionLine } from '@/features/home/ui';
+import { RoundButton, SectionLine, TransactionDays } from '@/features/home/ui';
 import { PersonConfirm, PersonOption } from '@/features/people/ui';
-import { useCountText } from '@/features/places/ui';
 import { useActiveProfile } from '@/features/profiles';
-import { useTransactions } from '@/features/transactions';
-import { EntryRows } from '@/features/transactions/ui';
+import {
+  filterQuery,
+  type TxQuery,
+  useLedgerFilter,
+  useTransactions,
+} from '@/features/transactions';
+import { ClearChip, FilterPill, FlowTotals, SelectMark } from '@/features/transactions/ui';
 import { useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
-import { formatMoney } from '@/lib/format';
 import { useTheme } from '@/theme';
 
 const KINDS = ['all', 'expense', 'income'] as const;
@@ -26,7 +34,7 @@ type Kind = (typeof KINDS)[number];
 const ALL = 'all';
 type Filters = { period: Period; kind: Kind; accountId: string };
 const NONE: Filters = { period: 'all', kind: 'all', accountId: ALL };
-type Step = 'manage' | 'move' | 'confirmMove' | 'remove' | 'review' | 'conflict' | null;
+type Sheet = 'manage' | 'move' | 'confirmMove' | 'remove' | 'conflict' | null;
 
 /**
  * A collection's entries (design coHistory / coFilter / coSelect / coManage / coMove / coRemove),
@@ -35,7 +43,7 @@ type Step = 'manage' | 'move' | 'confirmMove' | 'remove' | 'review' | 'conflict'
 export default function CollectionHistory() {
   const { id, adding } = useLocalSearchParams<{ id: string; adding?: string }>();
   const add = adding === '1';
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
   const { colors } = useTheme();
   const { hidden } = useHomePrefs();
   const { profile } = useActiveProfile();
@@ -50,15 +58,23 @@ export default function CollectionHistory() {
   const [pending, setPending] = useState<Filters | null>(null);
   const [selecting, setSelecting] = useState(add);
   const [picked, setPicked] = useState<Map<string, Transaction>>(new Map());
-  const [step, setStep] = useState<Step>(null);
+  const [step, setStep] = useState<Sheet>(null);
+  const [reviewing, setReviewing] = useState(false);
+  const [find, setFind] = useState('');
+  const stopReview = useCallback(() => setReviewing(false), []);
+  useStepBack(reviewing, stopReview);
+  const labelList = `collection:${add ? 'adding' : id}`;
+  const labels = useLedgerFilter(labelList);
   const [target, setTarget] = useState<Collection>();
-  const { items, total, loading, hasMore, more, reload } = useTransactions({
+  const wanted: TxQuery = {
+    ...filterQuery(labels),
     ...(add ? {} : { collectionId: id }),
     ...(query.trim() ? { search: query.trim() } : {}),
     ...(filters.kind === 'all' ? {} : { type: filters.kind }),
     ...(filters.accountId === ALL ? {} : { accountId: filters.accountId }),
     ...periodRange(filters.period),
-  });
+  };
+  const { items, total, loading, hasMore, more } = useTransactions(wanted);
   // shortcut: adding mode filters the loaded pages; "Load more" fetches further entries.
   const shown = add ? items?.filter((tx) => tx.collectionId !== id) : items;
   const chosen = [
@@ -70,10 +86,11 @@ export default function CollectionHistory() {
   ].filter(Boolean);
   const list = [...picked.values()];
   const conflicts = list.filter((tx) => tx.collectionId && tx.collectionId !== id);
-  const money = (v: number) => formatMoney(v, profile?.currency ?? '', lang, { hidden });
   const sum = (kind: 'expense' | 'income', from = list) =>
     from.filter((tx) => tx.type === kind).reduce((s, tx) => s + Math.abs(Number(tx.amount)), 0);
-  const targets = (collections ?? []).filter((c) => isOpen(c) && c.id !== id);
+  const targets = (collections ?? []).filter(
+    (c) => isOpen(c) && c.id !== id && matchesCollection(c, find),
+  );
 
   const toggle = (tx: Transaction) => {
     const next = new Map(picked);
@@ -81,108 +98,153 @@ export default function CollectionHistory() {
     else next.set(tx.id, tx);
     setPicked(next);
   };
-  const finish = () => {
-    setStep(null);
-    setPicked(new Map());
-    if (add) router.back();
-    else {
-      setSelecting(false);
-      reload();
-    }
-  };
-  const send = async (to: string, txs: Transaction[], remove = false) => {
-    if (!txs.length) return finish();
+  /** Back on the collection, which says what was done to how many entries. */
+  const finish = (notice: 'added' | 'moved' | 'removed', n: number) =>
+    router.dismissTo({ pathname: '/collections/[id]', params: { id, notice, n } });
+  const send = async (to: string, txs: Transaction[], notice: 'added' | 'moved' | 'removed') => {
     const body = { transactionIds: txs.map((tx) => tx.id) };
-    const r = await submit(() =>
-      remove
-        ? api.post('/collections/{id}/transactions/remove', { params: { id: to }, body })
-        : api.post('/collections/{id}/transactions', { params: { id: to }, body }),
+    const r = await submit(
+      () =>
+        notice === 'removed'
+          ? api.post('/collections/{id}/transactions/remove', { params: { id: to }, body })
+          : api.post('/collections/{id}/transactions', { params: { id: to }, body }),
+      { quiet: true },
     );
-    if (r.ok) finish();
+    if (!r.ok) return;
+    setStep(null);
+    finish(notice, txs.length);
   };
+  const open = (tx: Transaction) =>
+    router.push({ pathname: '/transactions/[id]', params: { id: tx.id } });
+  const elsewhere = (tx: Transaction) =>
+    tx.collection && tx.collectionId !== id ? <InCollection name={tx.collection.name} /> : null;
+
+  if (reviewing && collection)
+    return (
+      <Desk
+        title={t('collections.reviewTitle')}
+        onBack={stopReview}
+        float
+        footer={
+          <Button
+            label={t('collections.addTo')}
+            loading={busy}
+            onPress={() => (conflicts.length ? setStep('conflict') : send(id, list, 'added'))}
+          />
+        }
+      >
+        <CollectionTitle c={collection} />
+        <SectionLine title={count(list.length)} />
+        <FlowTotals
+          spent={sum('expense')}
+          received={sum('income')}
+          currency={profile?.currency ?? ''}
+          hidden={hidden}
+        />
+        <AppText style={{ marginVertical: 14 }}>{t('collections.onlyCollection')}</AppText>
+        <TransactionDays
+          items={newestFirst(list)}
+          hidden={hidden}
+          more={false}
+          trail={elsewhere}
+          onPress={open}
+        />
+        <BottomSheet
+          visible={step === 'conflict'}
+          onClose={() => setStep(null)}
+          title={t('collections.conflictTitle')}
+        >
+          <AppText center style={{ marginBottom: 14 }}>
+            {t('collections.conflictText', { name: collection.name })}
+          </AppText>
+          <TransactionDays
+            items={newestFirst(conflicts)}
+            hidden={hidden}
+            more={false}
+            trail={elsewhere}
+            onPress={() => {}}
+          />
+          <View style={{ marginTop: 8, gap: 8 }}>
+            <Button
+              label={t('collections.moveAll')}
+              loading={busy}
+              onPress={() => send(id, list, 'added')}
+            />
+            {conflicts.length < list.length ? (
+              <Button
+                kind="secondary"
+                label={t('collections.skipConflicts')}
+                onPress={() =>
+                  send(
+                    id,
+                    list.filter((tx) => !conflicts.includes(tx)),
+                    'added',
+                  )
+                }
+              />
+            ) : null}
+            <Button kind="link" label={t('common.cancel')} onPress={() => setStep(null)} />
+          </View>
+        </BottomSheet>
+      </Desk>
+    );
 
   return (
     <Desk
-      title={t(
-        add
-          ? 'collections.addExisting'
-          : selecting
-            ? 'collections.selectTitle'
-            : 'collections.historyTitle',
-      )}
+      title={t(add ? 'collections.addExistingTitle' : 'collections.historyTitle')}
       onBack={() => router.back()}
       right={
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          {!add ? (
-            <RoundButton
-              icon={selecting ? 'close' : 'check'}
-              label={t(selecting ? 'common.cancel' : 'collections.select')}
-              onPress={() => {
-                setSelecting(!selecting);
-                setPicked(new Map());
-              }}
-            />
-          ) : null}
-          <RoundButton
-            icon="sliders"
-            label={t('places.filterHistory')}
-            onPress={() => setPending(filters)}
-          />
-        </View>
+        <RoundButton
+          icon="sliders"
+          label={t('places.filterHistory')}
+          onPress={() => setPending(filters)}
+        />
       }
+      float
       footer={
         selecting ? (
           <Button
-            label={
-              picked.size
-                ? t(add ? 'collections.reviewN' : 'collections.manageN', { n: picked.size })
-                : t('collections.selectSome')
-            }
-            onPress={() => (picked.size ? setStep(add ? 'review' : 'manage') : undefined)}
+            label={t(add ? 'collections.reviewN' : 'collections.manageN', { n: picked.size })}
+            disabled={!picked.size}
+            onPress={() => (add ? setReviewing(true) : setStep('manage'))}
           />
         ) : undefined
       }
     >
       {collection ? <CollectionTitle c={collection} /> : null}
       <SearchField value={query} onChangeText={setQuery} placeholder={t('places.searchTx')} />
+      <FilterPill list={labelList} />
       {chosen.length ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('places.clearFilter')}
-          onPress={() => setFilters(NONE)}
-          style={{
-            alignSelf: 'flex-start',
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 6,
-            marginTop: 12,
-            paddingVertical: 7,
-            paddingHorizontal: 13,
-            borderRadius: 20,
-            backgroundColor: colors.tints.mint.bg,
-          }}
-        >
-          <AppText style={{ fontSize: 13, fontWeight: '700', color: colors.tints.mint.fg }}>
-            {chosen.join(' · ')}
-          </AppText>
-          <Icon name="close" color={colors.tints.mint.fg} size={15} />
-        </Pressable>
+        <View style={{ marginTop: -14 }}>
+          <ClearChip text={chosen.join(' · ')} onPress={() => setFilters(NONE)} />
+        </View>
       ) : null}
-      <SectionLine title={add ? t('collections.otherEntries') : count(total)} />
+      <SectionLine
+        title={selecting ? t('collections.selectedN', { n: picked.size }) : count(total)}
+        link={add ? undefined : t(selecting ? 'common.done' : 'collections.select')}
+        onLink={() => {
+          setSelecting(!selecting);
+          setPicked(new Map());
+        }}
+      />
       {shown?.length ? (
-        <EntryRows
+        <TransactionDays
           items={shown}
           hidden={hidden}
-          selected={selecting ? (tx) => picked.has(tx.id) : undefined}
-          onPress={(tx) =>
+          // shortcut: while adding, a last day cut by the page counts entries already in here too.
+          more={hasMore}
+          query={wanted}
+          look={
             selecting
-              ? toggle(tx)
-              : router.push({ pathname: '/transactions/[id]', params: { id: tx.id } })
+              ? (tx) => ({ ...txLook(tx, t), mark: <SelectMark on={picked.has(tx.id)} /> })
+              : undefined
           }
+          trail={add ? elsewhere : undefined}
+          onPress={selecting ? toggle : open}
         />
       ) : shown && !loading ? (
         <EmptyState
-          icon="ledger"
+          art="lens"
           title={t('places.noTxHere')}
           text={t(add ? 'collections.noOtherText' : 'places.noTxHereText')}
         />
@@ -247,20 +309,18 @@ export default function CollectionHistory() {
       <BottomSheet
         visible={step === 'manage'}
         onClose={() => setStep(null)}
-        title={t('collections.manageN', { n: picked.size })}
+        title={count(picked.size)}
       >
         <PersonOption
           first
-          icon="swap"
-          tint="sky"
+          icon="folder"
+          tint="mint"
           label={t('collections.moveTo')}
-          desc={t('collections.moveDesc')}
           onPress={() => setStep('move')}
         />
         <PersonOption
           icon="close"
-          tint="rose"
-          danger
+          tint="gold"
           label={t('collections.removeFrom')}
           desc={t('collections.removeDesc')}
           onPress={() => setStep('remove')}
@@ -269,25 +329,25 @@ export default function CollectionHistory() {
 
       <BottomSheet
         visible={step === 'move'}
-        onClose={() => setStep(null)}
+        onClose={() => {
+          setStep(null);
+          setFind('');
+        }}
         title={t('collections.chooseTarget')}
       >
+        <SearchField value={find} onChangeText={setFind} placeholder={t('collections.search')} />
+        <SectionLine title={t('collections.activeOnes')} />
         {targets.length ? (
-          targets.map((c) => (
-            <ListRow
-              key={c.id}
-              leading={<CollectionThumb c={c} size={40} />}
-              title={c.name}
-              subtitle={dates(c)}
-              trailing={<Icon name="next" color={colors.muted} size={17} />}
-              onPress={() => {
-                setTarget(c);
-                setStep('confirmMove');
-              }}
-            />
-          ))
+          <CollectionRows
+            items={targets}
+            sub={dates}
+            onPress={(c) => {
+              setTarget(c);
+              setStep('confirmMove');
+            }}
+          />
         ) : (
-          <AppText tone="muted">{t('collections.noTargets')}</AppText>
+          <AppText>{t(find ? 'collections.noMatchText' : 'collections.noTargets')}</AppText>
         )}
       </BottomSheet>
 
@@ -296,15 +356,12 @@ export default function CollectionHistory() {
           visible
           onClose={() => setStep(null)}
           busy={busy}
-          icon="swap"
-          tint="sky"
-          title={t('collections.confirm.moveTitle', {
-            count: count(picked.size),
-            name: target.name,
-          })}
-          text={t('collections.onlyCollection')}
+          icon="folder"
+          tint="mint"
+          title={t('collections.confirm.moveTitle', { name: target.name })}
+          text={t('collections.confirm.stayText', { count: count(picked.size) })}
           action={t('collections.move')}
-          onConfirm={() => send(target.id, list)}
+          onConfirm={() => send(target.id, list, 'moved')}
         />
       ) : null}
       {step === 'remove' && collection ? (
@@ -313,78 +370,16 @@ export default function CollectionHistory() {
           onClose={() => setStep(null)}
           busy={busy}
           icon="close"
-          tint="rose"
-          danger
-          title={t('collections.confirm.removeTitle', {
-            count: count(picked.size),
-            name: collection.name,
-          })}
-          text={t('collections.confirm.removeText')}
-          action={t('collections.remove')}
-          onConfirm={() => send(id, list, true)}
+          tint="gold"
+          title={t('collections.confirm.removeTitle', { name: collection.name })}
+          text={t('collections.confirm.stayText', { count: count(picked.size) })}
+          action={t('collections.removeFrom')}
+          onConfirm={() => send(id, list, 'removed')}
         />
       ) : null}
-
-      <BottomSheet
-        visible={step === 'review'}
-        onClose={() => setStep(null)}
-        title={t('collections.reviewTitle')}
-      >
-        <AppText tone="muted" style={{ marginBottom: 12 }}>
-          {t('collections.reviewText', { count: count(picked.size), name: collection?.name ?? '' })}
-        </AppText>
-        <ListRow
-          leading={<Icon name="outgoing" color={colors.ink} size={20} />}
-          title={t('places.spent')}
-          trailing={<AppText variant="bodyStrong">{money(sum('expense'))}</AppText>}
-        />
-        <ListRow
-          leading={<Icon name="incoming" color={colors.ink} size={20} />}
-          title={t('places.received')}
-          trailing={<AppText variant="bodyStrong">{money(sum('income'))}</AppText>}
-        />
-        <AppText variant="small" style={{ marginTop: 12 }}>
-          {t('collections.onlyCollection')}
-        </AppText>
-        <View style={{ marginTop: 16, gap: 4 }}>
-          <Button
-            label={t('collections.addN', { count: count(picked.size) })}
-            loading={busy}
-            onPress={() => (conflicts.length ? setStep('conflict') : send(id, list))}
-          />
-          <Button kind="link" label={t('common.cancel')} onPress={() => setStep(null)} />
-        </View>
-      </BottomSheet>
-
-      <BottomSheet
-        visible={step === 'conflict'}
-        onClose={() => setStep(null)}
-        title={t('collections.conflictTitle')}
-      >
-        <AppText tone="muted" style={{ marginBottom: 12 }}>
-          {t('collections.conflictText', { n: conflicts.length })}
-        </AppText>
-        <PersonOption
-          first
-          icon="swap"
-          tint="sky"
-          label={t('collections.moveAll')}
-          desc={t('collections.moveAllDesc')}
-          onPress={() => send(id, list)}
-        />
-        <PersonOption
-          icon="next"
-          tint="gold"
-          label={t('collections.skipConflicts')}
-          desc={t('collections.skipConflictsDesc')}
-          onPress={() =>
-            send(
-              id,
-              list.filter((tx) => !conflicts.includes(tx)),
-            )
-          }
-        />
-      </BottomSheet>
     </Desk>
   );
 }
+
+const newestFirst = (list: Transaction[]) =>
+  [...list].sort((a, b) => +new Date(b.date) - +new Date(a.date));

@@ -11,7 +11,7 @@ export { rowTint, sink } from './press';
 export { Dots, PromptLink } from './prompt';
 export { ListRow, Tile } from './row';
 export { Heading, Screen, TopBar } from './screen';
-export { BottomSheet, PickerSheet, SheetScroll } from './sheet';
+export { BottomSheet, PickerSheet, PickRow, SheetScroll } from './sheet';
 export { SheetStage } from './sheet-motion';
 export { AppText } from './text';
 export { Title } from './title';

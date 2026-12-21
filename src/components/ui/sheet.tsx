@@ -147,7 +147,7 @@ type PickerProps<T> = {
 };
 
 /** One choice of a picker: mark, name and line, then its value and a check, a lock or a chevron. */
-function PickRow({
+export function PickRow({
   title,
   sub,
   leading,

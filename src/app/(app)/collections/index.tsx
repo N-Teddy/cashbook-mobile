@@ -1,8 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import type { CollectionStatus } from '@/api';
-import { Icon } from '@/components/icon';
 import { AppText, BottomSheet, Button, EmptyState } from '@/components/ui';
 import { Chips } from '@/features/accounts/ui';
 import {
@@ -19,8 +18,8 @@ import { Desk } from '@/features/home/desk';
 import { RoundButton } from '@/features/home/ui';
 import { PersonOption } from '@/features/people/ui';
 import { useActiveProfile } from '@/features/profiles';
+import { ClearChip } from '@/features/transactions/ui';
 import { useI18n } from '@/i18n';
-import { useTheme } from '@/theme';
 
 const STATUSES: CollectionStatus[] = ['active', 'closed', 'cancelled'];
 
@@ -28,7 +27,6 @@ const STATUSES: CollectionStatus[] = ['active', 'closed', 'cancelled'];
 export default function Collections() {
   const archive = useLocalSearchParams<{ archived?: string }>().archived === '1';
   const { t } = useI18n();
-  const { colors } = useTheme();
   const { hidden } = useHomePrefs();
   const { profile } = useActiveProfile();
   const { collections } = useCollections(archive);
@@ -67,6 +65,7 @@ export default function Collections() {
           </View>
         )
       }
+      float
       footer={
         archive || !list ? undefined : (
           <Button
@@ -78,52 +77,50 @@ export default function Collections() {
       }
     >
       {list && !list.length && !archive ? (
-        <View style={{ alignItems: 'center', marginTop: 8 }}>
-          <View style={{ alignSelf: 'stretch' }}>
-            <CollectionCover c={{ cover: 'travel', image: null }} height={150} radius={24} />
+        <View style={{ alignItems: 'center', marginTop: 70 }}>
+          <View
+            style={{
+              alignSelf: 'stretch',
+              overflow: 'hidden',
+              borderTopLeftRadius: 100,
+              borderTopRightRadius: 100,
+              borderBottomLeftRadius: 30,
+              borderBottomRightRadius: 30,
+            }}
+          >
+            <CollectionCover c={{ cover: 'travel', image: null }} height={178} radius={0} />
           </View>
-          <AppText variant="heading" center style={{ marginTop: 18, fontSize: 21 }}>
+          <AppText
+            variant="title"
+            center
+            style={{ marginTop: 28, marginHorizontal: 22, fontSize: 25 }}
+          >
             {t('collections.emptyTitle')}
           </AppText>
-          <AppText center tone="muted" style={{ marginTop: 6, maxWidth: 310 }}>
+          <AppText center style={{ marginTop: 14, maxWidth: 310 }}>
             {t('collections.emptyText')}
           </AppText>
         </View>
       ) : list ? (
         <>
           {archive ? null : (
-            <Chips
-              items={STATUSES}
-              value={status}
-              label={(k) => t(`collections.tabs.${k}`)}
-              onChange={(k) => {
-                setStatus(k);
-                setActivity('all');
-              }}
-            />
+            <View style={{ marginTop: 6 }}>
+              <Chips
+                items={STATUSES}
+                value={status}
+                label={(k) => t(`collections.tabs.${k}`)}
+                onChange={(k) => {
+                  setStatus(k);
+                  setActivity('all');
+                }}
+              />
+            </View>
           )}
           {activity !== 'all' ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('places.clearFilter')}
+            <ClearChip
+              text={t(`collections.activity.${activity}`)}
               onPress={() => setActivity('all')}
-              style={{
-                alignSelf: 'flex-start',
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 6,
-                marginTop: 12,
-                paddingVertical: 7,
-                paddingHorizontal: 13,
-                borderRadius: 20,
-                backgroundColor: colors.tints.mint.bg,
-              }}
-            >
-              <AppText style={{ fontSize: 13, fontWeight: '700', color: colors.tints.mint.fg }}>
-                {t(`collections.activity.${activity}`)}
-              </AppText>
-              <Icon name="close" color={colors.tints.mint.fg} size={15} />
-            </Pressable>
+            />
           ) : null}
           {shown?.length ? (
             shown.map((c) => (
@@ -137,12 +134,12 @@ export default function Collections() {
             ))
           ) : (
             <EmptyState
-              icon={archive ? 'archive' : 'folder'}
+              art={archive ? 'crate' : 'album'}
               title={t(archive ? 'collections.archivedEmpty' : 'collections.noneHere')}
               text={t(archive ? 'collections.archivedEmptyText' : 'collections.noneHereText')}
             />
           )}
-          {archive ? null : (
+          {archive || status === 'active' ? null : (
             <View style={{ marginTop: 14 }}>
               <Button kind="link" label={t('collections.archivedTitle')} onPress={showArchived} />
             </View>

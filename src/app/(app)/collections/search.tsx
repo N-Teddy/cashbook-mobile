@@ -1,9 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
-import { EmptyState, ListRow, SearchField } from '@/components/ui';
+import { EmptyState, SearchField } from '@/components/ui';
 import { matchesCollection, useCollections } from '@/features/collections';
-import { CollectionThumb, useCollectionLine } from '@/features/collections/ui';
+import { CollectionRows, useCollectionLine } from '@/features/collections/ui';
 import { Desk } from '@/features/home/desk';
 import { SectionLine } from '@/features/home/ui';
 import { useI18n } from '@/i18n';
@@ -28,23 +27,15 @@ export default function SearchCollections() {
       {found?.length ? (
         <>
           <SectionLine title={t('collections.results')} />
-          <View style={{ marginTop: -14 }}>
-            {found.map((c) => (
-              <ListRow
-                key={c.id}
-                leading={<CollectionThumb c={c} size={42} />}
-                title={c.name}
-                subtitle={line(c, true)}
-                onPress={() =>
-                  router.replace({ pathname: '/collections/[id]', params: { id: c.id } })
-                }
-              />
-            ))}
-          </View>
+          <CollectionRows
+            items={found}
+            sub={(c) => line(c, true)}
+            onPress={(c) => router.replace({ pathname: '/collections/[id]', params: { id: c.id } })}
+          />
         </>
       ) : found ? (
         <EmptyState
-          icon="search"
+          art="lens"
           title={t('collections.noMatch')}
           text={t('collections.noMatchText')}
         />

@@ -88,7 +88,7 @@ export function PlaceCard({ place, onPress }: { place: Place; onPress: () => voi
   );
 }
 
-/** Amounts as bars scaled to the largest (design .plBar), for summaries and breakdowns. */
+/** Amounts as bars, each a share of them all (design .plBar), for summaries and breakdowns. */
 export function Bars({
   rows,
   money,
@@ -97,7 +97,7 @@ export function Bars({
   money: (v: number) => string;
 }) {
   const { colors } = useTheme();
-  const top = Math.max(1, ...rows.map((r) => r.amount));
+  const total = rows.reduce((n, r) => n + r.amount, 0) || 1;
   return (
     <View
       style={{
@@ -130,7 +130,7 @@ export function Bars({
           >
             <View
               style={{
-                width: `${(100 * r.amount) / top}%`,
+                width: `${(100 * r.amount) / total}%`,
                 height: '100%',
                 borderRadius: 4,
                 backgroundColor: colors.green,

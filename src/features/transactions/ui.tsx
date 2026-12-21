@@ -3,11 +3,12 @@ import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import type { Transaction } from '@/api';
 import { Icon, type IconName } from '@/components/icon';
-import { AppText, Button, rowTint } from '@/components/ui';
+import { AppText, Button, DashedLine, rowTint } from '@/components/ui';
 import { type Tint, txLook } from '@/features/home';
-import { Amount, Panel, Token } from '@/features/home/ui';
+import { Amount, Panel, STITCH, Token } from '@/features/home/ui';
+import { mix } from '@/features/labels';
 import { LabelMark, Trail } from '@/features/labels/ui';
-import { Ring } from '@/features/profiles/ui';
+import { HeroPanel, Ring } from '@/features/profiles/ui';
 import { useI18n } from '@/i18n';
 import { formatDate, formatMoney } from '@/lib/format';
 import { useTheme } from '@/theme';
@@ -280,6 +281,150 @@ export function FilterPill({ list }: { list?: string }) {
           onPress={() => setLedgerFilter(NO_FILTER, list)}
         />
       ) : null}
+    </View>
+  );
+}
+
+/** Money out and in on the stitched dark card, the difference under them (design financial()). */
+export function FlowTotals({
+  spent,
+  received,
+  currency,
+  hidden,
+}: {
+  spent: number;
+  received: number;
+  currency: string;
+  hidden: boolean;
+}) {
+  const { t, lang } = useI18n();
+  const half = (icon: IconName, color: string, label: string, v: number) => (
+    <View accessible style={{ flex: 1, minWidth: 0, paddingHorizontal: 18 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+        <Icon name={icon} color={color} size={15} />
+        <AppText variant="label" style={{ color: '#fffbf1', fontSize: 13 }}>
+          {label}
+        </AppText>
+      </View>
+      <AppText
+        variant="bodyStrong"
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        style={{ color: '#ffffff', fontSize: 18, fontVariant: ['tabular-nums'] }}
+      >
+        {formatMoney(v, currency, lang, { hidden })}
+      </AppText>
+    </View>
+  );
+  return (
+    <HeroPanel round={23} stitch={STITCH} style={{ paddingTop: 16, paddingBottom: 14 }}>
+      <View style={{ flexDirection: 'row' }}>
+        {half('outgoing', '#ffc476', t('places.spent'), spent)}
+        <View style={{ position: 'absolute', top: 0, bottom: 0, left: '50%' }}>
+          <DashedLine vertical color="#ffffff45" />
+        </View>
+        {half('incoming', '#98ecc0', t('places.received'), received)}
+      </View>
+      <View
+        accessible
+        style={{
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          gap: 9,
+          marginTop: 13,
+          marginHorizontal: 18,
+          paddingTop: 11,
+        }}
+      >
+        <DashedLine color="#ffffff45" />
+        <AppText variant="small" style={{ color: '#daeae3', fontSize: 13 }}>
+          {t('places.net')}
+        </AppText>
+        <AppText
+          variant="label"
+          style={{ color: '#ffffff', fontSize: 13.5, fontVariant: ['tabular-nums'] }}
+        >
+          {formatMoney(received - spent, currency, lang, { hidden, signed: received !== spent })}
+        </AppText>
+      </View>
+    </HeroPanel>
+  );
+}
+
+/** What a list is narrowed by, tapped to show everything again (design .plChip). */
+export function ClearChip({ text, onPress }: { text: string; onPress: () => void }) {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${t('places.clearFilter')}: ${text}`}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        alignSelf: 'flex-start',
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        marginTop: 14,
+        paddingVertical: 8,
+        paddingHorizontal: 14,
+        borderRadius: 20,
+        backgroundColor: mix(colors.green, colors.bg, pressed ? 0.16 : 0.09),
+      })}
+    >
+      <AppText variant="label" style={{ fontSize: 13 }}>
+        {text}
+      </AppText>
+      <Icon name="close" color={colors.ink} size={14} />
+    </Pressable>
+  );
+}
+
+/** What just happened, on top of the page it changed (design .plSaved). */
+export function SavedNote({ text }: { text: string }) {
+  const { colors } = useTheme();
+  return (
+    <View
+      accessibilityRole="alert"
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        marginTop: 6,
+        marginBottom: 6,
+        paddingVertical: 10,
+        paddingHorizontal: 15,
+        borderRadius: 18,
+        backgroundColor: mix(colors.green, colors.bg, 0.09),
+      }}
+    >
+      <Icon name="check" color={colors.link} size={17} />
+      <AppText variant="label" style={{ flex: 1, fontSize: 13, color: colors.link }}>
+        {text}
+      </AppText>
+    </View>
+  );
+}
+
+/** Tick box in place of an entry's token while choosing several (design .coCheck). */
+export function SelectMark({ on }: { on: boolean }) {
+  const { colors } = useTheme();
+  return (
+    <View
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: on }}
+      style={{
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        borderWidth: 1.5,
+        borderColor: on ? colors.green : colors.line,
+        backgroundColor: on ? colors.green : colors.paper,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      {on ? <Icon name="check" color={colors.bg} size={16} /> : null}
     </View>
   );
 }

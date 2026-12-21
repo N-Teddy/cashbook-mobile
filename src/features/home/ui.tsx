@@ -542,7 +542,8 @@ export function TransactionDays({
   query?: TxQuery;
   look?: EntryLook;
   via?: Via;
-  trail?: boolean;
+  /** Its category, place, collection and tags under the name, or lines of the list's own. */
+  trail?: boolean | ((tx: Transaction) => ReactNode);
   onPress: (tx: Transaction) => void;
 }) {
   const { t, lang } = useI18n();
@@ -649,7 +650,8 @@ function Entry({
   hidden: boolean;
   look?: EntryLook;
   via?: Via;
-  trail?: boolean;
+  /** Its category, place, collection and tags under the name, or lines of the list's own. */
+  trail?: boolean | ((tx: Transaction) => ReactNode);
   /** What the small line says of the moment: the hour, or the day when the card has no date. */
   when?: 'time' | 'short';
   first: boolean;
@@ -729,7 +731,9 @@ function Entry({
             .filter(Boolean)
             .join(' · ')}
         </AppText>
-        {trail ? (
+        {typeof trail === 'function' ? (
+          trail(tx)
+        ) : trail ? (
           <Trail
             category={tx.category}
             place={tx.place}

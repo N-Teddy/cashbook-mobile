@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { AppText } from '@/components/ui';
+import { View } from 'react-native';
+import { Button } from '@/components/ui';
 import { useAccounts } from '@/features/accounts';
 import { useCollection, useCollectionSummary } from '@/features/collections';
 import { CollectionTitle } from '@/features/collections/ui';
@@ -10,7 +11,7 @@ import { useCategories } from '@/features/labels';
 import { usePlaces } from '@/features/places';
 import { Bars } from '@/features/places/ui';
 import { useActiveProfile } from '@/features/profiles';
-import { useTransactions } from '@/features/transactions';
+import { FlowTotals } from '@/features/transactions/ui';
 import { useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
 
@@ -25,8 +26,6 @@ export default function CollectionBreakdown() {
   const categories = useCategories();
   const { accounts } = useAccounts(true);
   const { places } = usePlaces(true);
-  // shortcut: largest expenses come from the first page only; fine for event-sized collections.
-  const { items } = useTransactions({ collectionId: id, type: 'expense' });
   const money = (v: number) => formatMoney(v, profile?.currency ?? '', lang, { hidden });
   const account = (aid: string | null) =>
     accounts?.find((a) => a.id === aid)?.name ?? t('collections.noAccount');
@@ -66,55 +65,37 @@ export default function CollectionBreakdown() {
         amount: r.amount,
       })),
     },
-    {
-      title: t('collections.largest'),
-      rows: [...(items ?? [])]
-        .sort((a, b) => Number(b.amount) - Number(a.amount))
-        .slice(0, 5)
-        .map((tx) => ({
-          key: tx.id,
-          label: tx.description || tx.category?.name || t('places.expense'),
-          amount: Number(tx.amount),
-        })),
-    },
   ];
 
   return (
-    <Desk title={t('collections.breakdown')} onBack={() => router.back()}>
-      {collection ? <CollectionTitle c={collection} /> : null}
-      {sections.map((s) => (
-        <SectionBlock
-          key={s.title}
-          title={s.title}
-          rows={s.rows}
-          money={money}
-          loaded={!!summary}
+    <Desk
+      title={t('collections.breakdownTitle')}
+      onBack={() => router.back()}
+      float
+      footer={
+        <Button
+          label={t('shared.viewHistory')}
+          onPress={() => router.push({ pathname: '/collections/history', params: { id } })}
         />
-      ))}
-    </Desk>
-  );
-}
-
-function SectionBlock({
-  title,
-  rows,
-  money,
-  loaded,
-}: {
-  title: string;
-  rows: { key: string; label: string; amount: number }[];
-  money: (v: number) => string;
-  loaded: boolean;
-}) {
-  const { t } = useI18n();
-  return (
-    <>
-      <SectionLine title={title} />
-      {rows.length ? (
-        <Bars rows={rows} money={money} />
-      ) : loaded ? (
-        <AppText tone="muted">{t('collections.nothingYet')}</AppText>
+      }
+    >
+      {collection ? <CollectionTitle c={collection} /> : null}
+      {summary ? (
+        <FlowTotals
+          spent={summary.totalExpense}
+          received={summary.totalIncome}
+          currency={profile?.currency ?? ''}
+          hidden={hidden}
+        />
       ) : null}
-    </>
+      {sections.map((s) =>
+        s.rows.length ? (
+          <View key={s.title}>
+            <SectionLine title={s.title} />
+            <Bars rows={s.rows} money={money} />
+          </View>
+        ) : null,
+      )}
+    </Desk>
   );
 }
