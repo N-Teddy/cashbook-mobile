@@ -5,9 +5,9 @@ import type { Country } from '@/api';
 import { Icon } from '@/components/icon';
 import { AppText, Heading, Screen, SearchField, TopBar } from '@/components/ui';
 import { loadCountries, updateDraft, useDraft, useLoad } from '@/features/profiles';
-import { Steps } from '@/features/profiles/ui';
+import { Flag } from '@/features/profiles/ui';
 import { useI18n } from '@/i18n';
-import { useTheme } from '@/theme';
+import { fontFamily, useTheme } from '@/theme';
 
 const normalize = (v: string) => v.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 
@@ -37,7 +37,7 @@ export default function ChooseCountry() {
     router.back();
   };
 
-  const option = (c: Country) => {
+  const option = (c: Country, i = 0) => {
     const active = c.code === selected?.code;
     return (
       <Pressable
@@ -46,38 +46,53 @@ export default function ChooseCountry() {
         accessibilityState={{ selected: active }}
         onPress={() => pick(c)}
         style={({ pressed }) => ({
+          minHeight: 59,
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 13,
-          paddingVertical: 15,
-          paddingHorizontal: 14,
-          borderRadius: 15,
-          backgroundColor: active || pressed ? colors.pressedBg : 'transparent',
+          gap: 12,
+          paddingVertical: 10,
+          paddingHorizontal: 15,
+          backgroundColor: active ? colors.notice.bg : pressed ? colors.pressedBg : 'transparent',
+          borderColor: active ? colors.pressedBorder : colors.line,
+          ...(active ? { borderWidth: 1, borderRadius: 17 } : { borderTopWidth: i ? 1 : 0 }),
         })}
       >
-        <AppText style={{ fontSize: 22 }}>{c.flagEmoji}</AppText>
-        <AppText variant="bodyStrong" style={{ flex: 1 }}>
+        <Flag emoji={c.flagEmoji} />
+        <AppText variant="bodyStrong" style={{ flex: 1, fontFamily: fontFamily(600) }}>
           {c.name}
         </AppText>
-        <AppText variant="label" tone="muted">
+        <AppText variant="small" style={{ fontFamily: fontFamily(600) }}>
           {c.defaultCurrency}
         </AppText>
-        {active && <Icon name="check" color={colors.credit} size={17} />}
+        {active && (
+          <View
+            style={{
+              width: 22,
+              height: 22,
+              borderRadius: 11,
+              backgroundColor: colors.green,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Icon name="check" color={colors.onGreen} size={15} />
+          </View>
+        )}
       </Pressable>
     );
   };
 
   const section = (title: string) => (
-    <AppText variant="label" tone="muted" style={{ marginTop: 22, marginBottom: 6 }}>
+    <AppText variant="label" tone="ink" style={{ marginTop: 20, marginBottom: 10 }}>
       {title}
     </AppText>
   );
 
   return (
     <Screen>
-      <TopBar back right={<Steps n={1} />} />
+      <TopBar back />
       <Heading title={t('setup.countryTitle')} lead={t('setup.countryLead')} />
-      <View style={{ marginTop: 20 }}>
+      <View style={{ marginTop: 23 }}>
         <SearchField
           value={query}
           onChangeText={setQuery}
@@ -95,11 +110,23 @@ export default function ChooseCountry() {
       {countries && list.length > 0 && (
         <>
           {section(t(term ? 'setup.searchResults' : 'setup.allCountries'))}
-          {list.map(option)}
+          <View
+            style={{
+              borderWidth: 1,
+              borderColor: colors.line,
+              borderRadius: 18,
+              backgroundColor: colors.paper,
+              overflow: 'hidden',
+            }}
+          >
+            {list.map(option)}
+          </View>
         </>
       )}
       {countries && list.length === 0 && (
-        <AppText style={{ marginTop: 26 }}>{t('setup.noCountries')}</AppText>
+        <AppText center style={{ marginVertical: 36, marginHorizontal: 15 }}>
+          {t('setup.noCountries')}
+        </AppText>
       )}
     </Screen>
   );

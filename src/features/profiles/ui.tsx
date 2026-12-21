@@ -1,31 +1,160 @@
 import type { ReactNode } from 'react';
-import { Image, View } from 'react-native';
-import type { Profile } from '@/api';
+import { Image, StyleSheet, View } from 'react-native';
+import Svg, { Defs, Line, LinearGradient, Rect, Stop } from 'react-native-svg';
+import type { AccountType, Profile } from '@/api';
+import { AccountArt } from '@/art';
 import { AppText, Heading, PinDots, PinPad, Screen, Tile, TopBar } from '@/components/ui';
 import { useI18n } from '@/i18n';
-import { useTheme } from '@/theme';
+import { radius, useTheme } from '@/theme';
+import { artFor } from './index';
 
-/** "Step 2 of 3" with a progress bar (design .steps), on the right of the setup top bars. */
-export function Steps({ n }: { n: 1 | 2 | 3 }) {
+const PHASES = ['setup.phaseProfile', 'setup.phaseSecurity', 'setup.phaseAccount'] as const;
+
+/**
+ * Setup progress (design .steps): the phase's name and one segment per phase. `part` is how far
+ * into the phase the screen is, so the bar is never full before the end.
+ */
+export function Steps({ n, part = 0.5 }: { n: 1 | 2 | 3; part?: number }) {
   const { t } = useI18n();
   const { colors } = useTheme();
+  const phase = t(PHASES[n - 1]);
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 13 }}>
-      <AppText variant="label" tone="muted">
-        {t('setup.step', { n })}
+    <View
+      accessible
+      accessibilityLabel={t('setup.step', { n, phase })}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 13 }}
+    >
+      <AppText variant="label" tone="muted" style={{ fontSize: 13 }}>
+        {phase}
       </AppText>
-      <View style={{ width: 76, height: 5, borderRadius: 8, backgroundColor: colors.line }}>
-        <View
-          style={{
-            width: (76 * n) / 3,
-            height: 5,
-            borderRadius: 8,
-            backgroundColor: colors.credit,
-          }}
-        />
+      <View style={{ flexDirection: 'row', gap: 4 }}>
+        {PHASES.map((key, i) => (
+          <View
+            key={key}
+            style={{
+              width: 30,
+              height: 5,
+              borderRadius: 8,
+              overflow: 'hidden',
+              backgroundColor: colors.line,
+            }}
+          >
+            <View
+              style={{
+                width: 30 * (i + 1 < n ? 1 : i + 1 === n ? part : 0),
+                height: 5,
+                backgroundColor: colors.step,
+              }}
+            />
+          </View>
+        ))}
       </View>
     </View>
   );
+}
+
+/** Dashed rule along the top of its parent. Drawn: Android ignores a dashed style on a single side. */
+export function DashedLine({ color }: { color: string }) {
+  return (
+    <View style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
+      <Svg width="100%" height={1.4}>
+        <Line
+          x1="0"
+          x2="100%"
+          y1="0.7"
+          y2="0.7"
+          stroke={color}
+          strokeWidth={1.4}
+          strokeDasharray="4 4"
+        />
+      </Svg>
+    </View>
+  );
+}
+
+/** The green account card of setup (design .acctHero): picture, two lines, and what follows them. */
+export function AccountHero({
+  type,
+  title,
+  subtitle,
+  trailing,
+  children,
+}: {
+  type: AccountType;
+  title: string;
+  subtitle: string;
+  trailing?: ReactNode;
+  children?: ReactNode;
+}) {
+  const { hero } = useTheme().colors;
+  return (
+    // The darker strip showing under the card is the design's solid 4px shadow.
+    <View style={{ borderRadius: radius.row, paddingBottom: 4, backgroundColor: hero.edge }}>
+      <View
+        style={{
+          minHeight: 85,
+          borderRadius: radius.row,
+          overflow: 'hidden',
+          justifyContent: 'center',
+        }}
+      >
+        {/* No padding on this parent: an absolute child's 100% leaves the padding out. */}
+        <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
+          <Defs>
+            <LinearGradient id="hero" x1="0" y1="0" x2="1" y2="1">
+              <Stop offset="0" stopColor={hero.from} />
+              <Stop offset="1" stopColor={hero.to} />
+            </LinearGradient>
+          </Defs>
+          <Rect width="100%" height="100%" fill="url(#hero)" />
+        </Svg>
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: 6,
+            bottom: 6,
+            left: 6,
+            right: 6,
+            borderWidth: 1.4,
+            borderStyle: 'dashed',
+            borderColor: hero.stitch,
+            borderRadius: 16,
+          }}
+        />
+        <View style={{ paddingVertical: 12, paddingLeft: 16, paddingRight: 20 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+            <View style={{ borderRadius: 30, backgroundColor: hero.stage }}>
+              <AccountArt name={artFor(type)} size={60} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <AppText
+                variant="bodyStrong"
+                numberOfLines={1}
+                style={{ color: hero.fg, fontSize: 17 }}
+              >
+                {title}
+              </AppText>
+              <AppText
+                variant="small"
+                numberOfLines={1}
+                style={{ color: hero.sub, fontSize: 14, marginTop: 2 }}
+              >
+                {subtitle}
+              </AppText>
+            </View>
+            {trailing}
+          </View>
+          {children}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+/** Country flag at the design's 27px (.flag). */
+export function Flag({ emoji }: { emoji: string }) {
+  return <AppText style={{ fontSize: 27, lineHeight: 33 }}>{emoji}</AppText>;
 }
 
 /** Profile photo, or the design's home tile (a warm bag tile for non-default profiles). */
@@ -63,6 +192,7 @@ export function PinScreen({
 }: {
   back?: boolean | (() => void);
   right?: ReactNode;
+  /** Above the title; brings its own bottom margin (design: 20 under an avatar). */
   top?: ReactNode;
   title: string;
   lead: ReactNode;
@@ -77,12 +207,10 @@ export function PinScreen({
   return (
     <Screen footer={footer}>
       <TopBar back={back} right={right} />
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 14 }}>
+      <View style={{ flex: 1, alignItems: 'center' }}>
         {top}
         <Heading title={title} lead={lead} center />
-        <View style={{ marginTop: 14 }}>
-          <PinDots length={length} filled={error ? length : value.length} error={error} />
-        </View>
+        <PinDots length={length} filled={error ? length : value.length} error={error} />
         <View style={{ minHeight: 26, alignItems: 'center' }}>{below}</View>
       </View>
       <PinPad value={value} length={length} onChange={onChange} onBiometric={onBiometric} />

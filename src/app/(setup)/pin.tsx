@@ -15,7 +15,10 @@ export default function SetPin() {
 
   return (
     <PinSetup
-      right={<Steps n={2} />}
+      art={bio ? 'finger' : 'lock'}
+      right={(confirming) => (
+        <Steps n={2} part={bio ? (confirming ? 0.6 : 0.4) : confirming ? 0.75 : 0.45} />
+      )}
       title={t(bio ? 'setup.backupPin' : 'setup.createPin')}
       lead={bio ? t('setup.backupPinLead') : t('setup.createPinLead', vars)}
       lead6={bio ? undefined : t('setup.createPin6Lead', vars)}

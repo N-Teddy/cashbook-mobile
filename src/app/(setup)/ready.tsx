@@ -1,73 +1,78 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
-import { AppText, Badge, Button, Heading, Screen } from '@/components/ui';
-import { resetDraft, useActiveProfile } from '@/features/profiles';
+import type { AccountType } from '@/api';
+import { SpotArt } from '@/art';
+import { AppText, Button, Heading, Screen } from '@/components/ui';
+import { finishSetup, useActiveProfile } from '@/features/profiles';
+import { AccountHero, DashedLine } from '@/features/profiles/ui';
 import { useI18n } from '@/i18n';
 import { formatMoney, toAmount } from '@/lib/format';
-import { setNeedsAccount } from '@/session';
-import { useTheme } from '@/theme';
+import { fontFamily, useTheme } from '@/theme';
 
-/** Setup done (design "ready"): summary, then Home. */
+/** Setup done (design "ready"): the new account, then Home or one more account. */
 export default function Ready() {
   const { t, lang } = useI18n();
-  const { colors } = useTheme();
-  const { account, balance, currency } = useLocalSearchParams<{
+  const { hero } = useTheme().colors;
+  const { type, account, balance, currency } = useLocalSearchParams<{
+    type: AccountType;
     account: string;
     balance: string;
     currency: string;
   }>();
   const { profile } = useActiveProfile();
-
-  const rows: [string, string][] = [
-    [t('setup.summaryProfile'), profile?.name ?? ''],
-    [t('setup.summaryAccount'), account],
-    [t('setup.startingBalance'), formatMoney(toAmount(balance), currency, lang)],
-  ];
+  const kind = t(`accountTypes.${type}`);
 
   return (
     <Screen
       footer={
-        <Button
-          label={t('setup.goHome')}
-          onPress={() => {
-            resetDraft();
-            // Leaving setup: the guard swaps the setup group for Home.
-            setNeedsAccount(false);
-          }}
-        />
+        <>
+          <Button label={t('setup.goHome')} onPress={finishSetup} />
+          <Button
+            kind="link"
+            label={t('setup.addAnother')}
+            onPress={() => router.push({ pathname: '/account-type', params: { more: '1' } })}
+          />
+        </>
       }
     >
-      <View style={{ flex: 1, justifyContent: 'center' }}>
-        <Badge icon="check" center large />
+      <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+        <SpotArt name="book" size="center" />
         <Heading center title={t('setup.readyTitle')} lead={t('setup.readyLead')} />
-        <View
-          style={{
-            marginTop: 30,
-            borderRadius: 18,
-            borderWidth: 1,
-            borderColor: colors.line,
-            backgroundColor: colors.paper,
-            paddingHorizontal: 18,
-          }}
-        >
-          {rows.map(([label, value], i) => (
+        <View style={{ marginTop: 26 }}>
+          <AccountHero
+            type={type}
+            title={account}
+            subtitle={profile ? `${profile.name} · ${kind}` : kind}
+          >
             <View
-              key={label}
               style={{
+                marginTop: 13,
+                paddingTop: 12,
                 flexDirection: 'row',
                 justifyContent: 'space-between',
+                alignItems: 'baseline',
                 gap: 12,
-                paddingVertical: 15,
-                borderTopWidth: i ? 1 : 0,
-                borderColor: colors.line,
               }}
             >
-              <AppText>{label}</AppText>
-              <AppText variant="bodyStrong" style={{ flexShrink: 1 }} numberOfLines={1}>
-                {value}
+              <DashedLine color={hero.stitch} />
+              <AppText variant="small" style={{ color: hero.sub, fontSize: 14 }}>
+                {t('setup.startingBalance')}
+              </AppText>
+              <AppText
+                variant="heading"
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={{
+                  flexShrink: 1,
+                  color: hero.amount,
+                  fontSize: 21,
+                  fontFamily: fontFamily(800),
+                }}
+              >
+                {formatMoney(toAmount(balance), currency, lang)}
               </AppText>
             </View>
-          ))}
+          </AccountHero>
         </View>
       </View>
     </Screen>

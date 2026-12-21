@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from 'react';
+import { SpotArt } from '@/art';
 import { AppText, Button } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import { PinScreen } from './ui';
@@ -9,6 +10,7 @@ import { PinScreen } from './ui';
  */
 export function PinSetup({
   right,
+  art,
   title,
   lead,
   lead6,
@@ -16,7 +18,10 @@ export function PinSetup({
   onBack,
   onDone,
 }: {
-  right?: ReactNode;
+  /** Right side of the top bar, for the choosing and the confirming step. */
+  right?: (confirming: boolean) => ReactNode;
+  /** Small illustration above the title; its backdrop turns amber on a mismatch. */
+  art?: 'lock' | 'finger';
   title: string;
   lead: string;
   lead6?: string;
@@ -67,7 +72,8 @@ export function PinSetup({
   return (
     <PinScreen
       back={back}
-      right={right}
+      right={right?.(!!first)}
+      top={art && <SpotArt name={art} size="tiny" sun={mismatch} />}
       title={first ? t('setup.confirmPin') : title}
       lead={
         mismatch ? (

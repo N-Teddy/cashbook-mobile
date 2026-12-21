@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 import { SceneArt } from '@/art';
 import { Button, Heading, Screen, TopBar } from '@/components/ui';
 import { useActiveProfile } from '@/features/profiles';
@@ -9,7 +9,6 @@ import { clearProfile } from '@/session';
 /** A profile without an account yet (design "resume"): add one, or pick another profile. */
 export default function Resume() {
   const { t } = useI18n();
-  const { width } = useWindowDimensions();
   const { profile } = useActiveProfile();
   const switchProfile = () => {
     clearProfile();
@@ -25,8 +24,10 @@ export default function Resume() {
       }
     >
       <TopBar back={switchProfile} />
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-        <SceneArt scene={0} width={Math.min(width - 60, 320)} />
+      <View style={{ alignItems: 'center' }}>
+        <View style={{ marginTop: 8, marginBottom: 25 }}>
+          <SceneArt scene={0} width={268} />
+        </View>
         <Heading
           center
           title={t('setup.resumeTitle', { name: profile?.name ?? '' })}

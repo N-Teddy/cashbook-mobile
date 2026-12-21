@@ -12,7 +12,7 @@ export default function PasswordDone() {
     <Screen footer={<Button label={t('auth.backToSignIn')} onPress={toSignIn} />}>
       <TopBar back={toSignIn} />
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
-        <SpotArt name="check" center />
+        <SpotArt name="check" size="center" />
         <Heading center title={t('auth.doneTitle')} lead={t('auth.doneLead')} />
       </View>
     </Screen>

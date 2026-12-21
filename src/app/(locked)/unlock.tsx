@@ -73,7 +73,11 @@ export default function Unlock() {
   return (
     <PinScreen
       back={leave}
-      top={<Avatar profile={profile} size={62} />}
+      top={
+        <View style={{ marginBottom: 20 }}>
+          <Avatar profile={profile} size={62} />
+        </View>
+      }
       title={t('profiles.unlockTitle', { name })}
       lead={t('profiles.unlockLead')}
       value={value}

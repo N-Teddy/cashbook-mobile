@@ -2,6 +2,7 @@ import { getLocales } from 'expo-localization';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
+import { WreathArt } from '@/art';
 import { Icon } from '@/components/icon';
 import {
   AppText,
@@ -14,7 +15,7 @@ import {
   TopBar,
 } from '@/components/ui';
 import { loadCountries, loadCurrencies, updateDraft, useDraft, useLoad } from '@/features/profiles';
-import { Steps } from '@/features/profiles/ui';
+import { Flag, Steps } from '@/features/profiles/ui';
 import { useI18n } from '@/i18n';
 import { pickPhoto } from '@/lib/device';
 import { useTheme } from '@/theme';
@@ -72,20 +73,21 @@ export default function CreateProfile() {
         accessibilityRole="button"
         accessibilityLabel={t(draft.photo ? 'setup.changePhoto' : 'setup.addPhoto')}
         onPress={photo}
-        style={{ alignItems: 'center', gap: 10, marginTop: 24 }}
+        style={{ alignSelf: 'center', alignItems: 'center', gap: 9, marginTop: 21 }}
       >
+        <WreathArt />
         <View>
           {draft.photo ? (
             <Image
               source={{ uri: draft.photo.uri }}
-              style={{ width: 92, height: 92, borderRadius: 46 }}
+              style={{ width: 86, height: 86, borderRadius: 43 }}
             />
           ) : (
             <View
               style={{
-                width: 92,
-                height: 92,
-                borderRadius: 46,
+                width: 86,
+                height: 86,
+                borderRadius: 43,
                 backgroundColor: colors.tile.bg,
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -97,7 +99,7 @@ export default function CreateProfile() {
           <View
             style={{
               position: 'absolute',
-              right: -2,
+              right: -5,
               bottom: -2,
               width: 34,
               height: 34,
@@ -109,7 +111,7 @@ export default function CreateProfile() {
               justifyContent: 'center',
             }}
           >
-            <Icon name="camera" color={colors.onGreen} size={16} />
+            <Icon name="camera" color={colors.onGreen} size={18} />
           </View>
         </View>
         <AppText variant="label" tone="link">
@@ -126,7 +128,7 @@ export default function CreateProfile() {
       <SelectField
         label={t('setup.country')}
         value={draft.country?.name ?? '…'}
-        leading={draft.country ? <AppText>{draft.country.flagEmoji}</AppText> : undefined}
+        leading={draft.country ? <Flag emoji={draft.country.flagEmoji} /> : undefined}
         onPress={() => router.push('/country')}
       />
       <SelectField

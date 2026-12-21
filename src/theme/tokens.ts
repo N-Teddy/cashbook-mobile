@@ -30,6 +30,7 @@ export const light = {
   dotOff: '#d1dcd1',
   // One-time code boxes: resting, the one being typed (and its caret), wrong code.
   code: { line: '#d3ded6', current: '#438765', caret: '#236949', error: '#c97256' },
+  step: '#448166', // filled part of the setup progress bar
   stage: { mint: '#e1ebd9', sun: '#f8e8c9', ground: '#d4deca' }, // backdrop of the auth illustrations
   scrim: 'rgba(10, 38, 30, 0.35)',
   handle: '#dbdfdc',
@@ -44,6 +45,17 @@ export const light = {
   },
   compose: '#ffbc56', // the round + in the tab bar
   balance: ['#123f33', '#226347'] as const, // total balance card gradient
+  // Account card of setup (design .acctHero), same in both themes.
+  hero: {
+    from: '#357f64',
+    to: '#114534',
+    edge: '#0d392e',
+    stitch: '#90b396',
+    fg: '#fff7dc',
+    sub: '#bcd6a7',
+    amount: '#ffdf86',
+    stage: '#dcebd3',
+  },
   drawerCard: '#e4efdf', // active profile card in the menu
   exit: { bg: '#fbe4de', fg: '#9c3527' }, // sign out row
   // Toast: a floating capsule in the brand green; errors in a deep rust.
@@ -83,12 +95,14 @@ export const dark: Palette = {
   toggleOff: '#3d5a4d',
   dotOff: '#3d5a4d',
   code: { line: '#3d5a4d', current: '#9fe7bd', caret: '#9fe7bd', error: '#ffbb97' },
+  step: '#9fe7bd',
   stage: { mint: '#2b4b3d', sun: '#4b4630', ground: '#1b352b' },
   scrim: 'rgba(6, 16, 12, 0.67)',
   handle: '#3d5a4d',
   tints: light.tints,
   compose: '#ffbc56',
   balance: ['#123f33', '#226347'] as const,
+  hero: light.hero,
   drawerCard: '#253f36',
   exit: { bg: '#552a29', fg: '#ffd0c2' },
   toast: { bg: '#e7f5e8', fg: '#153d33', iconBg: '#174c3c', iconFg: '#b5e8c5' },

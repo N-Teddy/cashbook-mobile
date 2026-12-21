@@ -1,8 +1,9 @@
-// Ported from cashbook-design/art.js spot() and corner(): the illustrations of sign-in and recovery.
+// Ported from cashbook-design/art.js spot() and corner(), and screens.js wreath: the illustrations of sign-in and setup.
 // The grain texture filter is dropped (react-native-svg has no feTurbulence).
+import { ICON_PATHS } from '@/components/icon-paths';
 import { coin, defs, sparkle, sprig } from './scenes';
 
-const stitch = 'fill="none" stroke="#90b396" stroke-width="1.4" stroke-dasharray="4 4"';
+export const stitch = 'fill="none" stroke="#90b396" stroke-width="1.4" stroke-dasharray="4 4"';
 const SPOTS = {
   mail: `<rect x="50" y="82" width="100" height="68" rx="11" fill="#0d392e"/>
   <g transform="rotate(-5 100 84)"><rect x="63" y="42" width="74" height="88" rx="7" fill="#fff7dc"/>
@@ -40,6 +41,19 @@ const SPOTS = {
   <path d="M100 46L136 58V91Q136 122 100 137Q64 122 64 91V58Z" ${stitch}/>
   <path d="M80 91l14 15 27-31" fill="none" stroke="#ffcf70" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
   ${coin(156, 136, 0.46, 14)}${coin(48, 140, 0.36, -16)}`,
+  finger: `<circle cx="100" cy="100" r="47" fill="#0d392e"/><circle cx="100" cy="96" r="47" fill="url(#jade)"/><circle cx="100" cy="96" r="39" ${stitch}/>
+  <g transform="translate(67 62) scale(2.75)"><path d="${ICON_PATHS.finger}" fill="none" stroke="#ffcf70" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>${coin(156, 136, 0.46, 14)}`,
+  book: `<path d="M32 76Q70 64 98 84V154Q70 140 32 148Z" fill="#0d392e"/><path d="M102 84Q130 64 168 76V148Q130 140 102 154Z" fill="#0d392e"/>
+  <path d="M32 70Q70 58 98 80V150Q70 136 32 144Z" fill="url(#jade)"/><path d="M102 80Q130 58 168 70V144Q130 136 102 150Z" fill="#174e3d"/>
+  <path d="M40 64Q72 56 98 76V142Q72 126 40 134Z" fill="#fff7dc"/><path d="M102 76Q128 56 160 64V134Q128 126 102 142Z" fill="#f6e6bd"/>
+  <path d="M50 80Q70 78 88 90M50 94Q70 92 88 104M50 108Q70 106 80 112" fill="none" stroke="#dcc790" stroke-width="3.6" stroke-linecap="round"/>
+  <path d="M112 90Q130 80 150 80M112 118Q126 110 138 109" fill="none" stroke="#88af86" stroke-width="3.6" stroke-linecap="round"/>
+  <path d="M112 104Q130 94 150 94" fill="none" stroke="#f4a83f" stroke-width="3.6" stroke-linecap="round"/>
+  <path d="M136 128v26l7-6 7 6v-28Z" fill="#e7824f"/>
+  <path d="M100 80Q97 58 104 40" fill="none" stroke="#28664d" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M103 54Q102 22 140 16Q136 50 103 54" fill="#267659"/><path d="M103 54Q106 26 140 16Q116 30 103 54" fill="#55996c"/>
+  <path d="M99 62Q74 58 68 30Q96 34 99 62" fill="#f4a83f"/><path d="M99 62Q78 54 68 30Q82 46 99 62" fill="#db8226"/>
+  ${coin(44, 144, 0.5, -12)}${coin(166, 142, 0.4, 14)}${sparkle(152, 40, 0.5)}`,
 };
 export type SpotName = keyof typeof SPOTS;
 
@@ -65,4 +79,15 @@ export function cornerXml(stage: string) {
   <circle cx="152" cy="76" r="25" fill="#ffd47d"/>${sprig(208, 132, 0.6, -60)}${coin(112, 122, 0.5, -14)}
   <circle cx="60" cy="44" r="2.4" fill="#dc8e36"/><circle cx="84" cy="112" r="2.2" fill="#46785e"/>
   ${sparkle(92, 78, 0.55)}${sparkle(138, 150, 0.36, '#41815c')}</svg>`;
+}
+
+/** Sprigs, coin and sparkles around the profile photo, with its dashed ring; drawn at 240x120. */
+export function wreathXml(ground: string) {
+  return `<svg viewBox="0 0 240 120">
+  <ellipse fill="${ground}" cx="120" cy="102" rx="94" ry="6"/>
+  <path d="M30 86C8 30 86 4 120 6S214 22 212 84" fill="none" stroke="#98af98" stroke-width="1.3" stroke-dasharray="4 6"/>
+  ${sprig(62, 102, 0.5, -16)}${sprig(180, 102, -0.48, 18)}${coin(206, 92, 0.4, 14)}
+  <circle cx="22" cy="60" r="2.2" fill="#46785e"/><circle cx="196" cy="16" r="2.2" fill="#dc8e36"/>
+  ${sparkle(40, 20, 0.62)}${sparkle(222, 44, 0.42, '#41815c')}
+  <circle cx="120" cy="59" r="46.75" fill="none" stroke="#8aaf98" stroke-width="1.5" stroke-dasharray="4.5 4"/></svg>`;
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Badge, Button, Heading, Screen, TopBar } from '@/components/ui';
+import { SpotArt } from '@/art';
+import { Button, Heading, Screen, TopBar } from '@/components/ui';
 import { enableBiometrics, goToStep3, updateDraft, useDraft } from '@/features/profiles';
 import { Steps } from '@/features/profiles/ui';
 import { report } from '@/feedback';
@@ -52,17 +53,22 @@ export default function Fingerprint() {
         </>
       }
     >
-      <TopBar right={<Steps n={2} />} />
-      <View style={{ flex: 1, justifyContent: 'center' }}>
-        <Badge icon="finger" center />
-        <Heading
-          center
-          title={t(unavailable ? 'setup.bioUnavailableTitle' : 'setup.bioTitle')}
-          lead={
-            unavailable ? t('setup.bioUnavailableLead') : t('setup.bioLead', { name: name.trim() })
-          }
-        />
-      </View>
+      <TopBar right={<Steps n={2} part={0.85} />} />
+      {unavailable ? (
+        <>
+          <SpotArt name="finger" sun />
+          <Heading title={t('setup.bioUnavailableTitle')} lead={t('setup.bioUnavailableLead')} />
+        </>
+      ) : (
+        <View style={{ flex: 1, justifyContent: 'flex-end' }}>
+          <SpotArt name="finger" size="center" />
+          <Heading
+            center
+            title={t('setup.bioTitle')}
+            lead={t('setup.bioLead', { name: name.trim() })}
+          />
+        </View>
+      )}
     </Screen>
   );
 }

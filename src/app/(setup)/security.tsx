@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { SpotArt } from '@/art';
 import { Icon } from '@/components/icon';
 import { AppText, Heading, ListRow, Screen, Tile, TopBar } from '@/components/ui';
 import { createProfileFromDraft, goToStep3, useDraft } from '@/features/profiles';
@@ -25,7 +26,8 @@ export default function Security() {
   const next = <Icon name="next" color={colors.muted} size={19} />;
   return (
     <Screen>
-      <TopBar back right={<Steps n={2} />} />
+      <TopBar back right={<Steps n={2} part={0.2} />} />
+      <SpotArt name="lock" />
       <Heading
         title={t('setup.protectTitle', { name: name.trim() })}
         lead={t('setup.protectLead')}
@@ -54,7 +56,7 @@ export default function Security() {
         disabled={busy}
         onPress={() => router.push({ pathname: '/pin', params: { mode: 'bio' } })}
       />
-      <AppText variant="small" style={{ marginTop: 18 }}>
+      <AppText variant="small" style={{ marginTop: 21 }}>
         {t('setup.lockLater')}
       </AppText>
     </Screen>

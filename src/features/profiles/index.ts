@@ -5,7 +5,7 @@ import { type AccountType, api, type Country, type Currency, type Profile } from
 import type { AccountArtName } from '@/art';
 import { report } from '@/feedback';
 import { type PickedPhoto, photoForm, rememberPin } from '@/lib/device';
-import { selectProfile, unlock, useSession } from '@/session';
+import { selectProfile, setNeedsAccount, unlock, useSession } from '@/session';
 
 /** Account types in the design's order, with their artwork. */
 export const ACCOUNT_KINDS: { type: AccountType; art: AccountArtName }[] = [
@@ -194,4 +194,10 @@ export function goToStep3() {
   router.dismissAll();
   router.replace('/resume');
   router.push('/account-type');
+}
+
+/** Leave setup: the guard swaps the setup group for Home. */
+export function finishSetup() {
+  resetDraft();
+  setNeedsAccount(false);
 }

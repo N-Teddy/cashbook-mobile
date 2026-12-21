@@ -20,19 +20,23 @@ export function Title({
   style?: StyleProp<TextStyle>;
 }) {
   const { colors } = useTheme();
+  const [lineStart, setLineStart] = useState(0);
   const [lineEnd, setLineEnd] = useState(0);
   const [emWidth, setEmWidth] = useState(0);
-  const [, before = text, marked = ''] = text.match(/^([^*]*)\*([^*]+)\*$/) ?? [];
+  const [, before = text, marked = ''] = text.match(/^([^*]*)\*(.+)\*$/) ?? [];
   // No breaks at spaces or hyphens: the marked words stay on one line, so one stroke is enough.
-  const em = marked.replaceAll(' ', '\u00a0').replaceAll('-', '-\u2060');
+  // Longer ones (a profile name) may wrap, and only their last line is underlined.
+  const em =
+    marked.length > 20 ? marked : marked.replaceAll(' ', '\u00a0').replaceAll('-', '-\u2060');
+  const start = Math.max(lineStart, lineEnd - emWidth);
   return (
     <View>
       {em && lineEnd && emWidth ? (
         <View
           style={{
             position: 'absolute',
-            left: Math.max(0, lineEnd - emWidth) - 7,
-            width: emWidth + 14,
+            left: start - 7,
+            width: lineEnd - start + 14,
             bottom: -9,
             height: 16,
           }}
@@ -49,7 +53,9 @@ export function Title({
         style={style}
         onTextLayout={(e) => {
           const last = e.nativeEvent.lines.at(-1);
-          if (last) setLineEnd(last.x + last.width);
+          if (!last) return;
+          setLineStart(last.x);
+          setLineEnd(last.x + last.width);
         }}
       >
         {before + em}

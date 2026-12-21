@@ -111,7 +111,11 @@ export default function CopyLabel() {
     return (
       <PinScreen
         back={toChoose}
-        top={<Token icon="bag" tint="gold" size={68} iconSize={31} />}
+        top={
+          <View style={{ marginBottom: 20 }}>
+            <Token icon="bag" tint="gold" size={68} iconSize={31} />
+          </View>
+        }
         title={t('labels.copyFlow.unlock', { name: target.name })}
         lead={t('labels.copyFlow.verifyText', { name: item.name })}
         value={pin}
