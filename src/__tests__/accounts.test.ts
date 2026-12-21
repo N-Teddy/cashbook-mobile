@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Account } from '@/api';
+import type { Account, Transaction } from '@/api';
 
 vi.mock('expo-router', () => ({ router: {}, useFocusEffect: () => {} }));
 vi.mock('expo-secure-store', () => ({ getItem: () => null, setItem: () => {} }));
@@ -8,7 +8,7 @@ vi.mock('@/feedback', () => ({ report: () => ({}) }));
 vi.mock('@/features/profiles', () => ({
   artFor: (t: string) => (t === 'momo' ? 'mobile' : 'wallet'),
 }));
-const { blockedReason, kindLine, lookOf, matches, periodRange } = await import(
+const { blockedReason, entryType, kindLine, lookOf, matches, periodRange } = await import(
   '@/features/accounts'
 );
 
@@ -44,6 +44,16 @@ describe('accounts', () => {
       'accountTypes.momo · •••• 4821',
     );
     expect(kindLine(account(), t)).toBe('accountTypes.momo');
+  });
+
+  it('says what an entry is, unless its title already does', () => {
+    const t = (k: string) => k;
+    const tx = (patch: Partial<Transaction>) =>
+      entryType({ amount: '5', description: 'Lunch', ...patch } as Transaction, t);
+    expect(tx({ type: 'expense' })).toBe('quickAdd.expense');
+    expect(tx({ type: 'income', linkedTransactionId: 'x' })).toBe('tx.transfer');
+    expect(tx({ type: 'income', description: null })).toBe('');
+    expect(tx({ type: 'debt' })).toBe('');
   });
 
   it('blocks archive and delete like the API does', () => {

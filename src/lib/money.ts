@@ -9,3 +9,9 @@ export function sanitizeAmount(input: string, decimals = 2): string {
   if (decimals === 0 || rest.length === 0) return int;
   return `${int || '0'}.${rest.join('').slice(0, decimals)}`;
 }
+
+/** The same text with its thousands apart, for amount fields: "15000.5" is shown as "15,000.5". */
+export function groupDigits(value: string): string {
+  const [whole, ...rest] = value.split('.');
+  return [whole.replace(/\B(?=(\d{3})+(?!\d))/g, ','), ...rest].join('.');
+}

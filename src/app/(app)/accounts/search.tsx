@@ -16,8 +16,8 @@ export default function SearchAccounts() {
   const [query, setQuery] = useState('');
   const found = accounts?.filter((a) => matches(a, query));
   return (
-    <Desk title={t('common.search')} onBack={() => router.back()}>
-      <View style={{ marginBottom: 14 }}>
+    <Desk title={t('accounts.searchTitle')} onBack={() => router.back()}>
+      <View style={{ marginTop: 6, marginBottom: 16 }}>
         <SearchField
           value={query}
           onChangeText={setQuery}
@@ -34,7 +34,7 @@ export default function SearchAccounts() {
         />
       ))}
       {found && !found.length && (
-        <EmptyState icon="search" title={t('accounts.noMatch')} text={t('accounts.noMatchText')} />
+        <EmptyState art="lens" title={t('accounts.noMatch')} text={t('accounts.noMatchText')} />
       )}
     </Desk>
   );

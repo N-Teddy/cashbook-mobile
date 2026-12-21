@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { FundType } from '@/api';
 import { FundArt } from '@/art';
 import { Icon } from '@/components/icon';
-import { AppText, BottomSheet, Button, EmptyState, ListRow } from '@/components/ui';
+import { AppText, BottomSheet, Button, EmptyState, ListRow, Title } from '@/components/ui';
 import { sumBalances, useAccounts } from '@/features/accounts';
 import { MoneyTabs, onCard } from '@/features/accounts/ui';
 import { useHomePrefs } from '@/features/home';
@@ -76,9 +76,13 @@ export function FundsHome() {
           paddingBottom: 12,
         }}
       >
-        <AppText variant="title" accessibilityRole="header" style={{ fontSize: 26, flex: 1 }}>
-          {t('accounts.title')}
-        </AppText>
+        <View style={{ flex: 1 }}>
+          <Title
+            text={t('accounts.title')}
+            numberOfLines={1}
+            style={{ fontSize: 28, lineHeight: 37 }}
+          />
+        </View>
         <RoundButton
           icon="search"
           label={t('funds.search')}

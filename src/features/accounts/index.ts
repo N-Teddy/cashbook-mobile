@@ -1,10 +1,10 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { BackHandler } from 'react-native';
-import { type Account, type AccountType, api } from '@/api';
+import { type Account, type AccountType, api, type Transaction } from '@/api';
 import type { IconName } from '@/components/icon';
 import { ICON_PATHS } from '@/components/icon-paths';
-import { ACCOUNT_TINT, type Tint } from '@/features/home';
+import { ACCOUNT_TINT, type Tint, txLook } from '@/features/home';
 import { artFor } from '@/features/profiles';
 import { report } from '@/feedback';
 import type { TKey } from '@/i18n/translate';
@@ -15,18 +15,21 @@ export const TINTS: Tint[] = ['mint', 'gold', 'sky', 'rose', 'lilac', 'stone'];
 /** Icons offered in the appearance sheet (design aStyle / oIcons). */
 export const ACCOUNT_ICONS: IconName[] = [
   'wallet',
-  'cash',
   'mobile',
   'bank',
+  'cash',
   'card',
-  'grow',
   'bag',
+  'grow',
   'coin',
-  'cart',
-  'home',
   'shield',
-  'globe',
+  'home',
+  'book',
+  'plane',
 ];
+
+/** The two steps of Add account (design flowHead()). */
+export const ADD_STEPS: readonly TKey[] = ['accounts.stepType', 'accounts.stepDetails'];
 
 /** Tint and icon of an account: its own choice when set, else the defaults for its type. */
 export function lookOf(a: Pick<Account, 'type' | 'icon' | 'color'>): {
@@ -120,6 +123,19 @@ export function useStepBack(active: boolean, back: () => void) {
       return () => sub.remove();
     }, [active, back]),
   );
+}
+
+/** What an entry is, in a list where they are all in one account; empty when its title says it. */
+export function entryType(tx: Transaction, t: (k: TKey) => string) {
+  const type =
+    tx.type === 'transfer' || tx.linkedTransactionId
+      ? t('tx.transfer')
+      : tx.type === 'income' || tx.type === 'expense'
+        ? t(`quickAdd.${tx.type}`)
+        : tx.type === 'adjustment'
+          ? t('tx.adjustment')
+          : '';
+  return type === txLook(tx, t).title ? '' : type;
 }
 
 /** The last 30 days, today first, for date pickers. */

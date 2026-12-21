@@ -2,15 +2,21 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { api } from '@/api';
-import { AppText, Button, Heading, Screen, TextField } from '@/components/ui';
-import { useAccount, useStepBack } from '@/features/accounts';
-import { Identity, InfoLine } from '@/features/accounts/ui';
+import { SpotArt } from '@/art';
+import { Icon } from '@/components/icon';
+import { AppText, Button, DaySheet, Notice } from '@/components/ui';
+import { kindLine, useAccount, useStepBack } from '@/features/accounts';
+import { AccountDisc, Outcome } from '@/features/accounts/ui';
+import { useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
-import { Panel, Token } from '@/features/home/ui';
+import { Amount, Panel } from '@/features/home/ui';
+import { DetailInput, DetailRow } from '@/features/labels/fields';
+import { AmountCard, Line } from '@/features/people/ui';
 import { loadCurrencies, useLoad } from '@/features/profiles';
+import { AccountHero, DashedLine } from '@/features/profiles/ui';
 import { useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
-import { formatMoney, toAmount } from '@/lib/format';
+import { formatDate, formatMoney, toAmount, toIsoDate } from '@/lib/format';
 import { sanitizeAmount } from '@/lib/money';
 import { useTheme } from '@/theme';
 
@@ -19,10 +25,14 @@ export default function Reconcile() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, lang } = useI18n();
   const { colors } = useTheme();
+  const { hidden } = useHomePrefs();
   const { account } = useAccount(id);
   const { data: currencies } = useLoad(loadCurrencies);
   const { submit, busy } = useSubmit();
   const [actual, setActual] = useState('');
+  const [day, setDay] = useState(() => toIsoDate(new Date()));
+  const [dating, setDating] = useState(false);
+  const [note, setNote] = useState('');
   const [step, setStep] = useState<'enter' | 'compare' | 'done'>('enter');
   const toEnter = useCallback(() => setStep('enter'), []);
   useStepBack(step === 'compare', toEnter);
@@ -37,62 +47,127 @@ export default function Reconcile() {
   const decimals = currencies?.find((c) => c.code === account.currency)?.decimals ?? 2;
   const recorded = Number(account.currentBalance ?? 0);
   const real = toAmount(actual || '0');
-  const delta = real - recorded;
+  // Cents do not subtract exactly: 0.3 - 0.1 must not leave a tail.
+  const delta = Number((real - recorded).toFixed(decimals));
+  const allocated = Number(account.allocatedBalance ?? 0);
+  const today = toIsoDate(new Date());
+  // What the user counted is always shown; the recorded balance follows "hide balances".
   const money = (v: number) => formatMoney(v, account.currency, lang);
+  const held = (v: number) => formatMoney(v, account.currency, lang, { hidden });
 
   const adjust = async () => {
     const r = await submit(
-      () => api.post('/accounts/{id}/reconcile', { params: { id }, body: { actualBalance: real } }),
+      () =>
+        api.post('/accounts/{id}/reconcile', {
+          params: { id },
+          body: {
+            actualBalance: real,
+            ...(day === today ? {} : { reconciliationDate: day }),
+            ...(note.trim() ? { notes: note.trim() } : {}),
+          },
+        }),
       { quiet: true },
     );
     if (r.ok) setStep('done');
   };
 
-  if (step === 'done' || (step === 'compare' && delta === 0))
+  if (step === 'compare' && delta === 0)
     return (
-      <Screen footer={<Button label={t('common.done')} onPress={() => router.back()} />}>
-        <View style={{ alignItems: 'center', marginTop: 60, marginBottom: 6 }}>
-          <Token icon="check" tint="mint" size={84} iconSize={40} round />
-        </View>
-        <Heading
-          center
-          title={t(delta === 0 ? 'accounts.matchTitle' : 'accounts.adjustedTitle')}
-          lead={
-            delta === 0
-              ? t('accounts.matchText', { name: account.name })
-              : t('accounts.adjustedText', { name: account.name, amount: money(real) })
-          }
+      <Outcome
+        id={id}
+        art={<SpotArt name="scale" size="done" />}
+        title={t('accounts.matchTitle')}
+        text={t('accounts.matchText')}
+      >
+        <Line first label={account.name} value={held(recorded)} />
+      </Outcome>
+    );
+
+  if (step === 'done')
+    return (
+      <Outcome
+        id={id}
+        art={<SpotArt name="abacus" size="done" />}
+        title={t('accounts.adjustedTitle')}
+        text={t('accounts.adjustedText')}
+      >
+        <Line first label={t('accounts.previous')} value={held(recorded)} />
+        <Line
+          label={t('accounts.adjustment')}
+          value={formatMoney(delta, account.currency, lang, { hidden, signed: true })}
         />
-      </Screen>
+        <Line label={t('accounts.newBalance')} value={held(real)} />
+      </Outcome>
     );
 
   if (step === 'compare') {
     const down = delta < 0;
     const tone = down ? colors.tints.rose : colors.tints.mint;
+    const blocked = real < allocated;
     return (
       <Desk
-        title={t('accounts.reconcile')}
+        title={t('accounts.reviewAdjust')}
         onBack={toEnter}
-        footer={<Button label={t('accounts.adjust')} loading={busy} onPress={adjust} />}
+        float
+        footer={
+          blocked ? (
+            <Button label={t('accounts.checkAmount')} onPress={toEnter} />
+          ) : (
+            <Button label={t('accounts.adjust')} loading={busy} onPress={adjust} />
+          )
+        }
+        link={{ label: t('common.cancel'), onPress: () => router.back() }}
       >
-        <AppText variant="bodyStrong" style={{ marginTop: 10 }}>
-          {t(down ? 'accounts.less' : 'accounts.more')}
-        </AppText>
-        <View style={{ marginTop: 16, borderRadius: 22, padding: 20, backgroundColor: tone.bg }}>
-          <AppText variant="label" style={{ color: tone.fg }}>
+        <View
+          style={{
+            alignItems: 'center',
+            marginVertical: 22,
+            padding: 24,
+            borderRadius: 22,
+            backgroundColor: tone.bg,
+          }}
+        >
+          <View
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              top: 6,
+              bottom: 6,
+              left: 6,
+              right: 6,
+              borderWidth: 1.4,
+              borderStyle: 'dashed',
+              borderColor: `${tone.fg}47`,
+              borderRadius: 17,
+            }}
+          />
+          <Icon name={down ? 'outgoing' : 'incoming'} color={tone.fg} size={25} />
+          <AppText
+            variant="label"
+            style={{ color: tone.fg, fontSize: 14, marginTop: 8, marginBottom: 6 }}
+          >
             {t(down ? 'accounts.decrease' : 'accounts.increase')}
           </AppText>
-          <AppText
-            variant="display"
-            style={{ color: tone.fg, fontSize: 32, lineHeight: 42, marginTop: 4 }}
-          >
-            {money(Math.abs(delta))}
-          </AppText>
+          <Amount
+            text={money(Math.abs(delta))}
+            currency={account.currency}
+            size={31}
+            unit={15}
+            color={tone.fg}
+          />
         </View>
-        <Panel style={{ paddingHorizontal: 18, marginTop: 16 }}>
-          <InfoLine first label={t('accounts.recorded')} value={money(recorded)} />
-          <InfoLine label={t('accounts.actual')} value={money(real)} />
+        <Panel style={{ paddingHorizontal: 15, borderRadius: 22 }}>
+          <Line first label={t('accounts.account')} value={account.name} />
+          <Line label={t('accounts.recorded')} value={held(recorded)} />
+          <Line label={t('accounts.actual')} value={money(real)} />
+          <Line label={t('accounts.date')} value={formatDate(day, lang, 'medium')} />
+          {note.trim() ? <Line label={t('accounts.note')} value={note.trim()} /> : null}
         </Panel>
+        {blocked ? (
+          <Notice kind="error" text={t('accounts.belowAllocated', { amount: held(allocated) })} />
+        ) : (
+          <Notice text={t('accounts.adjustNotice')} />
+        )}
       </Desk>
     );
   }
@@ -101,6 +176,7 @@ export default function Reconcile() {
     <Desk
       title={t('accounts.reconcile')}
       onBack={() => router.back()}
+      float
       footer={
         <Button
           label={t('accounts.compare')}
@@ -109,20 +185,74 @@ export default function Reconcile() {
         />
       }
     >
-      <Panel style={{ padding: 14, marginTop: 10 }}>
-        <Identity account={account} />
-      </Panel>
-      <Panel style={{ paddingHorizontal: 18, marginTop: 12 }}>
-        <InfoLine first label={t('accounts.recorded')} value={money(recorded)} />
-      </Panel>
-      <TextField
+      <View style={{ marginTop: 10, marginBottom: 12 }}>
+        <AccountHero
+          type={account.type}
+          mark={<AccountDisc account={account} size={60} />}
+          title={account.name}
+          subtitle={kindLine(account, t)}
+        >
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'baseline',
+              justifyContent: 'space-between',
+              gap: 12,
+              marginTop: 13,
+              paddingTop: 11,
+            }}
+          >
+            <DashedLine color="#ffffff3d" />
+            <AppText variant="small" style={{ color: colors.hero.sub }}>
+              {t('accounts.recorded')}
+            </AppText>
+            <View style={{ flexShrink: 1 }}>
+              <Amount
+                text={held(recorded)}
+                currency={account.currency}
+                size={21}
+                unit={12}
+                color={colors.hero.amount}
+              />
+            </View>
+          </View>
+        </AccountHero>
+      </View>
+      <AmountCard
         label={`${t('accounts.actual')} · ${account.currency}`}
-        hint={t('accounts.actualHint')}
         value={actual}
-        onChangeText={(v) => setActual(sanitizeAmount(v, decimals))}
-        placeholder="0"
-        keyboardType="decimal-pad"
-        autoFocus
+        onChange={(v) => setActual(sanitizeAmount(v, decimals))}
+      />
+      <AppText variant="small" style={{ marginTop: 6 }}>
+        {t('accounts.actualHint')}
+      </AppText>
+      <Panel style={{ marginTop: 14, paddingVertical: 2, paddingHorizontal: 14, borderRadius: 22 }}>
+        <DetailRow
+          first
+          icon="calendar"
+          tail="down"
+          label={
+            day === today
+              ? `${t('accounts.today')} · ${formatDate(day, lang, 'medium')}`
+              : formatDate(day, lang, 'medium')
+          }
+          onPress={() => setDating(true)}
+        />
+        <DetailInput
+          icon="edit"
+          label={t('accounts.note')}
+          value={note}
+          onChangeText={setNote}
+          placeholder={t('tx.notePlaceholder')}
+          maxLength={500}
+        />
+      </Panel>
+      <DaySheet
+        visible={dating}
+        title={t('accounts.date')}
+        value={day}
+        onPick={setDay}
+        onClose={() => setDating(false)}
       />
     </Desk>
   );

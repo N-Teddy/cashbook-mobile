@@ -1,12 +1,13 @@
-import type { ReactNode } from 'react';
-import { Image, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
+import { type ReactNode, useState } from 'react';
+import { Image, Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import Svg, { Defs, Line, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { AccountType, Profile } from '@/api';
 import { AccountArt, FaceArt } from '@/art';
+import { Icon } from '@/components/icon';
 import { AppText, Heading, PinDots, PinPad, Screen, TopBar } from '@/components/ui';
 import { type TKey, useI18n } from '@/i18n';
 import { radius, useTheme } from '@/theme';
-import { artFor } from './index';
+import { ACCOUNT_KINDS, artFor } from './index';
 
 const PHASES = ['setup.phaseProfile', 'setup.phaseSecurity', 'setup.phaseAccount'] as const;
 
@@ -138,12 +139,21 @@ export function HeroPanel({
   children: ReactNode;
 }) {
   const { hero } = useTheme().colors;
+  // A panel can grow (the fund breakdown), and a % sized Svg keeps its first height.
+  const [size, setSize] = useState<{ width: number; height: number }>();
   return (
     // The darker strip showing under the card is the design's solid 4px shadow.
     <View style={{ borderRadius: round, paddingBottom: 4, backgroundColor: hero.edge }}>
-      <View style={{ borderRadius: round, overflow: 'hidden' }}>
+      <View
+        onLayout={(e) => setSize(e.nativeEvent.layout)}
+        style={{ borderRadius: round, overflow: 'hidden' }}
+      >
         {/* No padding on this parent: an absolute child's 100% leaves the padding out. */}
-        <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
+        <Svg
+          style={StyleSheet.absoluteFill}
+          width={size?.width ?? '100%'}
+          height={size?.height ?? '100%'}
+        >
           <Defs>
             <LinearGradient id="hero" x1="0" y1="0" x2="1" y2="1">
               <Stop offset="0" stopColor={hero.from} />
@@ -175,12 +185,15 @@ export function HeroPanel({
 /** The green account card of setup (design .acctHero): picture, two lines, and what follows them. */
 export function AccountHero({
   type,
+  mark,
   title,
   subtitle,
   trailing,
   children,
 }: {
   type: AccountType;
+  /** Drawn in place of the type's picture: an account that chose its own icon. */
+  mark?: ReactNode;
   title: string;
   subtitle: string;
   trailing?: ReactNode;
@@ -198,9 +211,11 @@ export function AccountHero({
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <View style={{ borderRadius: 30, backgroundColor: hero.stage }}>
-          <AccountArt name={artFor(type)} size={60} />
-        </View>
+        {mark ?? (
+          <View style={{ borderRadius: 30, backgroundColor: hero.stage }}>
+            <AccountArt name={artFor(type)} size={60} />
+          </View>
+        )}
         <View style={{ flex: 1 }}>
           <AppText variant="bodyStrong" numberOfLines={1} style={{ color: hero.fg, fontSize: 17 }}>
             {title}
@@ -217,6 +232,60 @@ export function AccountHero({
       </View>
       {children}
     </HeroPanel>
+  );
+}
+
+/** Where the money is kept, one row per account type (design .kinds). */
+export function AccountKinds({ onPick }: { onPick: (type: AccountType) => void }) {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  return (
+    <View
+      style={{
+        borderWidth: 1,
+        borderColor: colors.line,
+        borderRadius: 22,
+        backgroundColor: colors.paper,
+        overflow: 'hidden',
+      }}
+    >
+      {ACCOUNT_KINDS.map(({ type, art }, i) => (
+        <Pressable
+          key={type}
+          accessibilityRole="button"
+          onPress={() => onPick(type)}
+          style={({ pressed }) => ({
+            minHeight: 70,
+            paddingVertical: 9,
+            paddingLeft: 11,
+            paddingRight: 15,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 13,
+            backgroundColor: pressed ? colors.pressedBg : 'transparent',
+          })}
+        >
+          {i > 0 && <DashedLine color={colors.line} />}
+          <View
+            style={{
+              width: 52,
+              height: 52,
+              borderRadius: 26,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: i % 2 ? colors.stage.sun : colors.stage.mint,
+            }}
+          >
+            <AccountArt name={art} size={42} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <AppText variant="bodyStrong">{t(`accountTypes.${type}`)}</AppText>
+            <AppText variant="small">{t(`accounts.kindHint.${type}`)}</AppText>
+          </View>
+          <Icon name="next" color={colors.placeholder} size={17} />
+        </Pressable>
+      ))}
+    </View>
   );
 }
 

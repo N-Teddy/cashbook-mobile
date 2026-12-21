@@ -1,7 +1,7 @@
 // Ported from cashbook-design/art.js spot() and corner(), and screens.js wreath: the illustrations of sign-in and setup.
 // The grain texture filter is dropped (react-native-svg has no feTurbulence).
 import { ICON_PATHS } from '@/components/icon-paths';
-import { coin, defs, sparkle, sprig } from './scenes';
+import { coin, defs, sparkle, sprig, stack } from './scenes';
 
 export const stitch = 'fill="none" stroke="#90b396" stroke-width="1.4" stroke-dasharray="4 4"';
 const SPOTS = {
@@ -82,6 +82,32 @@ const SPOTS = {
   <rect x="72" y="40" width="8" height="20" rx="4" fill="#f4a83f"/><rect x="120" y="40" width="8" height="20" rx="4" fill="#f4a83f"/>
   <g fill="#ecd39b">${[0, 1, 2].map((r) => [0, 1, 2, 3].map((c) => `<circle cx="${68 + 21.5 * c}" cy="${94 + 18 * r}" r="5"/>`).join('')).join('')}</g>
   <circle cx="111" cy="112" r="9" fill="none" stroke="#e7824f" stroke-width="3"/>${coin(158, 138, 0.4, 14)}`,
+  jar: `<path d="M68 70Q68 60 78 60H122Q132 60 132 70V134Q132 152 114 152H86Q68 152 68 134Z" fill="#deebcd" stroke="#548b79" stroke-width="2.6"/>
+  <rect x="64" y="52" width="72" height="13" rx="6" fill="#b6d5bd" stroke="#548b79" stroke-width="2.6"/>
+  <g transform="translate(103 143) scale(.6)">${stack(0, 0, 3)}</g>${coin(84, 132, 0.36, -14)}
+  <path d="M77 80v38" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="5" stroke-linecap="round"/>
+  ${coin(100, 26, 0.5, -10)}<path d="M88 42v6M100 45v7M112 42v6" stroke="#f4a83f" stroke-width="2.4" stroke-linecap="round"/>`,
+  slip: `<g transform="rotate(-5 96 96)"><path d="M58 50H126V154l-8.5-7-8.5 7-8.5-7-8.5 7-8.5-7-8.5 7-8.5-7-8.5 7Z" fill="#0d392e"/>
+  <path d="M58 44H126V148l-8.5-7-8.5 7-8.5-7-8.5 7-8.5-7-8.5 7-8.5-7-8.5 7Z" fill="#fff7dc"/>
+  <rect x="68" y="56" width="26" height="9" rx="4.5" fill="#478765"/>
+  <path d="M68 80h48M68 94h48M68 108h30" stroke="#ecd39b" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="1 9"/><path d="M68 124h48" ${stitch}/></g>
+  <g transform="rotate(34 142 96)"><rect x="135" y="50" width="14" height="70" rx="3" fill="#f4a83f"/><rect x="143" y="52" width="6" height="68" fill="#db8226"/>
+  <path d="M135 120h14l-7 15Z" fill="#fff2cd"/><path d="M139.4 129.5h5.2L142 135Z" fill="#174e3d"/><rect x="135" y="44" width="14" height="11" rx="3" fill="#e7824f"/></g>${coin(48, 142, 0.4, -14)}`,
+  swap: `<path d="M62 68Q100 30 140 60" fill="none" stroke="#2c7056" stroke-width="6" stroke-linecap="round"/><path d="M127 50l14 11-17 5" fill="none" stroke="#2c7056" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M138 130Q100 164 60 136" fill="none" stroke="#e7824f" stroke-width="6" stroke-linecap="round"/><path d="M73 147l-14-11 17-5" fill="none" stroke="#e7824f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  ${coin(64, 100, 0.86, -12)}
+  <g transform="translate(136 98)"><rect x="-28" y="-18" width="56" height="44" rx="10" fill="#0d392e"/><rect x="-28" y="-22" width="56" height="44" rx="10" fill="url(#jade)"/>
+  <rect x="-22" y="-16" width="44" height="32" rx="6" ${stitch}/><path d="M31-8H16a8 8 0 0 0 0 16h15Z" fill="#559677"/><circle cx="17" cy="0" r="3.8" fill="#ffcf70"/></g>`,
+  scale: `<rect x="70" y="142" width="60" height="11" rx="5" fill="#0d392e"/><rect x="95" y="54" width="10" height="90" rx="3" fill="#2c7056"/><rect x="100" y="54" width="5" height="90" fill="#174e3d"/>
+  <rect x="42" y="54" width="116" height="9" rx="4.5" fill="url(#jade)"/><circle cx="100" cy="53" r="10" fill="#c37227"/><circle cx="100" cy="50" r="10" fill="#ffca62"/><circle cx="100" cy="50" r="4" fill="#f4a83f"/>
+  <path d="M50 62L36 104M50 62L64 104M150 62L136 104M150 62L164 104" fill="none" stroke="#88af86" stroke-width="2"/>
+  ${coin(50, 93, 0.42, -10)}${coin(150, 93, 0.42, 10)}
+  <path d="M30 104H70a20 15 0 0 1-40 0ZM130 104H170a20 15 0 0 1-40 0Z" fill="#fff2cd"/><path d="M30 104H70M130 104H170" stroke="#d79956" stroke-width="3.4" stroke-linecap="round"/>`,
+  abacus: `<rect x="48" y="52" width="104" height="100" rx="13" fill="#0d392e"/><rect x="48" y="47" width="104" height="100" rx="13" fill="url(#jade)"/>
+  <rect x="59" y="58" width="82" height="78" rx="6" fill="#fff7dc"/><path d="M59 77h82M59 97h82M59 117h82" stroke="#d79956" stroke-width="2.4"/>
+  <g fill="#c37227"><circle cx="70" cy="79" r="7.5"/><circle cx="85" cy="79" r="7.5"/><circle cx="100" cy="79" r="7.5"/><circle cx="115" cy="99" r="7.5"/><circle cx="130" cy="99" r="7.5"/><circle cx="70" cy="119" r="7.5"/></g>
+  <g fill="#f4a83f"><circle cx="70" cy="77" r="7.5"/><circle cx="85" cy="77" r="7.5"/><circle cx="100" cy="77" r="7.5"/><circle cx="115" cy="97" r="7.5"/><circle cx="130" cy="97" r="7.5"/><circle cx="70" cy="117" r="7.5"/></g>
+  <g fill="#478765"><circle cx="130" cy="77" r="7.5"/><circle cx="70" cy="97" r="7.5"/><circle cx="85" cy="97" r="7.5"/><circle cx="100" cy="117" r="7.5"/><circle cx="115" cy="117" r="7.5"/><circle cx="130" cy="117" r="7.5"/></g>${sparkle(160, 46, 0.5)}`,
 };
 export type SpotName = keyof typeof SPOTS;
 

@@ -16,10 +16,10 @@ import {
   Toggle,
 } from '@/components/ui';
 import { lookOf as accountLook, useAccounts, useStepBack } from '@/features/accounts';
-import { InfoLine } from '@/features/accounts/ui';
 import { FundMark } from '@/features/funds/ui';
 import { Desk } from '@/features/home/desk';
 import { Panel, Token } from '@/features/home/ui';
+import { Line } from '@/features/people/ui';
 import { loadCurrencies, useActiveProfile, useLoad } from '@/features/profiles';
 import { SHARED_LOOKS } from '@/features/shared';
 import { useSubmit } from '@/feedback';
@@ -74,16 +74,16 @@ export default function SharedFundForm() {
   const summary = (
     <Panel style={{ paddingHorizontal: 18, marginTop: 12 }}>
       {description.trim() ? (
-        <InfoLine first label={t('shared.description')} value={description.trim()} />
+        <Line first label={t('shared.description')} value={description.trim()} />
       ) : null}
-      <InfoLine
+      <Line
         first={!description.trim()}
         label={t('shared.target')}
         value={target ? formatMoney(target, currency, lang) : t('shared.none')}
       />
-      <InfoLine label={t('shared.receivingAccount')} value={account?.name ?? ''} />
-      <InfoLine label={t('shared.refundsRule')} value={yesNo(refunds)} />
-      <InfoLine label={t('shared.withdrawalsRule')} value={yesNo(withdrawals)} />
+      <Line label={t('shared.receivingAccount')} value={account?.name ?? ''} />
+      <Line label={t('shared.refundsRule')} value={yesNo(refunds)} />
+      <Line label={t('shared.withdrawalsRule')} value={yesNo(withdrawals)} />
     </Panel>
   );
 

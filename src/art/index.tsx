@@ -3,7 +3,7 @@ import { Image, type ImageStyle, type StyleProp, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { useTheme } from '@/theme';
 import { type AccountArtName, accountXml } from './accounts';
-import { type FaceName, faceXml, totalXml } from './home';
+import { type FaceName, faceXml, stackXml, totalXml } from './home';
 import { portraitXml, sparkXml } from './people';
 import { sceneXml } from './scenes';
 import { cornerXml, type Glyph, type SpotName, spotXml, wreathXml } from './spots';
@@ -18,11 +18,12 @@ export function SceneArt({ scene, width }: { scene: 0 | 1 | 2; width: number }) 
 const SPOT_SIZE = {
   start: { width: 172, style: { marginTop: -22, marginBottom: 20, marginLeft: -16 } },
   center: { width: 262, style: { alignSelf: 'center', marginBottom: 26 } },
+  done: { width: 226, style: { alignSelf: 'center', marginBottom: 20 } },
   blank: { width: 190, style: { alignSelf: 'center' } },
   tiny: { width: 124, style: { alignSelf: 'center', marginTop: -14, marginBottom: 12 } },
 } as const;
 
-/** Illustration above a title (design .spot): at the start, large and centred, over an empty list, or tiny over a PIN pad. */
+/** Illustration above a title (design .spot): at the start, large and centred, over an outcome, over an empty list, or tiny over a PIN pad. */
 export function SpotArt({
   name,
   sun,
@@ -72,6 +73,19 @@ export function StageArt({
         }}
       >
         {children}
+      </View>
+    </View>
+  );
+}
+
+/** An account's picture standing on the empty scene, once it is created (design aCreated). */
+export function AccountSpot({ name }: { name: AccountArtName }) {
+  const { stage } = useTheme().colors;
+  return (
+    <View style={{ width: 226, height: 192, alignSelf: 'center', marginBottom: 20 }}>
+      <SvgXml xml={spotXml(null, stage.mint, stage.ground)} width={226} height={192} />
+      <View style={{ position: 'absolute', left: 59, top: 43 }}>
+        <AccountArt name={name} size={108} />
       </View>
     </View>
   );
@@ -128,6 +142,15 @@ export function TotalArt() {
   return (
     <View pointerEvents="none" style={{ position: 'absolute', top: 30, right: -4 }}>
       <SvgXml xml={totalXml} width={72} height={88} />
+    </View>
+  );
+}
+
+/** Coin stack at the right of the Accounts balance card (design stackArt). */
+export function StackArt() {
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', top: 38, right: 16 }}>
+      <SvgXml xml={stackXml} width={54} height={66} />
     </View>
   );
 }

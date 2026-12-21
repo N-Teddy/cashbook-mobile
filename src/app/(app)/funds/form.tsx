@@ -276,20 +276,14 @@ function Editor({ fund }: { fund?: Fund }) {
         title={t('funds.appearanceTitle')}
       >
         <Preview fund={draft} />
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-around', marginTop: 12 }}>
           {TINTS.map((tint) => (
             <Swatch key={tint} tint={tint} on={look.tint === tint} onPress={() => setColor(tint)} />
           ))}
         </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 20 }}>
           {FUND_ICONS.map((n) => (
-            <IconChoice
-              key={n}
-              name={n}
-              tint={look.tint}
-              on={look.icon === n}
-              onPress={() => setIcon(n)}
-            />
+            <IconChoice key={n} name={n} on={look.icon === n} onPress={() => setIcon(n)} />
           ))}
         </View>
         <View style={{ marginTop: 24 }}>

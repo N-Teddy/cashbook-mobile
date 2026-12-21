@@ -14,7 +14,7 @@ export default function Archived() {
   const archived = accounts?.filter((a) => a.archivedAt);
   return (
     <Desk title={t('accounts.archived')} onBack={() => router.back()}>
-      <AppText style={{ marginBottom: 14 }}>{t('accounts.archivedLead')}</AppText>
+      <AppText style={{ marginTop: 6, marginBottom: 16 }}>{t('accounts.archivedLead')}</AppText>
       {archived?.map((a) => (
         <AccountCard
           key={a.id}
@@ -24,7 +24,11 @@ export default function Archived() {
         />
       ))}
       {archived && !archived.length && (
-        <EmptyState icon="archive" title={t('accounts.archivedEmpty')} />
+        <EmptyState
+          art="crate"
+          title={t('accounts.archivedEmpty')}
+          text={t('accounts.archivedEmptyText')}
+        />
       )}
     </Desk>
   );

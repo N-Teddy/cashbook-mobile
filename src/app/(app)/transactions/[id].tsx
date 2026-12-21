@@ -4,13 +4,12 @@ import { View } from 'react-native';
 import { api, type Transaction } from '@/api';
 import { AppText, Button, Notice, TextField } from '@/components/ui';
 import { useStepBack } from '@/features/accounts';
-import { ConfirmSheet } from '@/features/accounts/ui';
 import { txLook, useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
 import { Panel, Token } from '@/features/home/ui';
 import { LabelFields, LabelLines, NO_LABELS } from '@/features/labels/fields';
 import { LabelMark } from '@/features/labels/ui';
-import { Line } from '@/features/people/ui';
+import { Line, PersonConfirm } from '@/features/people/ui';
 import { canEdit, canReverse, entryKind } from '@/features/transactions';
 import { Receipt } from '@/features/transactions/ui';
 import { report, useSubmit } from '@/feedback';
@@ -212,7 +211,9 @@ export default function TransactionDetails() {
           />
         </View>
       ) : null}
-      <ConfirmSheet
+      <PersonConfirm
+        icon="swap"
+        tint="gold"
         visible={asking}
         onClose={() => setAsking(false)}
         busy={busy}

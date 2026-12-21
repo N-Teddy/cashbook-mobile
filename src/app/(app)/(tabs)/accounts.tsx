@@ -1,28 +1,20 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AccountType } from '@/api';
-import { Icon } from '@/components/icon';
-import { AppText, BottomSheet, Button, EmptyState, ListRow } from '@/components/ui';
-import { sumBalances, useAccounts } from '@/features/accounts';
-import {
-  AccountCard,
-  AllocationBar,
-  Fab,
-  MoneyCard,
-  MoneyTabs,
-  onCard,
-  SheetOption,
-} from '@/features/accounts/ui';
+import { BottomSheet, Button, EmptyState, Title } from '@/components/ui';
+import { useAccounts } from '@/features/accounts';
+import { AccountCard, BalanceHero, ChoiceBox, Fab, MoneyTabs } from '@/features/accounts/ui';
+import { balanceOf, fundParts, useFunds } from '@/features/funds';
 import { FundsHome } from '@/features/funds/overview';
 import { useMoneyTab } from '@/features/funds/tab';
-import { setHomePrefs, useHomePrefs } from '@/features/home';
+import { useHomePrefs } from '@/features/home';
 import { RoundButton, SectionLine } from '@/features/home/ui';
-import { useActiveProfile } from '@/features/profiles';
+import { PersonOption } from '@/features/people/ui';
+import { ACCOUNT_KINDS, useActiveProfile } from '@/features/profiles';
 import { SharedHome } from '@/features/shared/overview';
 import { useI18n } from '@/i18n';
-import { formatMoney } from '@/lib/format';
 import { useTheme } from '@/theme';
 
 /** My money: the accounts half or the funds half (design moneyTabs). */
@@ -33,12 +25,13 @@ export default function MyMoney() {
 
 /** Design "accounts": total, Accounts / Funds / Shared funds, account cards. */
 function AccountsHome() {
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { profile } = useActiveProfile();
   const { hidden } = useHomePrefs();
   const { accounts, failed, reload } = useAccounts();
+  const { funds, reload: reloadFunds } = useFunds();
   const [refreshing, setRefreshing] = useState(false);
   const [tools, setTools] = useState(false);
   const [filtering, setFiltering] = useState(false);
@@ -46,13 +39,11 @@ function AccountsHome() {
 
   const refresh = async () => {
     setRefreshing(true);
-    await reload();
+    await Promise.all([reload(), reloadFunds()]);
     setRefreshing(false);
   };
   const shown = accounts?.filter((a) => !type || a.type === type) ?? [];
-  const types = [...new Set(accounts?.map((a) => a.type))];
   const currency = profile?.currency ?? accounts?.[0]?.currency ?? '';
-  const allocated = accounts?.reduce((sum, a) => sum + (a.allocatedBalance ?? 0), 0) ?? 0;
   const fromTools = (go: () => void) => {
     setTools(false);
     go();
@@ -70,9 +61,13 @@ function AccountsHome() {
           paddingBottom: 12,
         }}
       >
-        <AppText variant="title" accessibilityRole="header" style={{ fontSize: 26, flex: 1 }}>
-          {t('accounts.title')}
-        </AppText>
+        <View style={{ flex: 1 }}>
+          <Title
+            text={t('accounts.title')}
+            numberOfLines={1}
+            style={{ fontSize: 28, lineHeight: 37 }}
+          />
+        </View>
         <RoundButton
           icon="search"
           label={t('common.search')}
@@ -98,48 +93,21 @@ function AccountsHome() {
         )}
         {accounts && (
           <>
-            <MoneyCard>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <AppText variant="label" style={{ color: onCard.soft, flex: 1 }}>
-                  {t('accounts.total')}
-                </AppText>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t(hidden ? 'accounts.showBalances' : 'accounts.hideBalances')}
-                  onPress={() => setHomePrefs({ hideBalances: !hidden })}
-                  hitSlop={10}
-                >
-                  <Icon name={hidden ? 'hide' : 'eye'} color={onCard.soft} size={20} />
-                </Pressable>
-              </View>
-              <AppText
-                variant="display"
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.4}
-                style={{ color: onCard.strong, fontSize: 34, lineHeight: 44, marginTop: 6 }}
-              >
-                {formatMoney(sumBalances(accounts), currency, lang, { hidden })}
-              </AppText>
-              <AppText variant="small" style={{ color: onCard.soft, marginTop: 2 }}>
-                {accounts.length === 1
-                  ? t('accounts.countOne')
-                  : t('accounts.countMany', { count: accounts.length })}
-              </AppText>
-              {allocated > 0 && !hidden ? (
-                <AllocationBar
-                  total={sumBalances(accounts)}
-                  allocated={allocated}
-                  label={(v) => formatMoney(v, currency, lang)}
-                />
-              ) : null}
-            </MoneyCard>
+            {accounts.length ? (
+              <BalanceHero
+                accounts={accounts}
+                currency={currency}
+                parts={fundParts(funds ?? [], balanceOf)}
+                hidden={hidden}
+              />
+            ) : null}
             <MoneyTabs value="accounts" />
             {accounts.length ? (
               <>
                 <SectionLine
                   title={t('accounts.mine')}
-                  link={accounts.length > 1 ? t('accounts.filter') : undefined}
+                  link={type ? t(`accountTypes.${type}`) : t('accounts.filter')}
+                  linkIcon="sliders"
                   onLink={() => setFiltering(true)}
                 />
                 {shown.map((a) => (
@@ -152,18 +120,30 @@ function AccountsHome() {
                     }
                   />
                 ))}
-                {!shown.length && <EmptyState icon="filter" title={t('accounts.noneOfType')} />}
+                {!shown.length && (
+                  <EmptyState
+                    art="lens"
+                    title={t('accounts.noMatch')}
+                    text={t('accounts.noneOfType')}
+                    action={
+                      <Button
+                        kind="link"
+                        label={t('accounts.clearFilter')}
+                        onPress={() => setType(undefined)}
+                      />
+                    }
+                  />
+                )}
               </>
             ) : (
               <EmptyState
-                icon="wallet"
+                art="jar"
                 title={t('accounts.emptyTitle')}
                 text={t('accounts.emptyText')}
                 action={
-                  <View style={{ gap: 6, alignItems: 'center' }}>
+                  <View style={{ gap: 6 }}>
                     <Button
                       label={t('accounts.add')}
-                      icon="plus"
                       onPress={() => router.push('/accounts/new')}
                     />
                     <Button
@@ -179,25 +159,38 @@ function AccountsHome() {
         )}
       </ScrollView>
       {accounts?.length ? (
-        <Fab label={t('accounts.add')} onPress={() => router.push('/accounts/new')} />
+        <Fab
+          icon="wallet"
+          plus
+          label={t('accounts.add')}
+          onPress={() => router.push('/accounts/new')}
+        />
       ) : null}
 
       <BottomSheet visible={tools} onClose={() => setTools(false)} title={t('accounts.tools')}>
-        <SheetOption
-          icon="plus"
+        <PersonOption
+          first
+          icon="wallet"
+          tint="mint"
           label={t('accounts.add')}
+          desc={t('accounts.addDesc')}
           onPress={() => fromTools(() => router.push('/accounts/new'))}
         />
-        <SheetOption
+        <PersonOption
           icon="swap"
+          tint="sky"
           label={t('accounts.transfer')}
+          desc={t('accounts.transferDesc')}
           onPress={() => fromTools(() => router.push('/accounts/transfer'))}
         />
-        <SheetOption
+        <PersonOption
           icon="archive"
+          tint="gold"
           label={t('accounts.archived')}
+          desc={t('accounts.archivedDesc')}
           onPress={() => fromTools(() => router.push('/accounts/archived'))}
         />
+        <Button kind="link" label={t('common.cancel')} onPress={() => setTools(false)} />
       </BottomSheet>
 
       <BottomSheet
@@ -205,17 +198,15 @@ function AccountsHome() {
         onClose={() => setFiltering(false)}
         title={t('accounts.filterTitle')}
       >
-        {[undefined, ...types].map((k) => (
-          <ListRow
-            key={k ?? 'all'}
-            title={k ? t(`accountTypes.${k}`) : t('accounts.all')}
-            trailing={k === type ? <Icon name="check" color={colors.credit} size={20} /> : <View />}
-            onPress={() => {
-              setType(k);
-              setFiltering(false);
-            }}
-          />
-        ))}
+        <ChoiceBox
+          items={['all', ...ACCOUNT_KINDS.map((k) => k.type)] as const}
+          value={type ?? 'all'}
+          label={(k) => (k === 'all' ? t('accounts.all') : t(`accountTypes.${k}`))}
+          onChange={(k) => {
+            setType(k === 'all' ? undefined : k);
+            setFiltering(false);
+          }}
+        />
       </BottomSheet>
     </View>
   );

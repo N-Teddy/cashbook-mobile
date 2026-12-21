@@ -1,41 +1,37 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Pressable, View } from 'react-native';
-import { type ApiResult, api, type PageMeta, type Transaction } from '@/api';
-import { Icon } from '@/components/icon';
-import { AppText, BottomSheet, Button, EmptyState, Notice, sink } from '@/components/ui';
-import { blockedReason, useAccount } from '@/features/accounts';
-import {
-  type ConfirmProps,
-  ConfirmSheet,
-  DefaultBadge,
-  Identity,
-  MoneyCard,
-  onCard,
-  SheetOption,
-} from '@/features/accounts/ui';
+import { type ComponentProps, useCallback, useState } from 'react';
+import { View } from 'react-native';
+import { type Account, type ApiResult, api, type PageMeta, type Transaction } from '@/api';
+import { BottomSheet, Button, EmptyState, Notice } from '@/components/ui';
+import { blockedReason, entryType, useAccount, useAccounts } from '@/features/accounts';
+import { AccountPicker, BalanceHero } from '@/features/accounts/ui';
+import { fundParts, useFundShares } from '@/features/funds';
 import { useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
-import { Panel, RoundButton, SectionLine, Shortcut, TransactionDays } from '@/features/home/ui';
+import { RoundButton, SectionLine, Shortcut, TransactionThread } from '@/features/home/ui';
+import { PersonConfirm, PersonOption } from '@/features/people/ui';
 import { errorCode, report, useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
-import { useTheme } from '@/theme';
 
 type Ask = 'default' | 'archive' | 'delete' | 'used' | 'remaining' | 'restore';
 
-/** Account (design aDetail / aMenu and its confirmations). */
+/** Account (design aDetail / aMenu / aReplace and its confirmations). */
 export default function AccountDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, lang } = useI18n();
-  const { colors } = useTheme();
   const { hidden } = useHomePrefs();
   const { account, reload } = useAccount(id);
+  const { accounts } = useAccounts();
+  const { funds, shares } = useFundShares();
   const record = (kind: 'income' | 'expense') =>
     router.push({ pathname: '/transactions/record', params: { kind, accountId: id } });
   const [recent, setRecent] = useState<{ data: Transaction[]; total: number }>();
   const [menu, setMenu] = useState(false);
   const [ask, setAsk] = useState<Ask | null>(null);
+  const [replacing, setReplacing] = useState(false);
+  // The account "Make default" is about: this one, or the one picked to take its place.
+  const [next, setNext] = useState<Account>();
   const { submit, busy } = useSubmit();
 
   useFocusEffect(
@@ -61,23 +57,20 @@ export default function AccountDetail() {
 
   const archived = !!account.archivedAt;
   const balance = Number(account.currentBalance ?? 0);
-  const money = (v: number) => formatMoney(v, account.currency, lang, { hidden });
+  const chosen = next ?? account;
   const fromMenu = (go: () => void) => {
     setMenu(false);
     go();
   };
-  const open = (pathname: '/accounts/info' | '/accounts/statement' | '/accounts/reconcile') =>
-    fromMenu(() => router.push({ pathname, params: { id } }));
+  const open = (
+    pathname: '/accounts/info' | '/accounts/statement' | '/accounts/reconcile' | '/accounts/form',
+  ) => fromMenu(() => router.push({ pathname, params: { id } }));
 
-  // Ask only what the API would allow: an account must be empty, and history means archive.
+  // Ask only what the API would allow: an account must be empty to be archived or deleted.
   const tryRemove = (want: 'archive' | 'delete') =>
-    fromMenu(() => {
-      if (blockedReason(account) === 'balance') setAsk('remaining');
-      else if (want === 'delete' && recent?.total) setAsk('used');
-      else setAsk(want);
-    });
+    fromMenu(() => setAsk(blockedReason(account) === 'balance' ? 'remaining' : want));
 
-  const run = async <T,>(call: () => Promise<ApiResult<T>>, after: 'back' | 'reload') => {
+  const run = async <T,>(call: () => Promise<ApiResult<T>>, after: () => void) => {
     const r = await submit(call, {
       inline: ['ERR_ACCOUNT_HAS_TRANSACTIONS'],
     });
@@ -86,39 +79,63 @@ export default function AccountDetail() {
       return;
     }
     setAsk(null);
-    if (after === 'back') router.back();
-    else reload();
+    after();
   };
 
-  const confirms: Record<Ask, Omit<ConfirmProps, 'visible' | 'onClose' | 'busy'>> = {
+  const confirms: Record<
+    Ask,
+    Omit<ComponentProps<typeof PersonConfirm>, 'visible' | 'onClose' | 'busy'>
+  > = {
     default: {
-      title: t('accounts.confirm.defaultTitle', { name: account.name }),
-      text: t('accounts.confirm.defaultText'),
+      icon: 'star',
+      tint: 'gold',
+      title: t('accounts.confirm.defaultTitle'),
+      text: t('accounts.confirm.defaultText', { name: chosen.name }),
       action: t('accounts.makeDefault'),
-      onConfirm: () => run(() => api.post('/accounts/{id}/default', { params: { id } }), 'reload'),
+      onConfirm: () =>
+        run(() => api.post('/accounts/{id}/default', { params: { id: chosen.id } }), reload),
     },
     archive: {
+      icon: 'archive',
+      tint: 'gold',
       title: t('accounts.confirm.archiveTitle', { name: account.name }),
       text: t('accounts.confirm.archiveText'),
-      action: t('accounts.confirm.archiveAction'),
-      onConfirm: () => run(() => api.post('/accounts/{id}/archive', { params: { id } }), 'back'),
+      action: t('accounts.archive'),
+      onConfirm: () =>
+        run(
+          () => api.post('/accounts/{id}/archive', { params: { id } }),
+          () => router.replace('/accounts/archived'),
+        ),
     },
     delete: {
+      icon: 'bin',
+      tint: 'rose',
       title: t('accounts.confirm.deleteTitle', { name: account.name }),
       text: t('accounts.confirm.deleteText'),
       action: t('accounts.delete'),
       danger: true,
-      onConfirm: () => run(() => api.delete('/accounts/{id}', { params: { id } }), 'back'),
+      onConfirm: () =>
+        run(
+          () => api.delete('/accounts/{id}', { params: { id } }),
+          () => router.back(),
+        ),
     },
     used: {
+      icon: 'archive',
+      tint: 'gold',
       title: t('accounts.confirm.usedTitle'),
       text: t('accounts.confirm.usedText'),
       action: t('accounts.confirm.usedAction'),
-      onConfirm: () => setAsk('archive'),
+      onConfirm: () => setAsk(archived ? null : 'archive'),
     },
     remaining: {
+      icon: 'wallet',
+      tint: 'gold',
       title: t('accounts.confirm.remainingTitle'),
-      text: t('accounts.confirm.remainingText', { name: account.name, amount: money(balance) }),
+      text: t(
+        balance > 0 ? 'accounts.confirm.remainingText' : 'accounts.confirm.remainingNegative',
+        { name: account.name, amount: formatMoney(balance, account.currency, lang) },
+      ),
       action: balance > 0 ? t('accounts.confirm.remainingAction') : t('accounts.reconcile'),
       onConfirm: () => {
         setAsk(null);
@@ -131,11 +148,12 @@ export default function AccountDetail() {
       },
     },
     restore: {
+      icon: 'archive',
+      tint: 'gold',
       title: t('accounts.confirm.restoreTitle', { name: account.name }),
       text: t('accounts.confirm.restoreText'),
-      action: t('accounts.confirm.restoreAction'),
-      onConfirm: () =>
-        run(() => api.post('/accounts/{id}/unarchive', { params: { id } }), 'reload'),
+      action: t('accounts.restore'),
+      onConfirm: () => run(() => api.post('/accounts/{id}/unarchive', { params: { id } }), reload),
     },
   };
 
@@ -146,138 +164,163 @@ export default function AccountDetail() {
       right={
         <RoundButton icon="more" label={t('accounts.openMenu')} onPress={() => setMenu(true)} />
       }
+      float
       footer={
         archived ? (
-          <Button label={t('accounts.restore')} icon="restore" onPress={() => setAsk('restore')} />
+          <Button label={t('accounts.restore')} onPress={() => setAsk('restore')} />
         ) : undefined
       }
     >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityHint={t('accounts.info')}
-        onPress={() => router.push({ pathname: '/accounts/info', params: { id } })}
-        style={({ pressed }) => ({ marginTop: 10, marginBottom: 14, ...sink(pressed) })}
-      >
-        <Identity account={account} right={<Icon name="next" color={colors.muted} size={18} />} />
-      </Pressable>
-      <MoneyCard>
-        <View
-          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
-        >
-          <AppText variant="label" style={{ color: onCard.soft }}>
-            {t('accounts.balance')}
-          </AppText>
-          {account.isDefault ? <DefaultBadge /> : null}
-        </View>
-        <AppText
-          variant="display"
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.4}
-          style={{ color: onCard.strong, fontSize: 34, lineHeight: 44, marginTop: 8 }}
-        >
-          {money(balance)}
-        </AppText>
-      </MoneyCard>
+      <View style={{ marginTop: 8 }}>
+        <BalanceHero
+          single
+          accounts={[account]}
+          currency={account.currency}
+          parts={shares ? fundParts(funds ?? [], (f) => shares[f.id]?.[id] ?? 0) : []}
+          hidden={hidden}
+        />
+      </View>
       {archived ? (
-        <View style={{ marginTop: 14 }}>
-          <Notice text={t('accounts.archivedNotice')} icon="archive" />
-        </View>
+        <Notice text={t('accounts.archivedNotice')} />
       ) : (
-        <Panel style={{ flexDirection: 'row', marginTop: 14, paddingVertical: 14 }}>
+        <View style={{ flexDirection: 'row', marginTop: 20, marginBottom: 6 }}>
           <Shortcut
+            size={54}
             icon="incoming"
             tint="mint"
             label={t('accounts.income')}
             onPress={() => record('income')}
           />
           <Shortcut
+            size={54}
             icon="outgoing"
             tint="rose"
             label={t('accounts.expense')}
             onPress={() => record('expense')}
           />
           <Shortcut
+            size={54}
             icon="swap"
             tint="sky"
             label={t('accounts.transfer')}
             onPress={() => router.push({ pathname: '/accounts/transfer', params: { from: id } })}
           />
-        </Panel>
+        </View>
       )}
-      <SectionLine
-        title={t('accounts.recent')}
-        link={recent?.total ? t('accounts.history') : undefined}
-        onLink={() => router.push({ pathname: '/accounts/statement', params: { id } })}
-      />
       {recent?.data.length ? (
-        <TransactionDays
-          items={recent.data}
-          hidden={hidden}
-          more={recent.total > recent.data.length}
-          query={{ accountId: id }}
-          onPress={(tx) => router.push({ pathname: '/transactions/[id]', params: { id: tx.id } })}
-        />
+        <>
+          <SectionLine
+            title={t('accounts.recent')}
+            link={t('accounts.history')}
+            linkIcon="next"
+            onLink={() => router.push({ pathname: '/accounts/statement', params: { id } })}
+          />
+          <TransactionThread
+            items={recent.data}
+            hidden={hidden}
+            via={(tx) => entryType(tx, t)}
+            onPress={(tx) => router.push({ pathname: '/transactions/[id]', params: { id: tx.id } })}
+          />
+        </>
       ) : recent ? (
-        <EmptyState icon="list" title={t('accounts.noEntries')} />
+        <EmptyState art="slip" title={t('tx.emptyTitle')} text={t('accounts.noEntriesText')} />
       ) : null}
 
       <BottomSheet visible={menu} onClose={() => setMenu(false)} title={account.name}>
-        <SheetOption
-          icon="info"
+        <PersonOption
+          first
+          icon="card"
+          tint="sky"
           label={t('accounts.info')}
+          desc={t('accounts.infoDesc')}
           onPress={() => open('/accounts/info')}
         />
-        <SheetOption
-          icon="list"
+        <PersonOption
+          icon="ledger"
+          tint="mint"
           label={t('accounts.statement')}
+          desc={t('accounts.statementDesc')}
           onPress={() => open('/accounts/statement')}
         />
-        <SheetOption
-          icon="edit"
-          label={t('accounts.edit')}
-          onPress={() =>
-            fromMenu(() => router.push({ pathname: '/accounts/form', params: { id } }))
-          }
-        />
-        {!archived && !account.isDefault && (
-          <SheetOption
-            icon="star"
-            label={t('accounts.makeDefault')}
-            onPress={() => fromMenu(() => setAsk('default'))}
+        {archived ? (
+          <PersonOption
+            icon="archive"
+            tint="gold"
+            label={t('accounts.restore')}
+            desc={t('accounts.restoreDesc')}
+            onPress={() => fromMenu(() => setAsk('restore'))}
           />
-        )}
-        {!archived && (
-          <SheetOption
-            icon="scale"
-            label={t('accounts.reconcile')}
-            onPress={() => open('/accounts/reconcile')}
-          />
-        )}
-        {account.isDefault ? (
-          <View style={{ marginTop: 8 }}>
-            <Notice text={t('accounts.defaultLocked')} />
-          </View>
         ) : (
           <>
-            {!archived && (
-              <SheetOption
-                icon="archive"
-                label={t('accounts.archive')}
-                onPress={() => tryRemove('archive')}
-              />
-            )}
-            <SheetOption
-              icon="bin"
-              label={t('accounts.delete')}
-              danger
-              onPress={() => tryRemove('delete')}
+            <PersonOption
+              icon="edit"
+              tint="lilac"
+              label={t('accounts.edit')}
+              desc={t('accounts.editDesc')}
+              onPress={() => open('/accounts/form')}
+            />
+            <PersonOption
+              icon="star"
+              tint="gold"
+              label={t(account.isDefault ? 'accounts.changeDefault' : 'accounts.makeDefault')}
+              desc={t('accounts.defaultDesc')}
+              onPress={() =>
+                fromMenu(() => {
+                  setNext(undefined);
+                  if (account.isDefault) setReplacing(true);
+                  else setAsk('default');
+                })
+              }
+            />
+            <PersonOption
+              icon="swap"
+              tint="sky"
+              label={t('accounts.reconcile')}
+              desc={t('accounts.reconcileDesc')}
+              onPress={() => open('/accounts/reconcile')}
+            />
+            <PersonOption
+              icon="archive"
+              tint="stone"
+              label={t('accounts.archive')}
+              locked={account.isDefault}
+              desc={t(account.isDefault ? 'accounts.lockedDefault' : 'accounts.archiveDesc')}
+              onPress={() => tryRemove('archive')}
             />
           </>
         )}
+        <PersonOption
+          icon="bin"
+          tint="rose"
+          danger
+          label={t('accounts.delete')}
+          locked={!recent || !!recent.total || account.isDefault}
+          desc={t(
+            recent?.total
+              ? archived
+                ? 'accounts.lockedKept'
+                : 'accounts.lockedUsed'
+              : account.isDefault
+                ? 'accounts.lockedDefault'
+                : 'accounts.deleteDesc',
+          )}
+          onPress={() => tryRemove('delete')}
+        />
+        <Button kind="link" label={t('common.cancel')} onPress={() => setMenu(false)} />
       </BottomSheet>
 
-      {ask && <ConfirmSheet visible onClose={() => setAsk(null)} busy={busy} {...confirms[ask]} />}
+      <AccountPicker
+        visible={replacing}
+        title={t('accounts.pickDefault')}
+        accounts={(accounts ?? []).filter((a) => a.id !== id)}
+        onPick={(a) => {
+          setReplacing(false);
+          setNext(a);
+          setAsk('default');
+        }}
+        onClose={() => setReplacing(false)}
+      />
+      {ask && <PersonConfirm visible onClose={() => setAsk(null)} busy={busy} {...confirms[ask]} />}
     </Desk>
   );
 }

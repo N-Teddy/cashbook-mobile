@@ -9,6 +9,7 @@ import { Amount, type EntryLook, STITCH, Token } from '@/features/home/ui';
 import { DashedLine, HeroPanel, Ring } from '@/features/profiles/ui';
 import { type TKey, useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
+import { groupDigits } from '@/lib/money';
 import { useTheme } from '@/theme';
 import { directionOf, type EntryLabel, initials, type Kind, personEntry } from './index';
 
@@ -606,11 +607,7 @@ export function AmountCard({
   link?: ReactNode;
 }) {
   const { colors } = useTheme();
-  // Thousands grouped as in the design (15,000); the caller keeps the plain number text.
-  const [whole, fraction] = value.split('.');
-  const shown = whole
-    ? whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (fraction !== undefined ? `.${fraction}` : '')
-    : value;
+  const shown = groupDigits(value); // the caller keeps the plain number text
   // Shrinks with the digits like the design's --valueSize.
   const size = Math.max(22, Math.min(32, Math.floor(452 / Math.max(1, shown.length + 4))));
   return (

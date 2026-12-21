@@ -3,24 +3,26 @@ import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { type AccountType, api } from '@/api';
 import { Icon } from '@/components/icon';
-import { AppText, BottomSheet, Button, ListRow, Notice, TextField, Toggle } from '@/components/ui';
+import { AppText, BottomSheet, Button, Notice, sink, TextField, Toggle } from '@/components/ui';
 import {
   ACCOUNT_ICONS,
+  ADD_STEPS,
   lookOf,
   providerKey,
   TINTS,
   useAccount,
   useAccounts,
 } from '@/features/accounts';
-import { IconChoice, Swatch } from '@/features/accounts/ui';
-import { Desk } from '@/features/home/desk';
-import { Token } from '@/features/home/ui';
+import { AccountDisc, AccountStamp, IconChoice, Swatch } from '@/features/accounts/ui';
+import { Desk, FlowHead } from '@/features/home/desk';
+import { PersonConfirm } from '@/features/people/ui';
 import { loadCurrencies, useActiveProfile, useLoad } from '@/features/profiles';
+import { AccountHero, Ring } from '@/features/profiles/ui';
 import { useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
 import { toAmount } from '@/lib/format';
-import { sanitizeAmount } from '@/lib/money';
-import { radius, useTheme } from '@/theme';
+import { groupDigits, sanitizeAmount } from '@/lib/money';
+import { useTheme } from '@/theme';
 
 /** New account (?type=) or Edit account (?id=) (design aEdit / aPersonalize / aNewDefault). */
 export default function AccountForm() {
@@ -55,6 +57,7 @@ function Editor({
   const [color, setColor] = useState(account?.color ?? null);
   const [icon, setIcon] = useState(account?.icon ?? null);
   const [styling, setStyling] = useState(false);
+  const [asking, setAsking] = useState(false);
 
   const currency = account?.currency ?? profile?.currency ?? '';
   const decimals = currencies?.find((c) => c.code === currency)?.decimals ?? 2;
@@ -88,6 +91,7 @@ function Editor({
             }),
           { inline: ['ERR_VALIDATION'], quiet: true },
         );
+    setAsking(false);
     if (!r.ok) return;
     if (account) router.back();
     else {
@@ -96,16 +100,23 @@ function Editor({
     }
   };
 
+  const back = () => router.back();
   return (
     <Desk
-      title={t(account ? 'accounts.editTitle' : 'accounts.newTitle')}
-      onBack={() => router.back()}
+      title={t('accounts.editTitle')}
+      onBack={back}
+      heading={
+        account ? undefined : (
+          <FlowHead title={t('accounts.newTitle')} steps={ADD_STEPS} n={2} onBack={back} />
+        )
+      }
+      float
       footer={
         <Button
           label={t(account ? 'accounts.save' : 'accounts.create')}
           loading={busy}
           disabled={!name.trim() || !currency}
-          onPress={save}
+          onPress={() => (makeDefault && !first ? setAsking(true) : save())}
         />
       }
     >
@@ -113,57 +124,47 @@ function Editor({
         accessibilityRole="button"
         accessibilityLabel={t('accounts.appearance')}
         onPress={() => setStyling(true)}
-        style={({ pressed }) => ({
-          marginTop: 10,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 13,
-          padding: 12,
-          borderRadius: radius.row,
-          borderWidth: 1,
-          borderColor: pressed ? colors.pressedBorder : colors.line,
-          backgroundColor: pressed ? colors.pressedBg : colors.paper,
-        })}
+        style={({ pressed }) => ({ marginTop: account ? 10 : 0, ...sink(pressed) })}
       >
-        <Token icon={look.icon} tint={look.tint} size={46} iconSize={23} />
-        <View style={{ flex: 1 }}>
-          <AppText variant="bodyStrong">{t(`accountTypes.${type}`)}</AppText>
-          <AppText variant="small">{t('accounts.appearanceHint')}</AppText>
-        </View>
-        <Icon name="palette" color={colors.muted} size={21} />
+        <AccountHero
+          type={type}
+          mark={<AccountDisc account={{ type, icon, color }} size={60} />}
+          title={name.trim() || t(`accountTypes.${type}`)}
+          subtitle={t(`accountTypes.${type}`)}
+          trailing={<Icon name="palette" color={colors.hero.sub} size={20} />}
+        />
       </Pressable>
       <TextField
         label={t('accounts.name')}
         value={name}
         onChangeText={setName}
+        placeholder={t('accounts.namePlaceholder')}
         maxLength={100}
         error={fieldError('name')}
       />
       {!account && (
-        <>
-          <TextField
-            label={`${t('accounts.opening')} · ${currency}`}
-            value={balance}
-            onChangeText={(v) => setBalance(sanitizeAmount(v, decimals))}
-            placeholder="0"
-            keyboardType="decimal-pad"
-            error={fieldError('initialBalance')}
-          />
-          <AppText variant="small" style={{ marginTop: 8 }}>
-            {t('accounts.openingHint')}
-          </AppText>
-        </>
+        <TextField
+          label={`${t('accounts.opening')} · ${currency}`}
+          value={groupDigits(balance)}
+          onChangeText={(v) => setBalance(sanitizeAmount(v.replace(/,/g, ''), decimals))}
+          placeholder="0"
+          keyboardType="decimal-pad"
+          error={fieldError('initialBalance')}
+        />
       )}
-      <TextField
-        label={t('accounts.optional', { label: t(providerKey(type)) })}
-        value={provider}
-        onChangeText={setProvider}
-        maxLength={100}
-        error={fieldError('institutionName')}
-      />
+      {type !== 'cash' || account?.institutionName ? (
+        <TextField
+          label={t('accounts.optional', { label: t(providerKey(type)) })}
+          value={provider}
+          onChangeText={setProvider}
+          placeholder={t('accounts.providerPlaceholder')}
+          maxLength={100}
+          error={fieldError('institutionName')}
+        />
+      ) : null}
       {type !== 'cash' && (
         <TextField
-          label={t('accounts.reference')}
+          label={t('accounts.optional', { label: t('accounts.reference') })}
           hint={t('accounts.referenceHint')}
           value={number}
           onChangeText={(v) => setNumber(v.replace(/\D/g, '').slice(-4))}
@@ -172,65 +173,87 @@ function Editor({
           error={fieldError('accountNumber')}
         />
       )}
+      {first ? (
+        <Notice text={t('accounts.firstDefault')} />
+      ) : account?.isDefault ? (
+        <Notice text={t('accounts.isDefault')} />
+      ) : (
+        <Pressable
+          accessible={false}
+          onPress={() => setMakeDefault(!makeDefault)}
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            marginTop: 22,
+            marginBottom: 2,
+          }}
+        >
+          <View style={{ flex: 1 }}>
+            <AppText variant="bodyStrong" style={{ fontSize: 14 }}>
+              {t('accounts.makeDefault')}
+            </AppText>
+            <AppText variant="small" style={{ marginTop: 3 }}>
+              {t('accounts.makeDefaultHint')}
+            </AppText>
+          </View>
+          <Toggle label={t('accounts.makeDefault')} value={makeDefault} onChange={setMakeDefault} />
+        </Pressable>
+      )}
       <TextField
         label={t('accounts.optional', { label: t('accounts.notes') })}
         value={notes}
         onChangeText={setNotes}
+        placeholder={t('tx.notePlaceholder')}
         maxLength={500}
         multiline
         error={fieldError('notes')}
       />
-      <View style={{ marginTop: 22 }}>
-        {first ? (
-          <Notice text={t('accounts.firstDefault')} icon="star" />
-        ) : account?.isDefault ? (
-          <Notice text={t('accounts.isDefault')} icon="star" />
-        ) : (
-          <ListRow
-            title={t('accounts.makeDefault')}
-            subtitle={t('accounts.confirm.defaultText')}
-            trailing={
-              <Toggle
-                label={t('accounts.makeDefault')}
-                value={makeDefault}
-                onChange={setMakeDefault}
-              />
-            }
-            onPress={() => setMakeDefault(!makeDefault)}
-          />
-        )}
-      </View>
 
+      <PersonConfirm
+        visible={asking}
+        icon="star"
+        tint="gold"
+        title={t('accounts.confirm.newDefaultTitle', { name: name.trim() })}
+        text={t('accounts.confirm.newDefaultText')}
+        action={t('accounts.confirm.newDefaultAction')}
+        busy={busy}
+        onConfirm={save}
+        onClose={() => setAsking(false)}
+      />
       <BottomSheet
         visible={styling}
         onClose={() => setStyling(false)}
         title={t('accounts.appearance')}
       >
-        <AppText variant="label" style={{ marginBottom: 12 }}>
-          {t('accounts.colour')}
-        </AppText>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <View style={{ alignItems: 'center', gap: 20, marginTop: 20, marginBottom: 30 }}>
+          <Ring color={colors.hero.stitch} gap={5}>
+            <AccountStamp account={{ type, icon, color }} size={84} />
+          </Ring>
+          <AppText variant="heading" center numberOfLines={1} style={{ fontSize: 20 }}>
+            {name.trim() || t(`accountTypes.${type}`)}
+          </AppText>
+        </View>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
           {TINTS.map((tint) => (
             <Swatch key={tint} tint={tint} on={look.tint === tint} onPress={() => setColor(tint)} />
           ))}
         </View>
-        <AppText variant="label" style={{ marginTop: 24, marginBottom: 12 }}>
-          {t('accounts.icon')}
-        </AppText>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          {ACCOUNT_ICONS.map((name) => (
-            <IconChoice
-              key={name}
-              name={name}
-              tint={look.tint}
-              on={look.icon === name}
-              onPress={() => setIcon(name)}
-            />
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            columnGap: 10,
+            rowGap: 12,
+            marginVertical: 25,
+          }}
+        >
+          {ACCOUNT_ICONS.map((x) => (
+            <IconChoice key={x} name={x} art on={look.icon === x} onPress={() => setIcon(x)} />
           ))}
         </View>
-        <View style={{ marginTop: 24 }}>
-          <Button label={t('common.done')} onPress={() => setStyling(false)} />
-        </View>
+        <Button label={t('common.done')} onPress={() => setStyling(false)} />
       </BottomSheet>
     </Desk>
   );

@@ -1,9 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { View } from 'react-native';
 import { Button } from '@/components/ui';
-import { useAccount } from '@/features/accounts';
-import { Identity, InfoLine } from '@/features/accounts/ui';
+import { kindLine, useAccount } from '@/features/accounts';
+import { AccountDisc, DefaultBadge } from '@/features/accounts/ui';
 import { Desk } from '@/features/home/desk';
 import { Panel } from '@/features/home/ui';
+import { Line } from '@/features/people/ui';
+import { AccountHero } from '@/features/profiles/ui';
 import { useI18n } from '@/i18n';
 
 /** Account information (design aInfo). */
@@ -11,16 +14,14 @@ export default function AccountInfo() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useI18n();
   const { account } = useAccount(id);
-  const none = t('accounts.notSet');
   return (
     <Desk
       title={t('accounts.info')}
       onBack={() => router.back()}
+      float
       footer={
-        account ? (
+        account && !account.archivedAt ? (
           <Button
-            kind="secondary"
-            icon="edit"
             label={t('accounts.edit')}
             onPress={() => router.push({ pathname: '/accounts/form', params: { id } })}
           />
@@ -29,28 +30,38 @@ export default function AccountInfo() {
     >
       {account && (
         <>
-          <Panel style={{ padding: 14, marginTop: 10 }}>
-            <Identity account={account} />
-          </Panel>
-          <Panel style={{ paddingHorizontal: 18, marginTop: 12 }}>
-            <InfoLine first label={t('accounts.type')} value={t(`accountTypes.${account.type}`)} />
-            <InfoLine label={t('accounts.currency')} value={account.currency} />
-            <InfoLine
+          <View style={{ marginTop: 10, marginBottom: 22 }}>
+            <AccountHero
+              type={account.type}
+              mark={<AccountDisc account={account} size={60} />}
+              title={account.name}
+              subtitle={kindLine(account, t)}
+              trailing={account.isDefault ? <DefaultBadge onHero /> : null}
+            />
+          </View>
+          <Panel style={{ paddingHorizontal: 15, borderRadius: 22 }}>
+            <Line first label={t('accounts.type')} value={t(`accountTypes.${account.type}`)} />
+            <Line label={t('accounts.currency')} value={account.currency} />
+            <Line
               label={t('accounts.status')}
-              value={t(account.archivedAt ? 'accounts.archivedStatus' : 'accounts.active')}
+              value={t(
+                account.archivedAt
+                  ? 'accounts.archivedStatus'
+                  : account.isDefault
+                    ? 'accounts.default'
+                    : 'accounts.active',
+              )}
             />
-            <InfoLine
-              label={t('accounts.default')}
-              value={t(account.isDefault ? 'accounts.yes' : 'accounts.no')}
-            />
-            <InfoLine label={t('accounts.providerLabel')} value={account.institutionName || none} />
-            {account.type !== 'cash' && (
-              <InfoLine
+            {account.institutionName ? (
+              <Line label={t('accounts.providerLabel')} value={account.institutionName} />
+            ) : null}
+            {account.accountNumber ? (
+              <Line
                 label={t('accounts.reference')}
-                value={account.accountNumber ? `•••• ${account.accountNumber}` : none}
+                value={`•••• ${account.accountNumber.slice(-4)}`}
               />
-            )}
-            <InfoLine label={t('accounts.notes')} value={account.notes || none} />
+            ) : null}
+            <Line label={t('accounts.notes')} value={account.notes || t('accounts.none')} />
           </Panel>
         </>
       )}

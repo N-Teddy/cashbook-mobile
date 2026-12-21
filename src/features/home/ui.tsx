@@ -86,12 +86,16 @@ export function RoundButton({
 export function SectionLine({
   title,
   link,
+  linkIcon,
   onLink,
 }: {
   title: string;
   link?: string;
+  /** Before the link, or after it for "next". */
+  linkIcon?: IconName;
   onLink?: () => void;
 }) {
+  const { colors } = useTheme();
   return (
     <View
       style={{
@@ -106,7 +110,22 @@ export function SectionLine({
       <AppText variant="heading" accessibilityRole="header" style={{ fontSize: 18 }}>
         {title}
       </AppText>
-      {link && onLink ? <Button kind="link" label={link} onPress={onLink} /> : null}
+      {link && onLink ? (
+        <Button kind="link" label={link} onPress={onLink}>
+          {linkIcon ? (
+            <View
+              style={{
+                flexDirection: linkIcon === 'next' ? 'row-reverse' : 'row',
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              <Icon name={linkIcon} color={colors.link} size={16} />
+              <AppText variant="link">{link}</AppText>
+            </View>
+          ) : undefined}
+        </Button>
+      ) : null}
     </View>
   );
 }
@@ -464,16 +483,21 @@ export function Panel({ children, style }: { children: ReactNode; style?: object
 /** How a list names its entries; `via` stands in place of the account. */
 export type EntryLook = (tx: Transaction) => TxLook & { via?: string };
 
+/** What the small line says in place of the account, where every entry is in the same one. */
+type Via = (tx: Transaction) => string;
+
 /** A few entries on one thread in a card without dates (design txList, not grouped). */
 export function TransactionThread({
   items,
   hidden,
   look,
+  via,
   onPress,
 }: {
   items: Transaction[];
   hidden: boolean;
   look?: EntryLook;
+  via?: Via;
   onPress: (tx: Transaction) => void;
 }) {
   return (
@@ -484,6 +508,7 @@ export function TransactionThread({
           tx={tx}
           hidden={hidden}
           look={look}
+          via={via}
           when="short"
           first={i === 0}
           last={i === items.length - 1}
@@ -505,6 +530,7 @@ export function TransactionDays({
   more,
   query,
   look,
+  via,
   trail,
   onPress,
 }: {
@@ -513,6 +539,7 @@ export function TransactionDays({
   more: boolean;
   query?: TxQuery;
   look?: EntryLook;
+  via?: Via;
   trail?: boolean;
   onPress: (tx: Transaction) => void;
 }) {
@@ -565,6 +592,7 @@ export function TransactionDays({
               tx={tx}
               hidden={hidden}
               look={look}
+              via={via}
               trail={trail}
               first={i === 0}
               last={i === day.items.length - 1}
@@ -608,6 +636,7 @@ function Entry({
   tx,
   hidden,
   look: named,
+  via,
   trail,
   when = 'time',
   first,
@@ -617,6 +646,7 @@ function Entry({
   tx: Transaction;
   hidden: boolean;
   look?: EntryLook;
+  via?: Via;
   trail?: boolean;
   /** What the small line says of the moment: the hour, or the day when the card has no date. */
   when?: 'time' | 'short';
@@ -689,7 +719,7 @@ function Entry({
           {[
             tx.isReversed ? t('accounts.reversed') : null,
             when === 'short' ? time : null,
-            look.via ?? tx.account?.name,
+            look.via ?? via?.(tx) ?? tx.account?.name,
             when === 'time' ? time : null,
           ]
             .filter(Boolean)

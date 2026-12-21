@@ -61,6 +61,25 @@ export const goalOf = (f: Pick<Fund, 'goalAmount'>) => Number(f.goalAmount ?? 0)
 export const goalPercent = (balance: number, goal: number) =>
   goal > 0 ? Math.min(100, Math.max(0, Math.floor((100 * balance) / goal))) : 0;
 
+const SWATCHES = ['#86e2b5', '#ffcb75', '#9ccaff', '#f69a89', '#d8b6fd', '#efbce3', '#a9dded'];
+
+/**
+ * The funds that hold money, largest first, for the balance cards of My money (design balanceCard()).
+ * A fund's colour follows its place among all funds, so it is the same on every card.
+ */
+export const fundParts = (funds: Fund[], held: (f: Fund) => number) =>
+  funds
+    .map((f, i) => ({
+      id: f.id,
+      name: f.name,
+      icon: lookOf(f).icon,
+      color: SWATCHES[i % SWATCHES.length],
+      amount: held(f),
+    }))
+    .filter((p) => p.amount > 0)
+    .sort((a, b) => b.amount - a.amount);
+export type FundPart = ReturnType<typeof fundParts>[number];
+
 export function matchesFund(f: Fund, query: string, type?: FundType) {
   return (
     (!type || f.type === type) &&

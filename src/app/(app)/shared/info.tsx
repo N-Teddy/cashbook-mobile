@@ -2,10 +2,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 import { AppText } from '@/components/ui';
 import { useAccounts } from '@/features/accounts';
-import { InfoLine } from '@/features/accounts/ui';
 import { FundMark } from '@/features/funds/ui';
 import { Desk } from '@/features/home/desk';
 import { Panel } from '@/features/home/ui';
+import { Line } from '@/features/people/ui';
 import { useActiveProfile } from '@/features/profiles';
 import { goalOf, markOf, useSharedFund } from '@/features/shared';
 import { useI18n } from '@/i18n';
@@ -31,9 +31,9 @@ export default function SharedFundInfo() {
           </View>
           <Panel style={{ paddingHorizontal: 18, marginTop: 12 }}>
             {fund.description ? (
-              <InfoLine first label={t('shared.description')} value={fund.description} />
+              <Line first label={t('shared.description')} value={fund.description} />
             ) : null}
-            <InfoLine
+            <Line
               first={!fund.description}
               label={t('shared.target')}
               value={
@@ -42,14 +42,14 @@ export default function SharedFundInfo() {
                   : t('shared.none')
               }
             />
-            <InfoLine
+            <Line
               label={t('shared.receivingAccount')}
               value={
                 accounts?.find((a) => a.id === fund.defaultAccountId)?.name ?? t('shared.none')
               }
             />
-            <InfoLine label={t('shared.refundsRule')} value={yesNo(fund.isRefundable)} />
-            <InfoLine label={t('shared.withdrawalsRule')} value={yesNo(fund.allowWithdrawals)} />
+            <Line label={t('shared.refundsRule')} value={yesNo(fund.isRefundable)} />
+            <Line label={t('shared.withdrawalsRule')} value={yesNo(fund.allowWithdrawals)} />
           </Panel>
         </>
       )}

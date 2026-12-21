@@ -7,9 +7,8 @@ vi.mock('@/feedback', () => ({ report: () => ({}) }));
 vi.mock('@/features/accounts', () => ({
   TINTS: ['mint', 'gold', 'sky', 'rose', 'lilac', 'stone'],
 }));
-const { goalPercent, lookOf, matchesFund, moveOf, removeStep, targetMonths } = await import(
-  '@/features/funds'
-);
+const { fundParts, goalPercent, lookOf, matchesFund, moveOf, removeStep, targetMonths } =
+  await import('@/features/funds');
 
 const fund = (patch: Partial<Fund> = {}): Fund => ({
   id: 'f',
@@ -34,6 +33,18 @@ describe('funds', () => {
       tint: 'sky',
       icon: 'plane',
     });
+  });
+
+  it('lists the funds holding money, largest first, each keeping its colour', () => {
+    const funds = ['a', 'b', 'c'].map((id) => fund({ id }));
+    const held: Record<string, number> = { a: 10, b: 0, c: 30 };
+    const both = fundParts(funds, (f) => held[f.id]);
+    expect(both.map((p) => [p.id, p.amount])).toEqual([
+      ['c', 30],
+      ['a', 10],
+    ]);
+    // Same colour when another account only holds money of the third fund.
+    expect(fundParts(funds, (f) => (f.id === 'c' ? 5 : 0))[0].color).toBe(both[0].color);
   });
 
   it('progress is floored and capped', () => {

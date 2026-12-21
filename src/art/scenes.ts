@@ -8,7 +8,7 @@ export const coin = (
 ) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})">
 <circle cy="4" r="24" fill="#c37227"/><circle r="24" fill="#ffca62"/><circle r="19" fill="#f4a83f" stroke="#ffdf86" stroke-width="2"/>
 <path d="M0-12V12M6-6C5-11-7-10-6-4S7-1 6 5S-6 10-7 5" fill="none" stroke="#fff1b8" stroke-width="3.4" stroke-linecap="round"/></g>`;
-function stack(x: number, y: number, n: number) {
+export function stack(x: number, y: number, n: number) {
   return (
     `<g transform="translate(${x} ${y})">` +
     Array.from(

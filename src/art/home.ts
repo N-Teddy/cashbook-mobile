@@ -1,6 +1,6 @@
 // Ported from cashbook-design/art.js faces and totalArt: profile avatars and the balance card's picture.
 // The grain texture filter is dropped (react-native-svg has no feTurbulence).
-import { coin, defs, sparkle, sprig } from './scenes';
+import { coin, defs, sparkle, sprig, stack } from './scenes';
 
 const FACES = {
   home: `<ellipse class="ground" cx="50" cy="82" rx="36" ry="4.5"/><rect x="60" y="26" width="9" height="16" fill="#2c7056"/>
@@ -23,3 +23,6 @@ export const faceXml = (name: FaceName, stage: string, ground: string) =>
   `<svg viewBox="0 0 100 100">${defs}<circle fill="${stage}" cx="50" cy="50" r="48"/>${FACES[name].replace('class="ground"', `fill="${ground}"`)}</svg>`;
 
 export const totalXml = `<svg viewBox="0 0 90 110">${sprig(72, 114, 0.6, -6)}${coin(50, 90, 0.46, -12)}${coin(76, 98, 0.4, 14)}${sparkle(24, 34, 0.4)}</svg>`;
+
+/** Coin stack for the Accounts balance card. */
+export const stackXml = `<svg viewBox="0 0 90 110">${sprig(24, 112, -0.46, 8)}<g transform="translate(54 98) scale(.6)">${stack(0, 0, 4)}</g>${coin(30, 97, 0.36, -14)}${sparkle(74, 26, 0.4)}</svg>`;

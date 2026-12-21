@@ -1,11 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Button } from '@/components/ui';
-import { InfoLine } from '@/features/accounts/ui';
 import { balanceOf, goalOf, useFund } from '@/features/funds';
 import { Preview, useCountText } from '@/features/funds/ui';
 import { useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
 import { Panel } from '@/features/home/ui';
+import { Line } from '@/features/people/ui';
 import { useActiveProfile } from '@/features/profiles';
 import { useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
@@ -37,15 +37,15 @@ export default function FundInfo() {
         <>
           <Preview fund={fund} />
           <Panel style={{ paddingHorizontal: 18, marginTop: 12 }}>
-            <InfoLine first label={t('accounts.type')} value={t(`funds.types.${fund.type}`)} />
-            <InfoLine label={t('accounts.balance')} value={money(balanceOf(fund))} />
-            <InfoLine label={t('funds.heldIn')} value={count(parts?.length ?? 0)} />
-            <InfoLine
+            <Line first label={t('funds.type')} value={t(`funds.types.${fund.type}`)} />
+            <Line label={t('accounts.balance')} value={money(balanceOf(fund))} />
+            <Line label={t('funds.heldIn')} value={count(parts?.length ?? 0)} />
+            <Line
               label={t('funds.defaultFund')}
               value={t(fund.isDefault ? 'accounts.yes' : 'accounts.no')}
             />
-            <InfoLine label={t('funds.target')} value={goalOf(fund) ? money(goalOf(fund)) : none} />
-            <InfoLine label={t('accounts.notes')} value={fund.notes || none} />
+            <Line label={t('funds.target')} value={goalOf(fund) ? money(goalOf(fund)) : none} />
+            <Line label={t('accounts.notes')} value={fund.notes || none} />
           </Panel>
         </>
       )}

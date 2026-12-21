@@ -1,14 +1,14 @@
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { api, type PageMeta, type Transaction } from '@/api';
 import { AppText, BottomSheet, Button, EmptyState } from '@/components/ui';
-import { PERIODS, type Period, periodRange, useAccount } from '@/features/accounts';
-import { Chips } from '@/features/accounts/ui';
+import { entryType, PERIODS, type Period, periodRange, useAccount } from '@/features/accounts';
+import { ChoiceBox, Identity } from '@/features/accounts/ui';
 import { useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
-import { RoundButton, TransactionDays } from '@/features/home/ui';
-import { report } from '@/feedback';
+import { Amount, Panel, RoundButton, SectionLine, TransactionDays } from '@/features/home/ui';
+import { filterQuery, useLedgerFilter, useTransactions } from '@/features/transactions';
+import { FilterPill } from '@/features/transactions/ui';
 import { useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
 import { useTheme } from '@/theme';
@@ -22,44 +22,23 @@ export default function Statement() {
   const { t, lang } = useI18n();
   const { colors } = useTheme();
   const { hidden } = useHomePrefs();
-  const [filter, setFilter] = useState<Filter>('all');
+  const { account } = useAccount(id);
+  const [type, setType] = useState<Filter>('all');
   const [period, setPeriod] = useState<Period>('all');
   const [picking, setPicking] = useState(false);
-  const { account } = useAccount(id);
-  const [page, setPage] = useState<PageMeta>();
-  const [items, setItems] = useState<Transaction[]>([]);
-  const [loading, setLoading] = useState(false);
-
-  const load = useCallback(
-    async (n: number) => {
-      setLoading(true);
-      try {
-        const r = await api.get('/accounts/{id}/statement', {
-          params: { id },
-          query: {
-            page: n,
-            limit: 30,
-            ...(filter === 'all' ? {} : { type: filter }),
-            ...periodRange(period),
-          },
-        });
-        const meta = r.meta as PageMeta | undefined;
-        setPage(meta ?? { totalItems: r.data.length, totalPages: 1, currentPage: n });
-        setItems((prev) => (n === 1 ? r.data : [...prev, ...r.data]));
-      } catch (e) {
-        report(e);
-      } finally {
-        setLoading(false);
-      }
-    },
-    [id, filter, period],
-  );
-
-  useFocusEffect(
-    useCallback(() => {
-      load(1);
-    }, [load]),
-  );
+  const labels = filterQuery(useLedgerFilter(id));
+  const query = {
+    accountId: id,
+    ...(type === 'all' ? {} : { type }),
+    ...periodRange(period),
+    ...labels,
+  };
+  const { items, hasMore, loading, failed, more, reload } = useTransactions(query);
+  const narrowed = type !== 'all' || period !== 'all' || Object.keys(labels).length > 0;
+  const reset = () => {
+    setType('all');
+    setPeriod('all');
+  };
 
   return (
     <Desk
@@ -67,77 +46,110 @@ export default function Statement() {
       onBack={() => router.back()}
       right={
         <RoundButton
-          icon="filter"
+          icon="sliders"
           label={t('accounts.filtersTitle')}
           onPress={() => setPicking(true)}
         />
       }
     >
-      {account && (
-        <View style={{ marginTop: 6, marginBottom: 16 }}>
-          <AppText variant="small">{account.name}</AppText>
-          <AppText variant="heading" style={{ fontVariant: ['tabular-nums'] }}>
-            {formatMoney(Number(account.currentBalance ?? 0), account.currency, lang, {
-              hidden,
-            })}
-          </AppText>
-          {(filter !== 'all' || period !== 'all') && (
-            <AppText variant="label" tone="link" style={{ marginTop: 6 }}>
-              {[
-                filter !== 'all' && t(`accounts.types.${filter}`),
-                period !== 'all' && t(`accounts.periods.${period}`),
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </AppText>
-          )}
-        </View>
-      )}
-      {items.length ? (
+      {account ? (
+        <Panel
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 10,
+            marginTop: 6,
+            paddingVertical: 15,
+            paddingHorizontal: 13,
+            borderRadius: 19,
+          }}
+        >
+          <Identity account={account} />
+          <View style={{ maxWidth: '45%' }}>
+            <Amount
+              text={formatMoney(Number(account.currentBalance ?? 0), account.currency, lang, {
+                hidden,
+              })}
+              currency={account.currency}
+              size={17}
+              unit={10}
+              color={colors.ink}
+            />
+          </View>
+        </Panel>
+      ) : null}
+      <SectionLine
+        title={period === 'all' ? t('people.allEntries') : t(`accounts.periods.${period}`)}
+        link={type === 'all' ? undefined : `${t(`accounts.types.${type}`)} ×`}
+        onLink={() => setType('all')}
+      />
+      <FilterPill list={id} />
+      {!items && !failed ? (
+        <ActivityIndicator color={colors.green} style={{ marginTop: 30 }} />
+      ) : null}
+      {!items && failed ? (
+        <EmptyState
+          icon="warn"
+          title={t('home.loadFailed')}
+          action={<Button kind="secondary" label={t('common.retry')} onPress={reload} />}
+        />
+      ) : null}
+      {items?.length ? (
         <TransactionDays
           items={items}
           hidden={hidden}
-          more={!!page && page.currentPage < page.totalPages}
-          query={{ accountId: id, ...(filter === 'all' ? {} : { type: filter }) }}
+          more={hasMore}
+          query={query}
+          via={(tx) => entryType(tx, t)}
+          trail
           onPress={(tx) => router.push({ pathname: '/transactions/[id]', params: { id: tx.id } })}
         />
-      ) : page && !loading ? (
-        <EmptyState icon="list" title={t('accounts.noStatement')} />
-      ) : null}
-      {loading && <ActivityIndicator color={colors.green} style={{ marginVertical: 20 }} />}
-      {page && !loading && page.currentPage < page.totalPages && (
-        <Button
-          kind="secondary"
-          label={t('accounts.loadMore')}
-          onPress={() => load(page.currentPage + 1)}
+      ) : items && narrowed ? (
+        <EmptyState
+          art="slip"
+          title={t('labels.filter.noMatchTitle')}
+          text={t('accounts.noStatement')}
         />
-      )}
+      ) : items ? (
+        <EmptyState art="slip" title={t('tx.emptyTitle')} text={t('accounts.noEntriesText')} />
+      ) : null}
+      {hasMore ? (
+        <Button kind="secondary" label={t('accounts.loadMore')} loading={loading} onPress={more} />
+      ) : null}
 
       <BottomSheet
         visible={picking}
         onClose={() => setPicking(false)}
         title={t('accounts.filtersTitle')}
       >
-        <AppText variant="label" style={{ marginBottom: 10 }}>
+        <AppText variant="bodyStrong" style={{ fontSize: 14, marginBottom: 10 }}>
           {t('accounts.typeTitle')}
         </AppText>
-        <Chips
+        <ChoiceBox
           items={TYPES}
-          value={filter}
+          value={type}
           label={(k) => t(`accounts.types.${k}`)}
-          onChange={setFilter}
+          onChange={setType}
         />
-        <AppText variant="label" style={{ marginTop: 22, marginBottom: 10 }}>
-          {t('accounts.periodTitle')}
+        <AppText variant="bodyStrong" style={{ fontSize: 14, marginTop: 20, marginBottom: 10 }}>
+          {t('accounts.date')}
         </AppText>
-        <Chips
+        <ChoiceBox
           items={PERIODS}
           value={period}
           label={(k) => t(`accounts.periods.${k}`)}
           onChange={setPeriod}
         />
-        <View style={{ marginTop: 24 }}>
-          <Button label={t('common.done')} onPress={() => setPicking(false)} />
+        <View style={{ marginTop: 24, gap: 6 }}>
+          <Button label={t('labels.filter.show')} onPress={() => setPicking(false)} />
+          <Button
+            kind="link"
+            label={t('accounts.clearFilters')}
+            onPress={() => {
+              reset();
+              setPicking(false);
+            }}
+          />
         </View>
       </BottomSheet>
     </Desk>
