@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { api, type Template, type Transaction } from '@/api';
+import { SpotArt } from '@/art';
 import { Icon } from '@/components/icon';
 import {
   AppText,
@@ -261,7 +262,7 @@ function Flow({
         }
       >
         <Receipt
-          done={done}
+          art={done ? <SpotArt name="check" size="done" /> : undefined}
           icon="list"
           tint="mint"
           mark={done ? undefined : <TemplateMark d={look} size={60} />}

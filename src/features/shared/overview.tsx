@@ -4,7 +4,8 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from '
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/icon';
 import { AppText, BottomSheet, Button, EmptyState, ListRow, Title } from '@/components/ui';
-import { MoneyTabs, onCard } from '@/features/accounts/ui';
+import { onCard } from '@/features/accounts/hero';
+import { MoneyTabs } from '@/features/accounts/ui';
 import { FundHero, FundMark } from '@/features/funds/ui';
 import { useHomePrefs } from '@/features/home';
 import { RoundButton, SectionLine } from '@/features/home/ui';
@@ -115,27 +116,30 @@ export function SharedHome() {
               amount={balance}
               currency={currency}
               hidden={hidden}
-              toggle={[t('shared.viewFunds'), t('shared.hideFunds')]}
-              breakdown={
+              more={
                 collected > 0
-                  ? open.map((f) => (
-                      <View
-                        key={f.id}
-                        style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}
-                      >
-                        <FundMark fund={markOf(f)} size={29} />
-                        <AppText
-                          variant="label"
-                          numberOfLines={1}
-                          style={{ color: onCard.strong, flex: 1 }}
+                  ? {
+                      view: t('shared.viewFunds'),
+                      hide: t('shared.hideFunds'),
+                      rows: open.map((f) => (
+                        <View
+                          key={f.id}
+                          style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}
                         >
-                          {f.name}
-                        </AppText>
-                        <AppText variant="label" style={{ color: onCard.strong }}>
-                          {money(f.currentBalance)}
-                        </AppText>
-                      </View>
-                    ))
+                          <FundMark fund={markOf(f)} size={29} />
+                          <AppText
+                            variant="label"
+                            numberOfLines={1}
+                            style={{ color: onCard.strong, flex: 1 }}
+                          >
+                            {f.name}
+                          </AppText>
+                          <AppText variant="label" style={{ color: onCard.strong }}>
+                            {money(f.currentBalance)}
+                          </AppText>
+                        </View>
+                      )),
+                    }
                   : null
               }
             >

@@ -1,4 +1,4 @@
-import type { TextStyle } from 'react-native';
+import { type StyleProp, StyleSheet, type TextStyle } from 'react-native';
 import { type TypeVariant, typeScale } from './tokens';
 
 /**
@@ -14,4 +14,10 @@ export function fontFamily(weight: number): string {
 export function textStyle(variant: TypeVariant): TextStyle {
   const { weight, ...rest } = typeScale[variant];
   return { ...rest, fontFamily: fontFamily(weight) };
+}
+
+/** A `fontWeight` in a style becomes the font file of that weight; Android would fake the bold otherwise. */
+export function weighted(style: StyleProp<TextStyle>): TextStyle {
+  const { fontWeight, ...rest } = StyleSheet.flatten(style) ?? {};
+  return fontWeight ? { fontFamily: fontFamily(Number(fontWeight)), ...rest } : rest;
 }

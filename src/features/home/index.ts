@@ -54,6 +54,8 @@ const RECONCILED = 'Balance Reconciliation';
 const REVERSAL = 'Reversal of transaction';
 // The expense a transfer fee creates (api TRANSFER_FEE_DESCRIPTION).
 const TRANSFER_FEE = 'Transfer fee';
+// The first money of a fund: "Initial capital allocation for fund 'X'", "Initial funding transfer from …".
+const FUND_START = /^Initial (capital allocation|funding transfer) /;
 
 export type TxLook = { icon: IconName; tint: Tint; sign: 1 | -1 | 0; title: string };
 
@@ -71,7 +73,9 @@ export function txLook(tx: Transaction, t: (k: TKey) => string): TxLook {
           ? t('tx.reversal')
           : tx.description === TRANSFER_FEE
             ? t('tx.transferFee')
-            : tx.description || tx.category?.name || '';
+            : FUND_START.test(tx.description ?? '')
+              ? t('funds.startingMoney')
+              : tx.description || tx.category?.name || '';
   switch (tx.type) {
     case 'income':
       return { icon: 'incoming', tint: 'mint', sign: 1, title: title || t('quickAdd.income') };
@@ -125,9 +129,12 @@ export function groupByDay<T extends { date: string }>(items: T[], now = new Dat
 }
 
 /** Net of a day's entries; null when there are none or they are in several currencies. */
-export function dayTotal(items: Transaction[]): number | null {
+export function dayTotal(
+  items: Transaction[],
+  look: (tx: Transaction) => { sign: number } = (tx) => txLook(tx, (k) => k),
+): number | null {
   if (!items.length || items.some((tx) => tx.currency !== items[0].currency)) return null;
-  return items.reduce((n, tx) => n + Math.abs(Number(tx.amount)) * txLook(tx, (k) => k).sign, 0);
+  return items.reduce((n, tx) => n + Math.abs(Number(tx.amount)) * look(tx).sign, 0);
 }
 
 /* ---------- Home prefs (hide balances, shortcuts), shared by Home and the menu ---------- */

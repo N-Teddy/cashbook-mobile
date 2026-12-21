@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | 1 | Transactions and Ledger | done, tested on the phone 19 Dec |
 | 2 | Categories and Tags | done, tested on the phone 19 Dec |
-| 3 | Funds | done, tested on the phone 19 Dec |
+| 3 | Funds | done, new design tested on the phone 21 Dec |
 | 4 | People: fund source | done, tested on the phone 19 Dec |
 | 5 | Shared funds | done, tested on the phone 19 Dec |
 | 6 | Places | todo |
@@ -130,7 +130,7 @@ Choices to confirm:
 Screens: the funds half of My money (`features/funds/overview.tsx`: hero with allocated money,
 bar, total and unallocated, account breakdown; My funds with type filter; tools; first-fund empty
 state; coin FAB), `funds/form.tsx` (type, new and edit, appearance sheet, savings target),
-`funds/start.tsx` (starting money), `funds/[id].tsx` (fund page, options, Add money, Move money,
+`funds/[id].tsx` (fund page, options, Add money, Move money,
 the confirmations and "choose a new default"), `funds/move.tsx` (allocate, record new money,
 spend, move between funds, change account, release: form, review, done), `funds/target.tsx`,
 `funds/statement.tsx` (search, account / period / entry type filter), `funds/info.tsx`,
@@ -158,13 +158,11 @@ touches (`features/home/pager-tabs.tsx`); Home switches tabs through the tab nav
 
 Left for later or not built:
 
-- Split payment across accounts (design fSplit): the ledger keeps a fund's share per primary
-  account only, so a split spend needs ledger work first.
+
 - "Release from all accounts": release works one account at a time.
 - "Add a person" inside the payee picker: people are picked from the existing list.
 - Fund entry details (design fRecord): entries open the general transaction details, which already
   reverse an entry with its linked half.
-- Changing the fund from the top row of a movement form (design fund:select).
 
 Choices to confirm:
 
@@ -174,6 +172,18 @@ Choices to confirm:
 - The savings target date is picked from month ends (the next three years), like the period trays.
 - Entry descriptions default to short translated text ("Set aside in Vacation") when no note is
   given.
+
+New design, 21 Dec: every fund screen redrawn. New: the four-step create flow (type, details,
+starting money, review), "Split between accounts" on Spend (`features/funds/split-page.tsx`, API
+`splits` on withdraw), `funds/spending.tsx` (spent this month, last month or all time, by category
+and account), changing the fund from the card at the top of a movement, the month calendar for
+dates.
+
+Tested on the phone on 21 Dec: create a fund with starting money, appearance sheet, allocate from
+the second account, split an expense between two accounts (one account only, not adding up, over the
+account's money, then recorded), fund page with breakdown and spending, spending page, options,
+search, empty archive. Not tried: dark mode, French, recording a transfer / change account /
+release, starting money from another fund, three or more accounts in a split, saving a target date.
 
 ## 4. People: fund source
 

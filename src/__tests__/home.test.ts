@@ -43,6 +43,9 @@ describe('home', () => {
     expect(txLook(tx('income'), t)).toMatchObject({ sign: 1, title: 'quickAdd.income' });
     expect(txLook(tx('expense', 'Rent'), t)).toMatchObject({ sign: -1, title: 'Rent' });
     expect(txLook(tx('adjustment', 'Starting Balance'), t).title).toBe('tx.openingBalance');
+    expect(txLook(tx('transfer', "Initial capital allocation for fund 'Rent'"), t).title).toBe(
+      'funds.startingMoney',
+    );
     expect(txLook(tx('transfer'), t).sign).toBe(-1);
     const shortfall = {
       type: 'adjustment',

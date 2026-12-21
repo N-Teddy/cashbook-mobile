@@ -1,13 +1,12 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { FundType } from '@/api';
-import { FundArt } from '@/art';
-import { Icon } from '@/components/icon';
-import { AppText, BottomSheet, Button, EmptyState, ListRow, Title } from '@/components/ui';
+import { BottomSheet, Button, EmptyState, Title } from '@/components/ui';
 import { sumBalances, useAccounts } from '@/features/accounts';
-import { MoneyTabs, onCard } from '@/features/accounts/ui';
+import { HeroBar, HeroTile } from '@/features/accounts/hero';
+import { ChoiceBox, Fab, MoneyTabs } from '@/features/accounts/ui';
 import { useHomePrefs } from '@/features/home';
 import { RoundButton, SectionLine } from '@/features/home/ui';
 import { PersonOption } from '@/features/people/ui';
@@ -16,7 +15,7 @@ import { useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
 import { useTheme } from '@/theme';
 import { FUND_TYPES, matchesFund, useFunds } from './index';
-import { accountParts, FundCard, FundHero } from './ui';
+import { FundCard, FundHero, useAccountParts } from './ui';
 
 /** The funds half of My money (design "funds", fTools, fFilter, fFirst). */
 export function FundsHome() {
@@ -38,6 +37,7 @@ export function FundsHome() {
     setRefreshing(false);
   };
   const currency = profile?.currency ?? accounts?.[0]?.currency ?? '';
+  const money = (v: number) => formatMoney(v, currency, lang);
   const total = sumBalances(accounts ?? []);
   const parts = (accounts ?? [])
     .map((account) => ({ account, amount: Number(account.allocatedBalance ?? 0) }))
@@ -49,20 +49,7 @@ export function FundsHome() {
     setTools(false);
     go();
   };
-  const legend = (label: string, value: number) => (
-    <View style={{ flex: 1 }}>
-      <AppText variant="small" style={{ color: onCard.soft, fontSize: 12 }}>
-        {label}
-      </AppText>
-      <AppText
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        style={{ color: onCard.strong, fontSize: 16, fontWeight: '700', marginTop: 2 }}
-      >
-        {formatMoney(value, currency, lang)}
-      </AppText>
-    </View>
-  );
+  const accountParts = useAccountParts();
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
@@ -107,6 +94,7 @@ export function FundsHome() {
         {funds && (
           <>
             <FundHero
+              art="funds"
               label={t('funds.allocated')}
               count={
                 funds.length === 1
@@ -116,29 +104,19 @@ export function FundsHome() {
               amount={allocated}
               currency={currency}
               hidden={hidden}
-              breakdown={accountParts(parts, t('funds.byAccount'), currency)}
+              more={accountParts(parts, t('funds.byAccount'), currency)}
             >
-              <View
-                style={{
-                  height: 8,
-                  borderRadius: 4,
-                  overflow: 'hidden',
-                  backgroundColor: 'rgba(255,255,255,0.18)',
-                  marginTop: 13,
-                  marginBottom: 11,
-                }}
-              >
-                <View
-                  style={{
-                    width: `${total > 0 ? Math.min(100, (100 * allocated) / total) : 0}%`,
-                    height: 8,
-                    backgroundColor: '#94e6ba',
-                  }}
+              <HeroBar
+                parts={allocated > 0 ? [{ id: 'all', color: '#94e6ba', amount: allocated }] : []}
+                rest={total > allocated ? total - allocated : allocated ? 0 : 1}
+              />
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <HeroTile label={t('accounts.total')} text={money(total)} currency={currency} />
+                <HeroTile
+                  label={t('funds.unallocated')}
+                  text={money(total - allocated)}
+                  currency={currency}
                 />
-              </View>
-              <View style={{ flexDirection: 'row', gap: 12 }}>
-                {legend(t('accounts.total'), total)}
-                {legend(t('funds.unallocated'), total - allocated)}
               </View>
             </FundHero>
             <MoneyTabs value="funds" />
@@ -147,6 +125,7 @@ export function FundsHome() {
                 <SectionLine
                   title={t('funds.mine')}
                   link={type ? t(`funds.types.${type}`) : t('accounts.filter')}
+                  linkIcon="sliders"
                   onLink={() => setFiltering(true)}
                 />
                 {shown.map((f) => (
@@ -160,53 +139,24 @@ export function FundsHome() {
                 ))}
                 {!shown.length && (
                   <EmptyState
-                    icon="search"
+                    art="lens"
                     title={t('funds.noMatchTitle')}
                     text={t('funds.noMatchText')}
                   />
                 )}
               </>
             ) : (
-              <View style={{ alignItems: 'center', paddingTop: 11, paddingBottom: 15 }}>
-                <FundArt name="empty" size={124} style={{ width: 194, marginBottom: 9 }} />
-                <AppText variant="heading" center style={{ fontSize: 20 }}>
-                  {t('funds.firstTitle')}
-                </AppText>
-                <AppText center tone="muted" style={{ marginTop: 6, marginBottom: 16 }}>
-                  {t('funds.firstText')}
-                </AppText>
-                <View style={{ alignSelf: 'stretch' }}>
-                  <Button label={t('funds.createFirst')} onPress={create} />
-                </View>
-              </View>
+              <EmptyState
+                art="envelopes"
+                title={t('funds.firstTitle')}
+                text={t('funds.firstText')}
+                action={<Button label={t('funds.createFirst')} onPress={create} />}
+              />
             )}
           </>
         )}
       </ScrollView>
-      {funds?.length ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('funds.create')}
-          onPress={create}
-          style={({ pressed }) => ({
-            position: 'absolute',
-            right: 20,
-            bottom: insets.bottom + 96,
-            width: 58,
-            height: 58,
-            borderRadius: 19,
-            backgroundColor: pressed ? colors.greenPressed : colors.green,
-            alignItems: 'center',
-            justifyContent: 'center',
-            elevation: 4,
-          })}
-        >
-          <Icon name="coin" color={colors.onGreen} size={25} />
-          <View style={{ position: 'absolute', right: 9, top: 9 }}>
-            <Icon name="plus" color={colors.onGreen} size={15} />
-          </View>
-        </Pressable>
-      ) : null}
+      {funds?.length ? <Fab icon="coin" plus label={t('funds.create')} onPress={create} /> : null}
 
       <BottomSheet visible={tools} onClose={() => setTools(false)} title={t('funds.tools')}>
         <PersonOption
@@ -231,17 +181,15 @@ export function FundsHome() {
         onClose={() => setFiltering(false)}
         title={t('funds.filterTitle')}
       >
-        {[undefined, ...FUND_TYPES].map((k) => (
-          <ListRow
-            key={k ?? 'all'}
-            title={k ? t(`funds.types.${k}`) : t('accounts.all')}
-            trailing={k === type ? <Icon name="check" color={colors.credit} size={20} /> : <View />}
-            onPress={() => {
-              setType(k);
-              setFiltering(false);
-            }}
-          />
-        ))}
+        <ChoiceBox
+          items={['all', ...FUND_TYPES] as const}
+          value={type ?? 'all'}
+          label={(k) => (k === 'all' ? t('accounts.all') : t(`funds.types.${k}`))}
+          onChange={(k) => {
+            setType(k === 'all' ? undefined : k);
+            setFiltering(false);
+          }}
+        />
       </BottomSheet>
     </View>
   );

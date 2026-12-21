@@ -7,8 +7,10 @@ vi.mock('@/feedback', () => ({ report: () => ({}) }));
 vi.mock('@/features/accounts', () => ({
   TINTS: ['mint', 'gold', 'sky', 'rose', 'lilac', 'stone'],
 }));
-const { fundParts, goalPercent, lookOf, matchesFund, moveOf, removeStep, targetMonths } =
-  await import('@/features/funds');
+const { splitState, spread } = await import('@/features/funds/split');
+const { fundParts, goalPercent, lookOf, matchesFund, moveOf, removeStep } = await import(
+  '@/features/funds'
+);
 
 const fund = (patch: Partial<Fund> = {}): Fund => ({
   id: 'f',
@@ -69,11 +71,29 @@ describe('funds', () => {
     expect(removeStep(fund(), 2, 'delete', 3)).toBe('used');
   });
 
-  it('target months are month ends from this month on', () => {
-    const months = targetMonths(new Date(2026, 1, 10));
-    expect(months[0]).toBe('2026-02-28');
-    expect(months[1]).toBe('2026-03-31');
-    expect(months).toHaveLength(36);
+  it('a split payment starts from the chosen account and must add up', () => {
+    const accounts = [
+      { id: 'cash', available: 20 },
+      { id: 'momo', available: 50 },
+      { id: 'bank', available: 250 },
+      { id: 'empty', available: 0 },
+    ];
+    expect(spread(75, accounts, 'momo')).toEqual([
+      { accountId: 'momo', amount: '50' },
+      { accountId: 'bank', amount: '25' },
+    ]);
+    // One account is enough to pay, yet a split has two.
+    expect(spread(10, accounts, 'cash')).toEqual([
+      { accountId: 'cash', amount: '10' },
+      { accountId: 'bank', amount: '' },
+    ]);
+    expect(
+      splitState(0.3, [
+        { amount: 0.1, available: 1 },
+        { amount: 0.2, available: 0.1 },
+      ]),
+    ).toEqual({ given: 0.3, left: 0, over: [false, true] });
+    expect(splitState(5, [{ amount: 7, available: 9 }]).left).toBe(-2);
   });
 
   it('unknown movements fall back to allocate', () => {

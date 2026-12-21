@@ -1,9 +1,18 @@
-// Ported from cashbook-design/art.js spot() and corner(), and screens.js wreath: the illustrations of sign-in and setup.
+// Ported from cashbook-design/art.js spots and corner(), and screens.js wreath: the illustrations over titles and lists.
 // The grain texture filter is dropped (react-native-svg has no feTurbulence).
 import { ICON_PATHS } from '@/components/icon-paths';
 import { coin, defs, sparkle, sprig, stack } from './scenes';
 
 export const stitch = 'fill="none" stroke="#90b396" stroke-width="1.4" stroke-dasharray="4 4"';
+// Head and shoulders of the two people on the "loan" picture.
+const bust = (
+  x: number,
+  coat: string,
+  shade: string,
+  skin: string,
+  hair: string,
+) => `<path d="M${x - 27} 152Q${x - 27} 108 ${x} 108T${x + 27} 152Z" fill="${coat}"/><path d="M${x + 6} 109Q${x + 27} 112 ${x + 27} 152H${x + 10}Z" fill="${shade}"/>
+  <circle cx="${x}" cy="86" r="18" fill="${skin}"/><path d="M${x - 19} 86Q${x - 21} 64 ${x} 64T${x + 19} 86Q${x + 10} 76 ${x} 77T${x - 19} 86" fill="${hair}"/>`;
 const SPOTS = {
   mail: `<rect x="50" y="82" width="100" height="68" rx="11" fill="#0d392e"/>
   <g transform="rotate(-5 100 84)"><rect x="63" y="42" width="74" height="88" rx="7" fill="#fff7dc"/>
@@ -108,6 +117,64 @@ const SPOTS = {
   <g fill="#c37227"><circle cx="70" cy="79" r="7.5"/><circle cx="85" cy="79" r="7.5"/><circle cx="100" cy="79" r="7.5"/><circle cx="115" cy="99" r="7.5"/><circle cx="130" cy="99" r="7.5"/><circle cx="70" cy="119" r="7.5"/></g>
   <g fill="#f4a83f"><circle cx="70" cy="77" r="7.5"/><circle cx="85" cy="77" r="7.5"/><circle cx="100" cy="77" r="7.5"/><circle cx="115" cy="97" r="7.5"/><circle cx="130" cy="97" r="7.5"/><circle cx="70" cy="117" r="7.5"/></g>
   <g fill="#478765"><circle cx="130" cy="77" r="7.5"/><circle cx="70" cy="97" r="7.5"/><circle cx="85" cy="97" r="7.5"/><circle cx="100" cy="117" r="7.5"/><circle cx="115" cy="117" r="7.5"/><circle cx="130" cy="117" r="7.5"/></g>${sparkle(160, 46, 0.5)}`,
+  envelopes: `<g transform="rotate(-12 66 104)"><rect x="36" y="82" width="62" height="44" rx="6" fill="#fff7dc"/><path d="M36 86l31 22 31-22" fill="none" stroke="#e2c98f" stroke-width="2.4"/></g>
+  <g transform="rotate(12 134 104)"><rect x="102" y="82" width="62" height="44" rx="6" fill="#f4a83f"/><path d="M102 86l31 22 31-22" fill="none" stroke="#ffdf86" stroke-width="2.4"/></g>
+  <rect x="60" y="96" width="80" height="58" rx="10" fill="#0d392e"/><rect x="60" y="92" width="80" height="58" rx="10" fill="url(#jade)"/>
+  <path d="M62 98l38 27 38-27" ${stitch}/>
+  ${coin(100, 58, 0.62, -10)}<path d="M84 78v6M100 82v7M116 78v6" stroke="#f4a83f" stroke-width="2.4" stroke-linecap="round"/>`,
+  sprout: `<path d="M100 98Q97 76 100 58" fill="none" stroke="#28664d" stroke-width="5.5" stroke-linecap="round"/>
+  <path d="M100 74Q104 44 136 40Q132 72 100 74" fill="#267659"/><path d="M100 74Q108 50 136 40Q114 54 100 74" fill="#55996c"/>
+  <path d="M100 86Q76 84 68 56Q96 58 100 86" fill="#72ac73"/><path d="M100 86Q80 78 68 56Q82 72 100 86" fill="#49865c"/>
+  <path d="M72 108H128L121 148Q120 153 115 153H85Q80 153 79 148Z" fill="#b95937"/><path d="M110 108H128L121 148Q120 153 115 153H108Z" fill="#a04a2c"/>
+  <rect x="64" y="96" width="72" height="15" rx="6" fill="#e7824f"/><path d="M72 103h36" stroke="#f6b08a" stroke-width="3" stroke-linecap="round"/>
+  ${coin(144, 142, 0.4, 14)}${sparkle(150, 66, 0.5)}`,
+  pot: `${coin(62, 66, 0.42, -18)}${coin(100, 44, 0.52, 0)}${coin(138, 66, 0.42, 18)}
+  <path d="M70 86q4 6 10 9M130 86q-4 6-10 9M100 72v12" fill="none" stroke="#f4a83f" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="2 5"/>
+  <path d="M46 104H154Q154 156 100 156Q46 156 46 104Z" fill="#0d392e"/><path d="M46 100H154Q154 152 100 152Q46 152 46 100Z" fill="url(#jade)"/>
+  <rect x="40" y="92" width="120" height="15" rx="7.5" fill="#2c7056"/><path d="M52 99h60" stroke="#689c7c" stroke-width="3" stroke-linecap="round"/>
+  <path d="M62 116Q100 132 138 116" ${stitch}/>`,
+  pin: `<path d="M40 122L80 110L120 122L160 110V146L120 158L80 146L40 158Z" fill="#fff7dc"/><path d="M80 110V146M120 122V158" stroke="#ecd39b" stroke-width="2"/>
+  <path d="M52 142Q76 126 98 138T150 126" ${stitch}/>
+  <path d="M100 42a30 30 0 0 1 30 30c0 22-30 56-30 56s-30-34-30-56a30 30 0 0 1 30-30Z" fill="#0d392e"/>
+  <path d="M100 37a30 30 0 0 1 30 30c0 22-30 56-30 56s-30-34-30-56a30 30 0 0 1 30-30Z" fill="url(#jade)"/>
+  <circle cx="100" cy="67" r="13" fill="#c37227"/><circle cx="100" cy="65" r="13" fill="#ffca62"/><circle cx="100" cy="65" r="7.500" fill="#f4a83f"/>${coin(154, 98, 0.36, 12)}${sparkle(50, 92, 0.5)}`,
+  album: `<path d="M44 70Q44 60 54 60H84L94 70H146Q156 70 156 80V142Q156 152 146 152H54Q44 152 44 142Z" fill="#c37227"/>
+  <g transform="rotate(-8 80 84)"><rect x="56" y="54" width="48" height="42" rx="4" fill="#fff7dc"/><rect x="61" y="59" width="38" height="25" rx="2" fill="#9ad39b"/><circle cx="90" cy="67" r="4.500" fill="#ffca62"/><path d="M61 84l12-12 10 9 7-6 9 9Z" fill="#478765"/></g>
+  <g transform="rotate(7 122 84)"><rect x="98" y="56" width="48" height="42" rx="4" fill="#fff7dc"/><rect x="103" y="61" width="38" height="25" rx="2" fill="#f6b08a"/><circle cx="114" cy="70" r="5" fill="#fff2cd"/></g>
+  <rect x="44" y="94" width="112" height="58" rx="11" fill="#f4a83f"/><rect x="44" y="90" width="112" height="57" rx="11" fill="#ffca62"/>
+  <rect x="58" y="112" width="38" height="10" rx="5" fill="#fff1b8"/>${coin(160, 140, 0.4, 14)}`,
+  loan: `${bust(56, 'url(#jade)', '#0d392e', '#b9744a', '#3b2418')}${bust(144, '#f4a83f', '#db8226', '#8a5233', '#251710')}
+  <path d="M74 58Q100 30 126 58" fill="none" stroke="#e7824f" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 7"/>
+  <path d="M119 57l8 2 1-9" fill="none" stroke="#e7824f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${coin(100, 112, 0.62, -8)}`,
+  target: `<circle cx="94" cy="102" r="50" fill="#0d392e"/><circle cx="94" cy="98" r="50" fill="url(#jade)"/><circle cx="94" cy="98" r="42" ${stitch}/>
+  <circle cx="94" cy="98" r="34" fill="#fff7dc"/><circle cx="94" cy="98" r="22" fill="#e7824f"/><circle cx="94" cy="98" r="10" fill="#fff2cd"/>
+  <path d="M94 98L142 50" stroke="#c37227" stroke-width="5" stroke-linecap="round"/><path d="M136 56l3-20 17-14 1 18 17 3-15 16Z" fill="#ffca62"/><path d="M136 56l21-16 17 3-15 16Z" fill="#f4a83f"/>
+  ${coin(154, 138, 0.42, 14)}`,
+  idea: `<path d="M100 32a44 44 0 0 1 25 80q-5 4-5 13H80q0-9-5-13a44 44 0 0 1 25-80Z" fill="#c37227"/><path d="M100 27a44 44 0 0 1 25 80q-5 4-5 13H80q0-9-5-13a44 44 0 0 1 25-80Z" fill="#ffca62"/>
+  <path d="M108 28a44 44 0 0 1 17 79q-5 4-5 13H104Q140 82 108 28Z" fill="#f4a83f"/><path d="M68 74a33 33 0 0 1 19-31" fill="none" stroke="#fff1b8" stroke-width="5" stroke-linecap="round"/>
+  <path d="M100 119V88M100 96Q82 96 80 78Q99 78 100 96M100 90Q102 70 121 69Q121 89 100 90" fill="#267659" stroke="#267659" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="79" y="119" width="42" height="11" rx="5" fill="url(#jade)"/><rect x="82" y="131" width="36" height="10" rx="5" fill="#2c7056"/><path d="M90 143h20q-2 9-10 9t-10-9Z" fill="#0d392e"/>`,
+  chat: `<path d="M48 54H122Q134 54 134 66V102Q134 114 122 114H82L62 132V114H48Q36 114 36 102V66Q36 54 48 54Z" fill="#0d392e"/>
+  <path d="M48 49H122Q134 49 134 61V97Q134 109 122 109H82L62 127V109H48Q36 109 36 97V61Q36 49 48 49Z" fill="url(#jade)"/><rect x="43" y="56" width="84" height="46" rx="8" ${stitch}/>
+  <path d="M56 72h54M56 86h32" stroke="#bcd6a7" stroke-width="5.500" stroke-linecap="round"/>
+  <path d="M100 92H152Q163 92 163 103V127Q163 138 152 138H150V153L132 138H100Q89 138 89 127V103Q89 92 100 92Z" fill="#c37227"/>
+  <path d="M100 88H152Q163 88 163 99V123Q163 134 152 134H150V149L132 134H100Q89 134 89 123V99Q89 88 100 88Z" fill="#ffca62"/>
+  <g fill="#c37227"><circle cx="110" cy="111" r="4.800"/><circle cx="126" cy="111" r="4.800"/><circle cx="142" cy="111" r="4.800"/></g>`,
+  ledger: `<g transform="rotate(-6 100 98)"><rect x="56" y="46" width="88" height="110" rx="10" fill="#0d392e"/><rect x="56" y="41" width="88" height="110" rx="10" fill="url(#jade)"/>
+  <path d="M66 41H74V151H66Q56 151 56 141V51Q56 41 66 41Z" fill="#174e3d"/><rect x="82" y="52" width="52" height="88" rx="6" ${stitch}/>
+  <rect x="90" y="66" width="36" height="24" rx="5" fill="#fff7dc"/><path d="M96 74h24M96 82h14" stroke="#d79956" stroke-width="3" stroke-linecap="round"/>
+  <path d="M116 146v22l7-6 7 6v-22Z" fill="#e7824f"/></g>${coin(152, 62, 0.46, 12)}${coin(46, 142, 0.36, -14)}`,
+  slips: `<g transform="rotate(-12 80 100)"><rect x="48" y="54" width="66" height="92" rx="9" fill="#f4a83f"/><rect x="56" y="64" width="50" height="10" rx="5" fill="#ffdf86"/><path d="M56 86h50M56 98h34" stroke="#ffdf86" stroke-width="4" stroke-linecap="round"/></g>
+  <g transform="rotate(7 118 98)"><rect x="84" y="50" width="70" height="100" rx="10" fill="#0d392e"/><rect x="84" y="45" width="70" height="100" rx="10" fill="#fff7dc"/>
+  <rect x="93" y="55" width="52" height="22" rx="7" fill="url(#jade)"/><circle cx="105" cy="66" r="6" fill="#ffca62"/><path d="M116 66h22" stroke="#bcd6a7" stroke-width="4" stroke-linecap="round"/>
+  <path d="M93 90h52M93 102h36M93 114h44" stroke="#ecd39b" stroke-width="4.5" stroke-linecap="round"/><rect x="93" y="126" width="34" height="10" rx="5" fill="#478765"/></g>
+  <circle cx="154" cy="134" r="17" fill="#c37227"/><circle cx="154" cy="131" r="17" fill="#ffca62"/><circle cx="154" cy="131" r="12.5" fill="#f4a83f" stroke="#ffdf86" stroke-width="1.6"/>
+  <path d="M156 121l-8 11h6.500l-2.500 9 8-11h-6.500Z" fill="#fff1b8"/>`,
+  review: `<rect x="50" y="144" width="100" height="9" rx="4.5" fill="#0d392e"/>
+  <rect x="60" y="106" width="22" height="40" rx="6" fill="#88af86"/><rect x="89" y="82" width="22" height="64" rx="6" fill="#478765"/>
+  <rect x="118" y="60" width="22" height="86" rx="6" fill="#0d392e"/><rect x="118" y="56" width="22" height="86" rx="6" fill="url(#jade)"/>
+  <path d="M60 94Q94 72 124 44" fill="none" stroke="#f4a83f" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="3 6"/>
+  ${coin(132, 38, 0.46, -8)}${coin(52, 140, 0.34, -14)}${sparkle(156, 84, 0.5)}`,
 };
 export type SpotName = keyof typeof SPOTS;
 
@@ -116,12 +183,16 @@ const GLYPHS = {
   check: 'M146 58l4.5 5 8-9.5',
   in: 'M158 52l-11 11m0-8.5v8.5h8.5',
   out: 'M146 64l11-11m-8.5 0h8.5v8.5',
+  swap: 'M144.5 54h14l-3.5-3.5M159.5 62h-14l3.5 3.5',
 };
 export type Glyph = keyof typeof GLYPHS;
 const spotCoin = (
   glyph: Glyph,
 ) => `<circle cx="152" cy="61" r="17" fill="#c37227"/><circle cx="152" cy="58" r="17" fill="#ffca62"/><circle cx="152" cy="58" r="12.6" fill="#f4a83f" stroke="#ffdf86" stroke-width="1.6"/>
   <path d="${GLYPHS[glyph]}" fill="none" stroke="#fff1b8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+/** The corner coin alone, to draw over what stands on the scene. */
+export const coinXml = (glyph: Glyph) => `<svg viewBox="0 0 200 170">${spotCoin(glyph)}</svg>`;
 
 /** Scene above the title of message screens, drawn at 200x170; without a name, an empty stage. */
 export function spotXml(name: SpotName | null, stage: string, ground: string, glyph?: Glyph) {

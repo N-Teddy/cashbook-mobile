@@ -73,7 +73,7 @@ export default function Kit() {
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 16, alignItems: 'center' }}>
         <LogoMark size={40} />
         <AccountArt name="mobile" />
-        <FundArt name="travel" />
+        <FundArt name="plane" />
         <Tile icon="wallet" />
         <Tile icon="warn" shade="tileWarm" />
         <Tile icon="user" shade="tileBlue" round />

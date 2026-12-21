@@ -5,8 +5,9 @@ import type { Transaction } from '@/api';
 import { Icon, type IconName } from '@/components/icon';
 import { AppText, Button, rowTint } from '@/components/ui';
 import { type Tint, txLook } from '@/features/home';
-import { Panel, Token } from '@/features/home/ui';
+import { Amount, Panel, Token } from '@/features/home/ui';
 import { LabelMark, Trail } from '@/features/labels/ui';
+import { Ring } from '@/features/profiles/ui';
 import { useI18n } from '@/i18n';
 import { formatDate, formatMoney } from '@/lib/format';
 import { useTheme } from '@/theme';
@@ -170,54 +171,53 @@ function Check({ on }: { on: boolean }) {
   );
 }
 
-/** Centred head of a review, receipt or details screen (design .fReceipt): mark, name, amount. */
+/** Centred head of a review, receipt or details screen (design .fReceipt): ringed mark, name, amount. */
 export function Receipt({
-  icon,
-  tint,
+  icon = 'check',
+  tint = 'mint',
   title,
   amount,
   positive,
   note,
-  done,
   mark,
+  art,
   sub,
 }: {
-  icon: IconName;
-  tint: Tint;
-  /** Shown in place of the token (the entry's category). */
+  icon?: IconName;
+  tint?: Tint;
+  /** Shown in place of the token, 68px across (the entry's category, a fund). */
   mark?: ReactNode;
+  /** A scene in place of the ringed mark, once the entry is saved. */
+  art?: ReactNode;
   title: string;
+  /** As formatMoney() writes it, the currency last. */
   amount: string;
   positive?: boolean;
   /** A short line under the amount (for example "Reversed"). */
   note?: string;
-  /** The saved state: a round check badge with more air around it. */
-  done?: boolean;
   /** A plain grey line under the amount (a template's kind). */
   sub?: string;
 }) {
+  const { colors } = useTheme();
   return (
-    <View style={{ alignItems: 'center', gap: 9, paddingTop: 14, paddingBottom: 24 }}>
-      {done ? (
-        <View style={{ marginTop: 24, marginBottom: 7 }}>
-          <Token icon="check" tint="mint" size={84} iconSize={40} round />
+    <View style={{ alignItems: 'center', gap: 9, paddingTop: art ? 2 : 22, paddingBottom: 24 }}>
+      {art ?? (
+        <View style={{ marginVertical: 6 }}>
+          <Ring color={`${colors.tints[tint].fg}57`} gap={5}>
+            {mark ?? <Token icon={icon} tint={tint} size={68} iconSize={30} round />}
+          </Ring>
         </View>
-      ) : (
-        (mark ?? <Token icon={icon} tint={tint} size={62} iconSize={30} />)
       )}
       <AppText variant="heading" center style={{ fontSize: 22 }}>
         {title}
       </AppText>
-      <AppText
-        variant="display"
-        center
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        tone={positive ? 'credit' : 'ink'}
-        style={{ fontSize: 34, lineHeight: 44, fontVariant: ['tabular-nums'] }}
-      >
-        {amount}
-      </AppText>
+      <Amount
+        text={amount}
+        currency={amount.slice(amount.lastIndexOf(' ') + 1)}
+        size={34}
+        unit={17}
+        color={positive ? colors.credit : colors.ink}
+      />
       {note ? (
         <AppText variant="label" tone="warn">
           {note}

@@ -52,6 +52,7 @@ export interface ApiResponses {
   'patch /transactions/{id}/metadata': Transaction;
   'post /transactions/{id}/reverse': unknown;
   'get /transactions/summary': TransactionSummary;
+  'get /reports/summary': ReportSummary;
   'get /categories': Category[];
   'post /categories': Category;
   'patch /categories/{slug}': Category;
@@ -394,6 +395,37 @@ export type FundBreakdown = {
 };
 
 /** modules/transactions: summary() for the same filters as the list. */
+/** GET /reports/summary: money in and out over a period, then where it went. */
+export type ReportSummary = {
+  count: number;
+  cashFlow: {
+    totalIncome: number;
+    totalExpense: number;
+    netSavings: number;
+    /** Share of the income that was kept, in percent. */
+    savingsRate: number;
+  };
+  categories: {
+    slug: string;
+    name: string;
+    totalAmount: number;
+    percentage: number;
+    count: number;
+  }[];
+  uncategorized: { totalAmount: number; count: number };
+  accounts: {
+    accountId: string;
+    name: string;
+    income: number;
+    expense: number;
+    net: number;
+    count: number;
+    expenseCount: number;
+  }[];
+  places: { placeId: string; name: string; totalSpent: number; count: number }[];
+  tags: { slug: string; amount: number; count: number }[];
+};
+
 export type TransactionSummary = { count: number; income: number; expense: number };
 
 /** `meta` of a paginated list (the list itself is `data`). */

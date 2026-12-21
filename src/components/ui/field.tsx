@@ -2,7 +2,7 @@ import { BottomSheetTextInput, useBottomSheetInternal } from '@gorhom/bottom-she
 import { type ComponentProps, forwardRef, type ReactNode, useState } from 'react';
 import { Pressable, TextInput, type TextInputProps, View } from 'react-native';
 import { useI18n } from '@/i18n';
-import { radius, space, textStyle, useTheme } from '@/theme';
+import { radius, space, textStyle, useTheme, weighted } from '@/theme';
 import { Icon, type IconName } from '../icon';
 import { AppText } from './text';
 
@@ -17,7 +17,8 @@ type Props = TextInputProps & {
 };
 
 /** Text input that, inside a bottom sheet, lifts the sheet above the keyboard. */
-export const Input = forwardRef<TextInput, TextInputProps>(function Input(props, ref) {
+export const Input = forwardRef<TextInput, TextInputProps>(function Input({ style, ...rest }, ref) {
+  const props = { ...rest, style: weighted(style) };
   const inSheet = useBottomSheetInternal(true) !== null;
   if (!inSheet) return <TextInput ref={ref} {...props} />;
   type SheetInput = ComponentProps<typeof BottomSheetTextInput>;
@@ -184,6 +185,59 @@ export function SelectField({
         ) : onPress && (down || !suffix) ? (
           <Icon name="down" color={colors.muted} size={18} />
         ) : null}
+      </Pressable>
+    </View>
+  );
+}
+
+/** Label over a boxed row that opens a choice: mark, name, a small line and a chevron (design .field .pOption). */
+export function ChoiceField({
+  label,
+  name,
+  sub,
+  leading,
+  onPress,
+}: {
+  label: string;
+  name: string;
+  sub?: string;
+  leading?: ReactNode;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View style={{ marginTop: 18 }}>
+      <AppText variant="label">{label}</AppText>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={[label, name, sub].filter(Boolean).join(', ')}
+        onPress={onPress}
+        style={({ pressed }) => ({
+          marginTop: 8,
+          minHeight: 57,
+          paddingVertical: 9,
+          paddingHorizontal: 13,
+          borderRadius: 18,
+          borderWidth: 1,
+          borderColor: pressed ? colors.pressedBorder : colors.line,
+          backgroundColor: pressed ? colors.pressedBg : colors.paper,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 12,
+        })}
+      >
+        {leading}
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <AppText variant="bodyStrong" numberOfLines={1} style={{ fontSize: 14 }}>
+            {name}
+          </AppText>
+          {sub ? (
+            <AppText variant="small" numberOfLines={1} style={{ fontSize: 12, marginTop: 1 }}>
+              {sub}
+            </AppText>
+          ) : null}
+        </View>
+        <Icon name="next" color={colors.ink} size={17} />
       </Pressable>
     </View>
   );

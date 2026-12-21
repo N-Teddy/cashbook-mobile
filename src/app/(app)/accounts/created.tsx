@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { AccountSpot, SpotArt } from '@/art';
+import { AccountArt, SpotArt, StandArt } from '@/art';
 import { Screen } from '@/components/ui';
 import { lookOf, useAccount } from '@/features/accounts';
 import { Outcome } from '@/features/accounts/ui';
@@ -18,7 +18,15 @@ export default function Created() {
   return (
     <Outcome
       id={id}
-      art={art ? <AccountSpot name={art} /> : <SpotArt name="jar" size="done" />}
+      art={
+        art ? (
+          <StandArt>
+            <AccountArt name={art} size={108} />
+          </StandArt>
+        ) : (
+          <SpotArt name="jar" size="done" />
+        )
+      }
       title={t('accounts.createdTitle')}
       text={t('accounts.createdText', { name: account.name })}
     >

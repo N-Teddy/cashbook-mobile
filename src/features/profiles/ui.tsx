@@ -1,13 +1,15 @@
 import { type ReactNode, useState } from 'react';
 import { Image, Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
-import Svg, { Defs, Line, LinearGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { AccountType, Profile } from '@/api';
 import { AccountArt, FaceArt } from '@/art';
 import { Icon } from '@/components/icon';
-import { AppText, Heading, PinDots, PinPad, Screen, TopBar } from '@/components/ui';
+import { AppText, DashedLine, Heading, PinDots, PinPad, Screen, TopBar } from '@/components/ui';
 import { type TKey, useI18n } from '@/i18n';
 import { radius, useTheme } from '@/theme';
 import { ACCOUNT_KINDS, artFor } from './index';
+
+export { DashedLine };
 
 const PHASES = ['setup.phaseProfile', 'setup.phaseSecurity', 'setup.phaseAccount'] as const;
 
@@ -22,7 +24,7 @@ export function Steps({
   part = 0.5,
   phases = PHASES,
 }: {
-  n: 1 | 2 | 3;
+  n: 1 | 2 | 3 | 4;
   part?: number;
   phases?: Phases;
 }) {
@@ -60,41 +62,6 @@ export function Steps({
           </View>
         ))}
       </View>
-    </View>
-  );
-}
-
-/** Dashed rule along the top (or left) of its parent. Drawn: Android ignores a dashed style on a single side. */
-export function DashedLine({ color, vertical }: { color: string; vertical?: boolean }) {
-  if (vertical)
-    return (
-      <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0 }}>
-        <Svg width={1.4} height="100%">
-          <Line
-            x1="0.7"
-            x2="0.7"
-            y1="0"
-            y2="100%"
-            stroke={color}
-            strokeWidth={1.4}
-            strokeDasharray="4 4"
-          />
-        </Svg>
-      </View>
-    );
-  return (
-    <View style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
-      <Svg width="100%" height={1.4}>
-        <Line
-          x1="0"
-          x2="100%"
-          y1="0.7"
-          y2="0.7"
-          stroke={color}
-          strokeWidth={1.4}
-          strokeDasharray="4 4"
-        />
-      </Svg>
     </View>
   );
 }
@@ -191,7 +158,7 @@ export function AccountHero({
   trailing,
   children,
 }: {
-  type: AccountType;
+  type?: AccountType;
   /** Drawn in place of the type's picture: an account that chose its own icon. */
   mark?: ReactNode;
   title: string;
@@ -213,7 +180,7 @@ export function AccountHero({
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         {mark ?? (
           <View style={{ borderRadius: 30, backgroundColor: hero.stage }}>
-            <AccountArt name={artFor(type)} size={60} />
+            <AccountArt name={artFor(type ?? 'cash')} size={60} />
           </View>
         )}
         <View style={{ flex: 1 }}>

@@ -1,9 +1,10 @@
 export { AmountInput } from './amount';
 export { Badge } from './badge';
 export { BackButton, Button } from './button';
-export { Calendar, DaySheet } from './calendar';
+export { Calendar, DateField, DaySheet } from './calendar';
 export { CodeInput } from './code';
-export { Input, SearchField, SelectField, TextField } from './field';
+export { DashedLine } from './dashed';
+export { ChoiceField, Input, SearchField, SelectField, TextField } from './field';
 export { EmptyState, Notice } from './notice';
 export { PinDots, PinPad } from './pin';
 export { rowTint, sink } from './press';

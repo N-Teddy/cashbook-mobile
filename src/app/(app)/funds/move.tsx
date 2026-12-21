@@ -1,28 +1,34 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { Pressable, View } from 'react-native';
 import { type Account, api, type Fund, type Person } from '@/api';
+import type { Glyph } from '@/art';
 import { Icon } from '@/components/icon';
 import {
+  AppText,
   Button,
+  ChoiceField,
   EmptyState,
-  ListRow,
   Notice,
   PickerSheet,
   Screen,
-  SelectField,
-  TextField,
+  sink,
   Toggle,
 } from '@/components/ui';
-import { lookOf, recentDays, useAccounts, useStepBack } from '@/features/accounts';
-import { balanceOf, freeIn, type Move, moveOf, useFund, useFunds } from '@/features/funds';
-import { FundLine, FundMark } from '@/features/funds/ui';
+import { useAccounts, useStepBack } from '@/features/accounts';
+import { AccountPicker, AccountStamp } from '@/features/accounts/ui';
+import { balanceOf, freeIn, lookOf, type Move, moveOf, useFund, useFunds } from '@/features/funds';
+import { type SplitRow, spread } from '@/features/funds/split';
+import { SplitPage } from '@/features/funds/split-page';
+import { setMoneyTab } from '@/features/funds/tab';
+import { FundDisc, FundMark, FundScene } from '@/features/funds/ui';
 import { Desk } from '@/features/home/desk';
-import { Panel, Token } from '@/features/home/ui';
-import { LabelFields, LabelLines, NO_LABELS } from '@/features/labels/fields';
+import { Panel } from '@/features/home/ui';
+import { DateRow, DetailInput, LabelFields, LabelLines, NO_LABELS } from '@/features/labels/fields';
 import { usePeople } from '@/features/people';
 import { AmountCard, Line, PersonAvatar } from '@/features/people/ui';
 import { useActiveProfile } from '@/features/profiles';
+import { AccountHero } from '@/features/profiles/ui';
 import { Receipt } from '@/features/transactions/ui';
 import { useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
@@ -63,7 +69,7 @@ export default function MoveMoney() {
     return (
       <Desk title={t(`funds.moves.${kind}.title`)} onBack={() => router.back()}>
         <EmptyState
-          icon="coin"
+          art="envelopes"
           title={t('funds.noFundTitle')}
           text={t('funds.noFundText')}
           action={
@@ -72,10 +78,23 @@ export default function MoveMoney() {
         />
       </Desk>
     );
-  return null;
+  return (
+    <Desk title={t(`funds.moves.${kind}.title`)} onBack={() => router.back()}>
+      {null}
+    </Desk>
+  );
 }
 
-type Pick = 'from' | 'to' | 'fund' | 'person' | 'day' | null;
+type Pick = 'from' | 'to' | 'fund' | 'other' | 'person' | null;
+/** The coin on the done scene: money in, out, or moved. */
+const GLYPH = {
+  allocate: 'in',
+  deposit: 'in',
+  spend: 'out',
+  release: 'out',
+  transfer: 'swap',
+  shift: 'swap',
+} as const satisfies Record<Move, Glyph>;
 
 function MoveForm({
   id,
@@ -109,14 +128,15 @@ function MoveForm({
   const [cross, setCross] = useState(kind === 'shift');
   const [person, setPerson] = useState<Person>();
   const [labels, setLabels] = useState(NO_LABELS);
-  const [day, setDay] = useState(toIsoDate(new Date()));
+  const today = toIsoDate(new Date());
+  const [day, setDay] = useState(today);
   const [note, setNote] = useState('');
   const [pick, setPick] = useState<Pick>(null);
-  const [step, setStep] = useState<'form' | 'review' | 'done'>('form');
+  const [step, setStep] = useState<'form' | 'split' | 'review' | 'done'>('form');
+  const [split, setSplit] = useState<SplitRow[]>();
   const [error, setError] = useState<string>();
-  const days = useMemo(() => recentDays(), []);
   const toForm = useCallback(() => setStep('form'), []);
-  useStepBack(step === 'review', toForm);
+  useStepBack(step === 'review' || step === 'split', toForm);
 
   const heldIn = (a: Account) => parts?.find((p) => p.accountId === a.id)?.allocatedAmount ?? 0;
   const availableIn = (a: Account) =>
@@ -143,7 +163,12 @@ function MoveForm({
     if (kind === 'transfer' && !otherId) setOtherId(funds.find((f) => f.id !== id)?.id);
   }, [kind, otherId, funds, id]);
 
-  if (!fund || !accounts || !parts) return null;
+  if (!fund || !accounts || !parts)
+    return (
+      <Desk title={t(`funds.moves.${kind}.title`)} onBack={() => router.back()}>
+        {null}
+      </Desk>
+    );
 
   const from = accounts.find((a) => a.id === fromId);
   const toAccount = accounts.find((a) => a.id === toAccountId);
@@ -152,15 +177,10 @@ function MoveForm({
   const money = (v: number) => formatMoney(v, currency, lang);
   const value = toAmount(amount || '0');
   const balance = balanceOf(fund);
-  const max = auto ? balance : from ? availableIn(from) : 0;
+  const max = auto || split ? balance : from ? availableIn(from) : 0;
+  const payers = accounts.filter((a) => availableIn(a) > 0);
   const freeTotal = accounts.reduce((s, a) => s + Math.max(0, freeIn(a)), 0);
   const title = t(`funds.moves.${kind}.title`);
-  const dayLabel = (d: string) =>
-    d === days[0]
-      ? t('accounts.today')
-      : d === days[1]
-        ? t('accounts.yesterday')
-        : formatDate(d, lang, 'full');
   const mismatch = cross && from && toAccount && from.currency !== toAccount.currency;
   const noFree = kind === 'allocate' && freeTotal <= 0;
 
@@ -170,7 +190,14 @@ function MoveForm({
       return setError(t('funds.errors.low', { amount: money(balance) }));
     if (!deposit && value > max)
       return setError(
-        t(spend ? 'funds.errors.limited' : 'funds.errors.over', { amount: money(max) }),
+        t(
+          !spend
+            ? 'funds.errors.over'
+            : payers.length > 1
+              ? 'funds.errors.limitedSplit'
+              : 'funds.errors.limited',
+          { amount: money(max) },
+        ),
       );
     if (mismatch) return setError(t('funds.errors.mismatch'));
     setError(undefined);
@@ -178,7 +205,7 @@ function MoveForm({
   };
 
   // Today keeps the time of day so entries stay in the order they were made.
-  const date = day === days[0] ? new Date().toISOString() : day;
+  const date = day === today ? new Date().toISOString() : day;
   const description =
     note.trim() ||
     t(`funds.moves.${kind}.entry`, {
@@ -205,7 +232,15 @@ function MoveForm({
               params: { id },
               body: {
                 ...base,
-                accountId,
+                accountId: split?.[0].accountId ?? accountId,
+                ...(split
+                  ? {
+                      splits: split.map((r) => ({
+                        accountId: r.accountId,
+                        amount: toAmount(r.amount),
+                      })),
+                    }
+                  : {}),
                 ...(person ? { personId: person.id } : {}),
                 ...(labels.category ? { categorySlug: labels.category.slug } : {}),
                 ...(labels.tags.length ? { tagSlugs: labels.tags.map((x) => x.slug) } : {}),
@@ -241,7 +276,7 @@ function MoveForm({
     (spend || kind === 'release' || kind === 'transfer' ? -value : kind === 'shift' ? 0 : value);
   const accountName = auto ? t('funds.automatic') : (from?.name ?? '—');
   const lines = (
-    <Panel style={{ paddingHorizontal: 15, borderRadius: 22 }}>
+    <Panel style={{ paddingHorizontal: 16, borderRadius: 22 }}>
       {kind === 'allocate' ? (
         <Line first label={t('accounts.from')} value={t('funds.unallocatedMoney')} />
       ) : null}
@@ -251,11 +286,22 @@ function MoveForm({
       {kind === 'release' ? (
         <Line first label={t('accounts.to')} value={t('funds.unallocatedMoney')} />
       ) : null}
-      <Line
-        first={external || kind === 'shift'}
-        label={t(cross ? 'funds.fromAccount' : 'accounts.account')}
-        value={accountName}
-      />
+      {split ? (
+        split.map((r, i) => (
+          <Line
+            key={r.accountId}
+            first={!i}
+            label={accounts.find((a) => a.id === r.accountId)?.name ?? ''}
+            value={money(toAmount(r.amount))}
+          />
+        ))
+      ) : (
+        <Line
+          first={external || kind === 'shift'}
+          label={t(cross ? 'funds.fromAccount' : 'accounts.account')}
+          value={accountName}
+        />
+      )}
       {cross && toAccount ? <Line label={t('funds.toAccount')} value={toAccount.name} /> : null}
       {external && person ? (
         <Line label={t(deposit ? 'funds.receivedFrom' : 'funds.paidTo')} value={person.name} />
@@ -282,18 +328,19 @@ function MoveForm({
             <Button
               kind="link"
               label={t('funds.allFunds')}
-              onPress={() => router.dismissTo('/accounts')}
+              onPress={() => {
+                setMoneyTab('funds');
+                router.dismissTo('/accounts');
+              }}
             />
           </View>
         }
       >
         <Receipt
-          done
-          icon="check"
-          tint="mint"
+          art={<FundScene fund={fund} glyph={GLYPH[kind]} />}
           title={t(`funds.moves.${kind}.done`)}
           amount={money(value)}
-          note={fund.name}
+          sub={fund.name}
         />
         {lines}
       </Screen>
@@ -304,55 +351,116 @@ function MoveForm({
       <Desk
         title={t(`funds.moves.${kind}.review`)}
         onBack={toForm}
+        float
         footer={<Button label={t(`funds.moves.${kind}.action`)} loading={busy} onPress={apply} />}
       >
         <Receipt
-          icon="coin"
-          tint="gold"
-          mark={<FundMark fund={fund} size={62} />}
+          tint={lookOf(fund).tint}
+          mark={<FundMark fund={fund} size={68} />}
           title={fund.name}
           amount={money(value)}
+          sub={title}
         />
         {lines}
-        <View style={{ marginTop: 16 }}>
-          <Notice
-            text={
-              external
-                ? t(deposit ? 'funds.notice.deposit' : 'funds.notice.spend') +
-                  (person ? ` ${t('funds.notice.person', { name: person.name })}` : '')
-                : t(cross ? 'funds.notice.cross' : 'funds.notice.same')
-            }
-          />
-        </View>
+        <Notice
+          text={
+            external
+              ? t(deposit ? 'funds.notice.deposit' : 'funds.notice.spend') +
+                (person ? ` ${t('funds.notice.person', { name: person.name })}` : '')
+              : t(cross ? 'funds.notice.cross' : 'funds.notice.same')
+          }
+        />
       </Desk>
     );
 
-  const account = (a?: Account) =>
-    a ? <Token {...lookOf(a)} size={35} iconSize={19} /> : undefined;
+  if (step === 'split')
+    return (
+      <SplitPage
+        fund={fund}
+        total={value}
+        currency={currency}
+        accounts={accounts}
+        availableIn={availableIn}
+        start={
+          split ??
+          spread(
+            value,
+            accounts.map((a) => ({ id: a.id, available: availableIn(a) })),
+            fromId,
+          )
+        }
+        onApply={(rows) => {
+          setSplit(rows);
+          setError(undefined);
+          toForm();
+        }}
+        onSingle={() => {
+          setSplit(undefined);
+          toForm();
+        }}
+        onBack={toForm}
+      />
+    );
+  const toSplit = () => {
+    if (value <= 0) return setError(t('funds.errors.amount'));
+    if (value > balance) return setError(t('funds.errors.low', { amount: money(balance) }));
+    setStep('split');
+  };
+
   const hint = (a: Account) =>
     deposit
       ? t('funds.accountBalance', { amount: money(Number(a.currentBalance ?? 0)) })
       : kind === 'allocate'
-        ? t('funds.unallocatedIn', { amount: money(availableIn(a)) })
+        ? t('funds.unallocatedIn', { amount: money(Math.max(0, availableIn(a))) })
         : t('funds.inFund', { amount: money(availableIn(a)), name: fund.name });
-  const fromChoices = accounts.filter((a) => deposit || availableIn(a) > 0);
+  const own = (
+    <>
+      <DateRow first={!external} value={day} onChange={setDay} />
+      <DetailInput
+        icon="edit"
+        label={t('accounts.note')}
+        value={note}
+        onChangeText={setNote}
+        placeholder={t('funds.notePlaceholder')}
+        maxLength={100}
+      />
+    </>
+  );
 
   return (
     <Desk
       title={title}
       onBack={() => router.back()}
+      float
       footer={<Button label={t(`funds.moves.${kind}.review`)} disabled={noFree} onPress={check} />}
     >
-      <FundLine fund={fund} sub={t('funds.inFundShort', { amount: money(balance) })} />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityHint={t('funds.changeFund')}
+        disabled={funds.length < 2}
+        onPress={() => setPick('fund')}
+        style={({ pressed }) => ({ marginTop: 6, marginBottom: 12, ...sink(pressed) })}
+      >
+        <AccountHero
+          mark={<FundDisc fund={fund} size={60} />}
+          title={fund.name}
+          subtitle={t('funds.inFundShort', { amount: money(balance) })}
+          trailing={
+            funds.length > 1 ? <Icon name="next" color={colors.hero.sub} size={17} /> : null
+          }
+        />
+      </Pressable>
       <AmountCard
         label={t('people.amountIn', { currency })}
         value={amount}
         onChange={(v) => {
           setAmount(sanitizeAmount(v, currencyDecimals(currency)));
+          // The parts were for the former amount.
+          setSplit(undefined);
           setError(undefined);
         }}
         link={
-          !deposit && max > 0 ? (
+          !deposit && !split && max > 0 ? (
             <Button
               kind="link"
               label={t('funds.useAll', { amount: money(max) })}
@@ -369,141 +477,181 @@ function MoveForm({
       ) : null}
       {kind === 'transfer' ? (
         <>
-          <SelectField
+          <ChoiceField
             label={t('funds.toFund')}
-            value={other?.name ?? t('accounts.choose')}
-            leading={other ? <FundMark fund={other} size={35} /> : undefined}
-            onPress={() => setPick('fund')}
+            name={other?.name ?? t('accounts.choose')}
+            sub={other && money(balanceOf(other))}
+            leading={other ? <FundMark fund={other} size={35} square /> : undefined}
+            onPress={() => setPick('other')}
           />
-          <View style={{ marginTop: 14 }}>
-            <ListRow
-              title={t('funds.changeAccount')}
-              subtitle={t(cross ? 'funds.changeAccountOn' : 'funds.changeAccountOff')}
-              trailing={
-                <Toggle label={t('funds.changeAccount')} value={cross} onChange={setCross} />
-              }
-              onPress={() => setCross(!cross)}
-            />
-          </View>
+          <Pressable
+            accessible={false}
+            onPress={() => setCross(!cross)}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              marginTop: 20,
+            }}
+          >
+            <View style={{ flex: 1 }}>
+              <AppText variant="bodyStrong" style={{ fontSize: 14 }}>
+                {t('funds.changeAccount')}
+              </AppText>
+              <AppText variant="small" style={{ marginTop: 3 }}>
+                {t(cross ? 'funds.changeAccountOn' : 'funds.changeAccountOff')}
+              </AppText>
+            </View>
+            <Toggle label={t('funds.changeAccount')} value={cross} onChange={setCross} />
+          </Pressable>
         </>
       ) : null}
-      <SelectField
-        label={t(
-          auto
-            ? 'funds.sourceAccounts'
-            : deposit
+      {auto ? (
+        <ChoiceField
+          label={t('funds.sourceAccounts')}
+          name={t('funds.automatic')}
+          sub={t('funds.automaticHint')}
+          leading={<Icon name="shared" color={colors.ink} size={24} />}
+          onPress={() => setPick('from')}
+        />
+      ) : split ? (
+        <ChoiceField
+          label={t('tx.payFrom')}
+          name={t('funds.split.title')}
+          sub={t('accounts.countMany', { count: split.length })}
+          leading={<Icon name="shared" color={colors.ink} size={24} />}
+          onPress={() => setStep('split')}
+        />
+      ) : (
+        <ChoiceField
+          label={t(
+            deposit
               ? 'tx.receiveIn'
               : spend
                 ? 'tx.payFrom'
                 : cross
                   ? 'funds.fromAccount'
                   : 'accounts.account',
-        )}
-        value={auto ? t('funds.automatic') : (from?.name ?? t('accounts.choose'))}
-        suffix={auto ? undefined : from ? money(availableIn(from)) : undefined}
-        leading={auto ? <Icon name="shared" color={colors.ink} size={21} /> : account(from)}
-        onPress={() => setPick('from')}
-      />
-      {auto ? (
-        <Notice text={t('funds.automaticHint')} />
-      ) : kind === 'transfer' ? (
-        <Button kind="link" label={t('funds.useAuto')} onPress={() => setManual(false)} />
+          )}
+          name={from?.name ?? t('accounts.choose')}
+          sub={from && hint(from)}
+          leading={from && <AccountStamp account={from} size={35} />}
+          onPress={() => setPick('from')}
+        />
+      )}
+      {spend && !split && payers.length > 1 ? (
+        <View style={{ marginTop: 12 }}>
+          <Button kind="link" label={t('funds.split.offer')} onPress={toSplit} />
+        </View>
+      ) : null}
+      {kind === 'transfer' && !auto && !cross ? (
+        <View style={{ marginTop: 12 }}>
+          <Button kind="link" label={t('funds.useAuto')} onPress={() => setManual(false)} />
+        </View>
       ) : null}
       {cross ? (
-        <SelectField
+        <ChoiceField
           label={t('funds.toAccount')}
-          value={toAccount?.name ?? t('accounts.choose')}
-          leading={account(toAccount)}
+          name={toAccount?.name ?? t('accounts.choose')}
+          sub={
+            toAccount &&
+            t('funds.accountBalance', { amount: money(Number(toAccount.currentBalance ?? 0)) })
+          }
+          leading={toAccount && <AccountStamp account={toAccount} size={35} />}
           onPress={() => setPick('to')}
         />
       ) : null}
-      {kind === 'release' ? (
-        <View style={{ marginTop: 14 }}>
-          <Notice text={t('funds.releaseNotice')} />
-        </View>
-      ) : null}
-      {kind === 'allocate' ? (
-        <View style={{ marginTop: 14 }}>
-          <Notice text={t('funds.sameTotal')} />
-        </View>
-      ) : null}
+      {kind === 'release' ? <Notice text={t('funds.releaseNotice')} /> : null}
+      {kind === 'allocate' ? <Notice text={t('funds.sameTotal')} /> : null}
       {external ? (
         <>
-          <SelectField
+          <ChoiceField
             label={t('accounts.optional', {
               label: t(deposit ? 'funds.receivedFrom' : 'funds.paidTo'),
             })}
-            value={person?.name ?? t('funds.selectPerson')}
+            name={person?.name ?? t('funds.selectPerson')}
             leading={
               person ? (
                 <PersonAvatar person={person} size={35} />
               ) : (
-                <Icon name="user" color={colors.ink} size={21} />
+                <Icon name="user" color={colors.ink} size={22} />
               )
             }
             onPress={() => setPick('person')}
           />
-          <LabelFields entry={deposit ? 'income' : 'expense'} value={labels} onChange={setLabels} />
+          <LabelFields entry={deposit ? 'income' : 'expense'} value={labels} onChange={setLabels}>
+            {own}
+          </LabelFields>
         </>
-      ) : null}
-      <SelectField
-        label={t('accounts.date')}
-        value={dayLabel(day)}
-        onPress={() => setPick('day')}
-      />
-      <TextField
-        label={t('accounts.optional', { label: t('accounts.note') })}
-        value={note}
-        onChangeText={setNote}
-        placeholder={t('funds.notePlaceholder')}
-        maxLength={100}
-      />
+      ) : (
+        <Panel
+          style={{ marginTop: 14, paddingVertical: 2, paddingHorizontal: 14, borderRadius: 22 }}
+        >
+          {own}
+        </Panel>
+      )}
 
-      <PickerSheet<Account>
-        visible={pick === 'from' || pick === 'to'}
+      <AccountPicker
+        visible={pick === 'from'}
         onClose={() => setPick(null)}
         title={t(
-          pick === 'to'
-            ? 'funds.toAccount'
-            : deposit
-              ? 'tx.receiveIn'
-              : kind === 'allocate'
-                ? 'funds.unallocatedMoney'
-                : spend
-                  ? 'tx.payFrom'
-                  : 'funds.fromAccount',
+          deposit
+            ? 'tx.receiveIn'
+            : kind === 'allocate'
+              ? 'funds.unallocatedMoney'
+              : spend
+                ? 'tx.payFrom'
+                : 'funds.fromAccount',
         )}
-        items={pick === 'to' ? accounts.filter((a) => a.id !== fromId) : fromChoices}
-        keyOf={(a) => a.id}
-        labelOf={(a) => a.name}
-        subtitleOf={(a) =>
-          pick === 'to'
-            ? t('funds.accountBalance', { amount: money(Number(a.currentBalance ?? 0)) })
-            : hint(a)
+        accounts={accounts}
+        amountOf={(a) => Math.max(0, availableIn(a))}
+        subOf={
+          deposit ? undefined : () => (kind === 'allocate' ? t('funds.unallocated') : fund.name)
         }
-        leadingOf={account}
-        selected={pick === 'to' ? toAccountId : auto ? undefined : fromId}
+        locked={(a) =>
+          deposit || availableIn(a) > 0
+            ? null
+            : kind === 'allocate'
+              ? t('funds.noneFree')
+              : t('funds.split.none', { name: fund.name })
+        }
+        selected={auto ? undefined : fromId}
         onPick={(a) => {
-          if (pick === 'to') setToAccountId(a.id);
-          else {
-            setFromId(a.id);
-            setManual(true);
-            if (a.id === toAccountId) setToAccountId(accounts.find((x) => x.id !== a.id)?.id);
-          }
+          setFromId(a.id);
+          setManual(true);
+          if (a.id === toAccountId) setToAccountId(accounts.find((x) => x.id !== a.id)?.id);
           setError(undefined);
+          setPick(null);
+        }}
+      />
+      <AccountPicker
+        visible={pick === 'to'}
+        onClose={() => setPick(null)}
+        title={t('funds.toAccount')}
+        accounts={accounts.filter((a) => a.id !== fromId)}
+        selected={toAccountId}
+        onPick={(a) => {
+          setToAccountId(a.id);
+          setError(undefined);
+          setPick(null);
         }}
       />
       <PickerSheet<Fund>
-        visible={pick === 'fund'}
+        visible={pick === 'fund' || pick === 'other'}
         onClose={() => setPick(null)}
-        title={t('funds.toFund')}
-        items={funds.filter((f) => f.id !== id)}
+        title={t(pick === 'other' ? 'funds.toFund' : 'funds.changeFund')}
+        items={pick === 'fund' ? funds : funds.filter((f) => f.id !== id)}
         keyOf={(f) => f.id}
         labelOf={(f) => f.name}
-        subtitleOf={(f) => money(balanceOf(f))}
-        leadingOf={(f) => <FundMark fund={f} size={36} />}
-        selected={otherId}
-        onPick={(f) => setOtherId(f.id)}
+        subtitleOf={(f) => t(`funds.types.${f.type}`)}
+        amountOf={(f) => money(balanceOf(f))}
+        leadingOf={(f) => <FundMark fund={f} size={40} />}
+        selected={pick === 'fund' ? id : otherId}
+        onPick={(f) => {
+          if (pick === 'other') setOtherId(f.id);
+          else router.setParams({ id: f.id, to: undefined, home: undefined });
+        }}
       />
       <PickerSheet<Person>
         visible={pick === 'person'}
@@ -512,20 +660,10 @@ function MoveForm({
         items={people ?? []}
         keyOf={(p) => p.id}
         labelOf={(p) => p.name}
-        subtitleOf={(p) => p.relationship ?? p.phone ?? ''}
-        leadingOf={(p) => <PersonAvatar person={p} size={36} />}
+        subtitleOf={(p) => p.relationship || p.phone || t('people.personal')}
+        leadingOf={(p) => <PersonAvatar person={p} size={40} />}
         selected={person?.id}
         onPick={(p) => setPerson(p.id === person?.id ? undefined : p)}
-      />
-      <PickerSheet<string>
-        visible={pick === 'day'}
-        onClose={() => setPick(null)}
-        title={t('accounts.date')}
-        items={days}
-        keyOf={(d) => d}
-        labelOf={dayLabel}
-        selected={day}
-        onPick={setDay}
       />
     </Desk>
   );

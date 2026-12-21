@@ -1,31 +1,30 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { type ComponentProps, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { type ApiResult, api, type Fund } from '@/api';
-import { FundArt } from '@/art';
-import { Icon } from '@/components/icon';
-import { AppText, BottomSheet, Button, Notice, PickerSheet, sink } from '@/components/ui';
-import { useAccounts } from '@/features/accounts';
+import { BottomSheet, Button, EmptyState, Notice, PickerSheet } from '@/components/ui';
+import { periodRange, useAccounts } from '@/features/accounts';
 import { balanceOf, goalOf, type Move, removeStep, useFund, useFunds } from '@/features/funds';
 import {
-  accountParts,
-  DefaultStar,
+  FundDisc,
   FundHero,
   FundMark,
-  FundRows,
+  fundLook,
   Progress,
+  useAccountParts,
   useCountText,
 } from '@/features/funds/ui';
 import { useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
-import { Panel, RoundButton, SectionLine, Shortcut } from '@/features/home/ui';
+import { RoundButton, SectionLine, Shortcut, TransactionThread } from '@/features/home/ui';
 import { PersonConfirm, PersonOption } from '@/features/people/ui';
 import { useActiveProfile } from '@/features/profiles';
+import { useReport } from '@/features/reports';
+import { CategoryBars } from '@/features/reports/ui';
 import { useTransactions } from '@/features/transactions';
 import { errorCode, useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
-import { useTheme } from '@/theme';
 
 type Ask = 'default' | 'archive' | 'delete' | 'used' | 'remaining' | 'restore' | 'only';
 type Sheet = 'options' | 'add' | 'move' | 'replace' | 'pull';
@@ -34,7 +33,6 @@ type Sheet = 'options' | 'add' | 'move' | 'replace' | 'pull';
 export default function FundDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, lang } = useI18n();
-  const { colors } = useTheme();
   const { hidden } = useHomePrefs();
   const { profile } = useActiveProfile();
   const { fund, parts, reload } = useFund(id);
@@ -45,6 +43,9 @@ export default function FundDetail() {
   const count = useCountText();
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [ask, setAsk] = useState<Ask | null>(null);
+  const month = useReport({ fundId: id, ...periodRange('month') }).report;
+  const ever = useReport({ fundId: id }).report;
+  const accountParts = useAccountParts();
   const [removing, setRemoving] = useState<'archive' | 'delete'>('archive');
 
   if (!fund)
@@ -55,6 +56,8 @@ export default function FundDetail() {
     );
 
   const archived = !!fund.archivedAt;
+  const spent = month?.cashFlow.totalExpense ? month : ever;
+  const monthName = new Intl.DateTimeFormat(lang, { month: 'long' }).format(new Date());
   const currency = profile?.currency ?? '';
   const money = (v: number) => formatMoney(v, currency, lang, { hidden });
   const others = funds?.filter((f) => f.id !== id) ?? [];
@@ -70,10 +73,26 @@ export default function FundDetail() {
   };
   const begin = (kind: Move) =>
     leave(() => router.push({ pathname: '/funds/move', params: { id, kind } }));
-  const open = (pathname: '/funds/info' | '/funds/statement' | '/funds/form' | '/funds/target') =>
-    leave(() => router.push({ pathname, params: { id } }));
+  const open = (
+    pathname:
+      | '/funds/info'
+      | '/funds/statement'
+      | '/funds/spending'
+      | '/funds/form'
+      | '/funds/target',
+  ) => leave(() => router.push({ pathname, params: { id } }));
   // Moving money to or from another fund needs one (design fOnly).
   const withOther = (go: () => void) => (others.length ? go() : leave(() => setAsk('only')));
+
+  // Why the fund cannot be deleted, said on the row itself (design blockedRow()).
+  const keep =
+    total > 0
+      ? t('funds.keep.used')
+      : balanceOf(fund) !== 0
+        ? t('funds.keep.remaining')
+        : fund.isDefault && others.length
+          ? t('funds.keep.replace')
+          : null;
 
   // The design's order: a default fund hands the role over, then money must leave, then history decides.
   const tryRemove = (want: 'archive' | 'delete', f: Fund = fund) => {
@@ -174,49 +193,31 @@ export default function FundDetail() {
         ) : undefined
       }
     >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityHint={t('funds.info')}
-        onPress={() => router.push({ pathname: '/funds/info', params: { id } })}
-        style={({ pressed }) => ({
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 12,
-          marginTop: 10,
-          marginBottom: 14,
-          ...sink(pressed),
-        })}
-      >
-        <FundMark fund={fund} size={43} />
-        <View style={{ flex: 1 }}>
-          <AppText variant="bodyStrong" numberOfLines={1} style={{ fontSize: 15 }}>
-            {fund.name}
-          </AppText>
-          <AppText variant="small" style={{ fontSize: 12 }}>
-            {t(`funds.types.${fund.type}`)}
-          </AppText>
-        </View>
-        {fund.isDefault ? <DefaultStar /> : null}
-        <Icon name="next" color={colors.muted} size={17} />
-      </Pressable>
-      <FundHero
-        label={t('funds.balance')}
-        count={count(held.length)}
-        amount={balanceOf(fund)}
-        currency={currency}
-        hidden={hidden}
-        breakdown={accountParts(held, t('funds.heldIn'), currency)}
-      >
-        {goalOf(fund) ? (
+      <View style={{ marginTop: 6 }}>
+        <FundHero
+          who={{
+            mark: <FundDisc fund={fund} />,
+            name: fund.name,
+            sub: [t(`funds.types.${fund.type}`), fund.isDefault ? t('funds.defaultFund') : null]
+              .filter(Boolean)
+              .join(' · '),
+            hint: t('funds.info'),
+            onPress: () => open('/funds/info'),
+          }}
+          label={t('funds.balance')}
+          count={count(held.length)}
+          amount={balanceOf(fund)}
+          currency={currency}
+          hidden={hidden}
+          more={accountParts(held, t('funds.heldIn'), currency)}
+        >
           <Progress fund={fund} currency={currency} hidden={hidden} detail onCard />
-        ) : null}
-      </FundHero>
+        </FundHero>
+      </View>
       {archived ? (
-        <View style={{ marginTop: 14 }}>
-          <Notice text={t('funds.archivedNotice')} />
-        </View>
+        <Notice text={t('funds.archivedNotice')} />
       ) : (
-        <Panel style={{ flexDirection: 'row', marginTop: 14, paddingVertical: 14 }}>
+        <View style={{ flexDirection: 'row', marginTop: 18, marginBottom: 6 }}>
           <Shortcut
             icon="plus"
             tint="mint"
@@ -235,27 +236,44 @@ export default function FundDetail() {
             label={t('funds.move')}
             onPress={() => setSheet('move')}
           />
-        </Panel>
+        </View>
       )}
+      {spent?.cashFlow.totalExpense ? (
+        <>
+          <SectionLine
+            title={
+              month?.cashFlow.totalExpense
+                ? t('funds.spentIn', { month: monthName })
+                : t('funds.spentSoFar')
+            }
+            link={t('funds.seeAll')}
+            linkIcon="next"
+            onLink={() => open('/funds/spending')}
+          />
+          <CategoryBars report={spent} currency={currency} max={2} />
+        </>
+      ) : null}
       {items?.length ? (
         <>
           <SectionLine
             title={t('funds.recent')}
             link={t('funds.seeAll')}
-            onLink={() => router.push({ pathname: '/funds/statement', params: { id } })}
+            linkIcon="next"
+            onLink={() => open('/funds/statement')}
           />
-          <FundRows items={items.slice(0, 3)} hidden={hidden} />
+          <TransactionThread
+            items={items.slice(0, 3)}
+            hidden={hidden}
+            look={fundLook(t)}
+            onPress={(tx) => router.push({ pathname: '/transactions/[id]', params: { id: tx.id } })}
+          />
         </>
       ) : items ? (
-        <View style={{ alignItems: 'center', marginTop: 26 }}>
-          <FundArt name="empty" size={104} style={{ width: 160, marginBottom: 12 }} />
-          <AppText variant="heading" center style={{ fontSize: 18 }}>
-            {t('funds.noEntriesTitle')}
-          </AppText>
-          <AppText center tone="muted" style={{ marginTop: 6 }}>
-            {t('funds.noEntriesText')}
-          </AppText>
-        </View>
+        <EmptyState
+          art="sprout"
+          title={t('funds.noEntriesTitle')}
+          text={t('funds.noEntriesText')}
+        />
       ) : null}
 
       <BottomSheet visible={sheet === 'options'} onClose={() => setSheet(null)} title={fund.name}>
@@ -309,7 +327,8 @@ export default function FundDetail() {
           tint="rose"
           danger
           label={t('funds.delete')}
-          desc={t('funds.deleteDesc')}
+          locked={!!keep}
+          desc={keep ?? t('funds.deleteDesc')}
           onPress={() => tryRemove('delete')}
         />
       </BottomSheet>
@@ -379,8 +398,9 @@ export default function FundDetail() {
         items={sheet === 'pull' ? others.filter((f) => balanceOf(f) > 0) : others}
         keyOf={(f) => f.id}
         labelOf={(f) => f.name}
-        subtitleOf={(f) => money(balanceOf(f))}
-        leadingOf={(f) => <FundMark fund={f} size={36} />}
+        subtitleOf={(f) => t(`funds.types.${f.type}`)}
+        amountOf={(f) => money(balanceOf(f))}
+        leadingOf={(f) => <FundMark fund={f} size={40} />}
         onPick={async (f) => {
           if (sheet === 'pull')
             return leave(() =>

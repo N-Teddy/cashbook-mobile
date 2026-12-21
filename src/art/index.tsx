@@ -1,14 +1,16 @@
 import type { ReactNode } from 'react';
-import { Image, type ImageStyle, type StyleProp, View } from 'react-native';
+import { View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import { useTheme } from '@/theme';
 import { type AccountArtName, accountXml } from './accounts';
+import { envelopeXml, type FundArtName, fundXml, isFundArt, potXml } from './funds';
 import { type FaceName, faceXml, stackXml, totalXml } from './home';
 import { portraitXml, sparkXml } from './people';
 import { sceneXml } from './scenes';
-import { cornerXml, type Glyph, type SpotName, spotXml, wreathXml } from './spots';
+import { coinXml, cornerXml, type Glyph, type SpotName, spotXml, wreathXml } from './spots';
 
-export type { AccountArtName, SpotName };
+export type { AccountArtName, FundArtName, Glyph, SpotName };
+export { isFundArt };
 
 /** Onboarding illustration: 0 wallet, 1 village, 2 growth. Drawn at 360x310 and scaled to `width`. */
 export function SceneArt({ scene, width }: { scene: 0 | 1 | 2; width: number }) {
@@ -78,15 +80,18 @@ export function StageArt({
   );
 }
 
-/** An account's picture standing on the empty scene, once it is created (design aCreated). */
-export function AccountSpot({ name }: { name: AccountArtName }) {
+/** A picture standing on the empty scene, with a coin saying what happened (design aCreated, fundScene()). */
+export function StandArt({ glyph, children }: { glyph?: Glyph; children: ReactNode }) {
   const { stage } = useTheme().colors;
   return (
     <View style={{ width: 226, height: 192, alignSelf: 'center', marginBottom: 20 }}>
       <SvgXml xml={spotXml(null, stage.mint, stage.ground)} width={226} height={192} />
-      <View style={{ position: 'absolute', left: 59, top: 43 }}>
-        <AccountArt name={name} size={108} />
-      </View>
+      <View style={{ position: 'absolute', left: 59, top: 41 }}>{children}</View>
+      {glyph ? (
+        <View style={{ position: 'absolute' }}>
+          <SvgXml xml={coinXml(glyph)} width={226} height={192} />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -146,45 +151,23 @@ export function TotalArt() {
   );
 }
 
-/** Coin stack at the right of the Accounts balance card (design stackArt). */
-export function StackArt() {
+const HERO_ART = { accounts: stackXml, funds: envelopeXml, shared: potXml };
+
+/** Picture at the right of a balance card in My money (design stackArt, envelopeArt, potArt). */
+export function HeroArt({ name }: { name: keyof typeof HERO_ART }) {
   return (
     <View pointerEvents="none" style={{ position: 'absolute', top: 38, right: 16 }}>
-      <SvgXml xml={stackXml} width={54} height={66} />
+      <SvgXml xml={HERO_ART[name]} width={54} height={66} />
     </View>
   );
 }
-
-const FUND_ART = {
-  business: require('../../assets/images/funds/business.png'),
-  custom: require('../../assets/images/funds/custom.png'),
-  empty: require('../../assets/images/funds/empty.png'),
-  personal: require('../../assets/images/funds/personal.png'),
-  project: require('../../assets/images/funds/project.png'),
-  restricted: require('../../assets/images/funds/restricted.png'),
-  travel: require('../../assets/images/funds/travel.png'),
-};
-export type FundArtName = keyof typeof FUND_ART;
 
 /** Account type picture (design .accountArt: 68px in lists, 58px inside rows). */
 export function AccountArt({ name, size = 58 }: { name: AccountArtName; size?: number }) {
   return <SvgXml xml={accountXml(name)} width={size} height={size} />;
 }
 
-export function FundArt({
-  name,
-  size = 58,
-  style,
-}: {
-  name: FundArtName;
-  size?: number;
-  style?: StyleProp<ImageStyle>;
-}) {
-  return (
-    <Image
-      source={FUND_ART[name]}
-      style={[{ width: size, height: size }, style]}
-      resizeMode="contain"
-    />
-  );
+/** Fund type picture, flat like the account ones (design fundPic()). */
+export function FundArt({ name, size = 58 }: { name: FundArtName; size?: number }) {
+  return <SvgXml xml={fundXml(name)} width={size} height={size} />;
 }

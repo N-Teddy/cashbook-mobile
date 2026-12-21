@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { type Account, api, type Transaction } from '@/api';
+import { SpotArt } from '@/art';
 import {
   Button,
   EmptyState,
@@ -156,7 +157,7 @@ export default function RecordTransaction() {
   const summary = (
     <>
       <Receipt
-        done={done}
+        art={done ? <SpotArt name="check" size="done" /> : undefined}
         icon={incoming ? 'incoming' : 'outgoing'}
         tint="mint"
         mark={

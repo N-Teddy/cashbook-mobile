@@ -2,13 +2,14 @@ import { router, useFocusEffect } from 'expo-router';
 import { type ReactNode, useCallback, useRef, useState } from 'react';
 import { Pressable, type TextInputProps, View } from 'react-native';
 import { Icon, type IconName } from '@/components/icon';
-import { AppText, Input, rowTint } from '@/components/ui';
+import { AppText, DaySheet, Input, rowTint } from '@/components/ui';
 import { type CollectionRef, takeCreatedCollection } from '@/features/collections';
 import { CollectionPicker, CollectionThumb } from '@/features/collections/ui';
 import { type PlaceRef, takeCreatedPlace } from '@/features/places';
 import { PlaceMark, PlacePicker } from '@/features/places/ui';
 import { DashedLine } from '@/features/profiles/ui';
 import { useI18n } from '@/i18n';
+import { formatDate, toIsoDate } from '@/lib/format';
 import { textStyle, useTheme } from '@/theme';
 import { isActive, type Kind, mix, takeCreated, useCategories, useTags } from './index';
 import { CategoryPicker, type CategoryRef, TagPicker, type TagRef } from './pickers';
@@ -133,11 +134,45 @@ export function DetailInput({
         style={[
           textStyle('body'),
           ROW_TEXT,
-          { flex: 1, minHeight: 48, paddingVertical: 0, color: colors.ink },
+          // Android's own text padding would push it right of the other rows.
+          { flex: 1, minHeight: 48, padding: 0, color: colors.ink },
         ]}
         {...input}
       />
     </View>
+  );
+}
+
+/** The date of an entry in the details card, with its sheet (design dateRow()). */
+export function DateRow({
+  value,
+  first,
+  onChange,
+}: {
+  value: string;
+  first?: boolean;
+  onChange: (day: string) => void;
+}) {
+  const { t, lang } = useI18n();
+  const [open, setOpen] = useState(false);
+  const text = formatDate(value, lang, 'medium');
+  return (
+    <>
+      <DetailRow
+        first={first}
+        icon="calendar"
+        tail="down"
+        label={value === toIsoDate(new Date()) ? `${t('accounts.today')} · ${text}` : text}
+        onPress={() => setOpen(true)}
+      />
+      <DaySheet
+        visible={open}
+        title={t('accounts.date')}
+        value={value}
+        onPick={onChange}
+        onClose={() => setOpen(false)}
+      />
+    </>
   );
 }
 

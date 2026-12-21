@@ -6,7 +6,6 @@ import { ICON_PATHS } from '@/components/icon-paths';
 import { TINTS } from '@/features/accounts';
 import type { Tint } from '@/features/home';
 import { report } from '@/feedback';
-import { toIsoDate } from '@/lib/format';
 
 /** Fund types offered when creating, with their default icon and tint (design `kinds`). */
 export const FUND_TYPES = [
@@ -108,13 +107,6 @@ export const moveOf = (v: unknown): Move => (MOVES.includes(v as Move) ? (v as M
 /** Money of an account that no fund holds. */
 export const freeIn = (a: Account) =>
   Number(a.currentBalance ?? 0) - Number(a.allocatedBalance ?? 0);
-
-/** Month ends offered as a target date: this month and the 35 after it. */
-export function targetMonths(now = new Date()) {
-  return Array.from({ length: 36 }, (_, i) =>
-    toIsoDate(new Date(now.getFullYear(), now.getMonth() + i + 1, 0)),
-  );
-}
 
 /** The profile's funds, default first, reloaded each time the screen comes into view. */
 export function useFunds(includeArchived = false) {

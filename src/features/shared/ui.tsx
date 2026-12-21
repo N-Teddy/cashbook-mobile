@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import type { SharedEntry, SharedFund } from '@/api';
 import { Icon } from '@/components/icon';
 import { AppText, EmptyState } from '@/components/ui';
-import { onCard } from '@/features/accounts/ui';
+import { onCard } from '@/features/accounts/hero';
 import { goalPercent } from '@/features/funds';
 import { FundMark } from '@/features/funds/ui';
 import type { Tint } from '@/features/home';

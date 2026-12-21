@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { SpotArt } from '@/art';
 import { AppText, Button } from '@/components/ui';
 import { useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
@@ -73,7 +74,7 @@ export default function TemplateDetail() {
       }
     >
       <Receipt
-        done={done}
+        art={done ? <SpotArt name="check" size="done" /> : undefined}
         icon="list"
         tint="mint"
         mark={done ? undefined : <TemplateMark d={kinded(tpl)} size={60} />}

@@ -1,5 +1,5 @@
 import { Text, type TextProps } from 'react-native';
-import { type Palette, type TypeVariant, textStyle, useTheme } from '@/theme';
+import { type Palette, type TypeVariant, textStyle, useTheme, weighted } from '@/theme';
 
 type Tone = 'ink' | 'muted' | 'link' | 'credit' | 'debit' | 'warn' | 'onGreen';
 
@@ -18,7 +18,7 @@ export function AppText({
   return (
     <Text
       {...rest}
-      style={[textStyle(variant), { color }, center && { textAlign: 'center' }, style]}
+      style={[textStyle(variant), { color }, center && { textAlign: 'center' }, weighted(style)]}
     />
   );
 }

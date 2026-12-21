@@ -2759,6 +2759,8 @@ export interface components {
        * @example 15000
        */
       amount: number;
+      /** @description Accounts sharing the payment, adding up to `amount`; one expense is recorded per account. Replaces `accountId`. */
+      splits?: components['schemas']['CreateTransactionSplitSourceDto'][];
       /** @description Optional contact/vendor ID associated with the withdrawal */
       personId?: string;
       /** @description Optional category slug for the withdrawal */
@@ -7107,6 +7109,8 @@ export interface operations {
         startDate?: string;
         /** @description End date (YYYY-MM-DD) */
         endDate?: string;
+        /** @description Only what was paid from or received in this fund */
+        fundId?: string;
       };
       header: {
         /** @description Active Profile ID */

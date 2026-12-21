@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import { api } from '@/api';
 import { Icon } from '@/components/icon';
 import { AppText, BottomSheet, Button, EmptyState, Notice, sink } from '@/components/ui';
-import { onCard } from '@/features/accounts/ui';
+import { onCard } from '@/features/accounts/hero';
 import { FundHero, FundMark } from '@/features/funds/ui';
 import { useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
@@ -163,14 +163,17 @@ export default function SharedFundDetail() {
         amount={balance}
         currency={currency}
         hidden={hidden}
-        toggle={[t('shared.viewBalance'), t('shared.hideBalance')]}
-        breakdown={
+        more={
           fund.totalCollected > 0
-            ? [
-                split(t('shared.totals.contribution'), fund.totalCollected),
-                split(t('shared.totals.withdrawal'), fund.totalWithdrawn),
-                split(t('shared.totals.refund'), fund.totalRefunded),
-              ]
+            ? {
+                view: t('shared.viewBalance'),
+                hide: t('shared.hideBalance'),
+                rows: [
+                  split(t('shared.totals.contribution'), fund.totalCollected),
+                  split(t('shared.totals.withdrawal'), fund.totalWithdrawn),
+                  split(t('shared.totals.refund'), fund.totalRefunded),
+                ],
+              }
             : null
         }
       >

@@ -1,57 +1,101 @@
 import { router } from 'expo-router';
-import { type ReactNode, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import type { Account, Fund, Transaction } from '@/api';
-import { FundArt, type FundArtName } from '@/art';
+import { AccountArt, FundArt, type Glyph, HeroArt, isFundArt, StandArt } from '@/art';
 import { Icon } from '@/components/icon';
 import { AppText } from '@/components/ui';
 import { lookOf as accountLook } from '@/features/accounts';
-import { MoneyCard, onCard } from '@/features/accounts/ui';
-import { setHomePrefs, type Tint, txLook } from '@/features/home';
-import { Panel, Token } from '@/features/home/ui';
-import { Trail } from '@/features/labels/ui';
+import { HeroMore, HeroShare, HeroTop, HeroWho, MoneyCard, onCard } from '@/features/accounts/hero';
+import { DefaultBadge, artOf as pictureOf, Ticket } from '@/features/accounts/ui';
+import { txLook } from '@/features/home';
+import { Amount, type EntryLook, Token } from '@/features/home/ui';
 import { PersonAvatar } from '@/features/people/ui';
-import { EntryRow } from '@/features/transactions/ui';
+import { Ring } from '@/features/profiles/ui';
 import { useI18n } from '@/i18n';
+import type { TKey } from '@/i18n/translate';
 import { formatDate, formatMoney } from '@/lib/format';
 import { useTheme } from '@/theme';
 import { balanceOf, goalOf, goalPercent, lookOf } from './index';
 
-/** The icons of the six fund types are drawn as 3D art (design fundArt). */
-const ART: Partial<Record<string, FundArtName>> = {
-  wallet: 'personal',
-  shield: 'restricted',
-  folder: 'project',
-  plane: 'travel',
-  bag: 'business',
-  star: 'custom',
-};
+type Look = Pick<Fund, 'type' | 'icon' | 'color'>;
 
-/** A fund's token (design mark()): its tint, with the type's art or its icon. */
+/** A fund's picture on its tint, or the icon chosen for it (design mark()). `square`: inside a field. */
 export function FundMark({
   fund,
   size = 42,
+  square,
 }: {
-  fund: Pick<Fund, 'type' | 'icon' | 'color'>;
+  fund: Look;
   size?: number;
+  square?: boolean;
 }) {
   const { colors } = useTheme();
-  const look = lookOf(fund);
-  const art = ART[look.icon];
-  if (!art) return <Token icon={look.icon} tint={look.tint} size={size} />;
+  const { icon, tint } = lookOf(fund);
+  if (!isFundArt(icon)) return <Token icon={icon} tint={tint} size={size} round={!square} />;
   return (
     <View
       style={{
         width: size,
         height: size,
-        borderRadius: size * 0.35,
-        backgroundColor: colors.tints[look.tint].bg,
+        borderRadius: square ? size * 0.35 : size / 2,
+        backgroundColor: colors.tints[tint].bg,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
-      <FundArt name={art} size={size * 0.82} />
+      <FundArt name={icon} size={size * (square ? 0.82 : 0.68)} />
     </View>
+  );
+}
+
+/** The same picture on a pale disc, for the green cards (design pic()). */
+export function FundDisc({ fund, size = 52 }: { fund: Look; size?: number }) {
+  const { icon } = lookOf(fund);
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        backgroundColor: '#e3eddb',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      {isFundArt(icon) ? (
+        <FundArt name={icon} size={size - 10} />
+      ) : (
+        <Icon name={icon} color="#174c3c" size={size / 2} />
+      )}
+    </View>
+  );
+}
+
+/** The fund on the stage with a coin saying what happened to its money (design scene()). */
+export function FundScene({ fund, glyph }: { fund: Look; glyph: Glyph }) {
+  const { icon } = lookOf(fund);
+  return (
+    <StandArt glyph={glyph}>
+      {isFundArt(icon) ? (
+        <FundArt name={icon} size={108} />
+      ) : (
+        <View
+          style={{
+            width: 86,
+            height: 86,
+            margin: 11,
+            borderRadius: 43,
+            backgroundColor: '#1f6049',
+            boxShadow: '0 4px 0 #0d392e',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Icon name={icon} color="#fff7dc" size={46} />
+        </View>
+      )}
+    </StandArt>
   );
 }
 
@@ -89,7 +133,7 @@ export function Progress({
     ...(light ? { color: '#ecf9ed' } : {}),
   };
   return (
-    <View style={{ marginTop: 12 }}>
+    <View style={{ marginTop: light ? 12 : 9 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View
           style={{
@@ -127,7 +171,7 @@ export function Progress({
   );
 }
 
-/** One fund in a list (design .aCard in funds): mark, name, default star, accounts, balance, progress. */
+/** One fund in a list, as a ticket (design cards()). */
 export function FundCard({
   fund,
   currency,
@@ -142,237 +186,131 @@ export function FundCard({
   const { t, lang } = useI18n();
   const { colors } = useTheme();
   const count = useCountText();
+  const { icon, tint } = lookOf(fund);
   return (
-    <Pressable
-      accessibilityRole="button"
+    <Ticket
+      tint={tint}
+      stub={
+        isFundArt(icon) ? (
+          <FundArt name={icon} size={48} />
+        ) : (
+          <Icon name={icon} color={colors.tints[tint].fg} size={27} />
+        )
+      }
+      name={fund.name}
+      badge={fund.isDefault ? <DefaultBadge /> : null}
+      sub={
+        fund.accountCount
+          ? count(fund.accountCount)
+          : t(fund.archivedAt ? 'funds.archivedOne' : 'funds.noMoney')
+      }
+      amount={formatMoney(balanceOf(fund), currency, lang, { hidden })}
+      currency={currency}
       onPress={onPress}
-      style={({ pressed }) => ({
-        backgroundColor: pressed ? colors.pressedBg : colors.paper,
-        borderRadius: 22,
-        borderWidth: 1,
-        borderColor: colors.line,
-        paddingVertical: 10,
-        paddingHorizontal: 13,
-        marginBottom: 9,
-      })}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
-        <FundMark fund={fund} />
-        <View style={{ flex: 1 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <AppText
-              tone="ink"
-              numberOfLines={1}
-              style={{ fontSize: 14, fontWeight: '700', letterSpacing: -0.3, flexShrink: 1 }}
-            >
-              {fund.name}
-            </AppText>
-            {fund.isDefault ? <DefaultStar /> : null}
-          </View>
-          <AppText variant="small" style={{ fontSize: 12, marginTop: 3 }}>
-            {fund.accountCount
-              ? count(fund.accountCount)
-              : t(fund.archivedAt ? 'funds.archivedOne' : 'funds.noMoney')}
-          </AppText>
-        </View>
-        <AppText
-          tone="ink"
-          numberOfLines={1}
-          style={{
-            fontSize: 16,
-            fontWeight: '700',
-            letterSpacing: -0.55,
-            fontVariant: ['tabular-nums'],
-          }}
-        >
-          {formatMoney(balanceOf(fund), currency, lang, { hidden })}
-        </AppText>
-        <Icon name="next" color={colors.muted} size={15} />
-      </View>
       <Progress fund={fund} currency={currency} hidden={hidden} />
-    </Pressable>
-  );
-}
-
-/** Round green star next to the default fund's name (design .fName .aDefault). */
-export function DefaultStar() {
-  const { t } = useI18n();
-  return (
-    <View
-      accessibilityLabel={t('accounts.default')}
-      style={{ backgroundColor: '#e5f3e5', borderRadius: 12, padding: 4 }}
-    >
-      <Icon name="star" color="#205840" size={11} fill />
-    </View>
+    </Ticket>
   );
 }
 
 export type HeroPart = { account: Account; amount: number };
 
 /**
- * Dark money card of the funds pages (design hero()): label with the hide switch, a count, the
- * amount, then `children` (allocation bar or savings progress) and an expandable `breakdown`.
+ * Green balance card of the funds pages (design hero()): `who` it is about, the amount, then
+ * `children` (bar, tiles or progress) and what is behind it.
  */
 export function FundHero({
+  who,
+  art,
   label,
   count,
   amount,
   currency,
   hidden,
-  breakdown,
-  toggle,
+  more,
   children,
 }: {
+  who?: { mark: ReactNode; name: string; sub: string; hint?: string; onPress?: () => void };
+  /** Picture at the right, on the overviews. */
+  art?: 'funds' | 'shared';
   label: string;
-  count: string;
+  count: ReactNode;
   amount: number;
   currency: string;
   hidden: boolean;
-  /** Shown under "View breakdown"; null hides the switch. */
-  breakdown?: ReactNode;
-  /** The switch's texts when closed and open; account breakdown by default. */
-  toggle?: [string, string];
+  /** Opened by the link at the foot of the card; null when there is nothing behind the balance. */
+  more?: { view: string; hide: string; title?: string; rows: ReactNode } | null;
   children?: ReactNode;
 }) {
-  const { t, lang } = useI18n();
-  const [open, setOpen] = useState(false);
-  const [view, hide] = toggle ?? [t('funds.viewBreakdown'), t('funds.hideBreakdown')];
+  const { lang } = useI18n();
+  const pictured = art && amount < 1e9;
   return (
     <MoneyCard>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t(hidden ? 'accounts.showBalances' : 'accounts.hideBalances')}
-          onPress={() => setHomePrefs({ hideBalances: !hidden })}
-          hitSlop={10}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 7, flex: 1 }}
-        >
-          <AppText variant="label" style={{ color: onCard.soft }}>
-            {label}
-          </AppText>
-          <Icon name={hidden ? 'hide' : 'eye'} color={onCard.soft} size={17} />
-        </Pressable>
-        <AppText variant="small" style={{ color: onCard.soft }}>
-          {count}
-        </AppText>
+      {who ? <HeroWho {...who} /> : null}
+      {pictured ? <HeroArt name={art} /> : null}
+      <HeroTop label={label} hidden={hidden} right={count} ruled={!!who} />
+      <View style={{ marginTop: 6, paddingRight: pictured ? 62 : 0 }}>
+        <Amount
+          text={formatMoney(amount, currency, lang, { hidden })}
+          currency={currency}
+          size={34}
+          unit={17}
+          color={onCard.strong}
+        />
       </View>
-      <AppText
-        variant="display"
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.4}
-        style={{ color: onCard.strong, fontSize: 33, lineHeight: 43, marginTop: 6 }}
-      >
-        {formatMoney(amount, currency, lang, { hidden })}
-      </AppText>
       {hidden ? null : children}
-      {!hidden && breakdown ? (
-        <>
-          {open ? <View style={{ marginTop: 16, gap: 12 }}>{breakdown}</View> : null}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ expanded: open }}
-            onPress={() => setOpen(!open)}
-            hitSlop={8}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 6,
-              marginTop: 16,
-            }}
-          >
-            <AppText variant="label" style={{ color: onCard.soft }}>
-              {open ? hide : view}
-            </AppText>
-            <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}>
-              <Icon name="down" color={onCard.soft} size={16} />
-            </View>
-          </Pressable>
-        </>
+      {!hidden && more ? (
+        <HeroMore view={more.view} hide={more.hide} title={more.title}>
+          {more.rows}
+        </HeroMore>
       ) : null}
     </MoneyCard>
   );
 }
 
-/** The accounts behind a fund balance, with their share (FundHero breakdown); null when empty. */
-export function accountParts(parts: HeroPart[], title: string, currency: string) {
-  const total = parts.reduce((s, p) => s + p.amount, 0);
-  return total > 0 ? <AccountParts parts={parts} title={title} currency={currency} /> : null;
+/** The accounts behind a fund balance with their share, for FundHero; null when they hold nothing. */
+export function useAccountParts() {
+  const { t, lang } = useI18n();
+  return (parts: HeroPart[], title: string, currency: string) => {
+    const total = parts.reduce((s, p) => s + p.amount, 0);
+    if (total <= 0) return null;
+    return {
+      view: t('funds.viewBreakdown'),
+      hide: t('funds.hideBreakdown'),
+      title,
+      rows: parts.map(({ account, amount }) => {
+        const art = pictureOf(account);
+        return (
+          <HeroShare
+            key={account.id}
+            mark={
+              art ? (
+                <AccountArt name={art} size={29} />
+              ) : (
+                <Icon name={accountLook(account).icon} color="#ffffff" size={17} />
+              )
+            }
+            name={account.name}
+            amount={formatMoney(amount, currency, lang)}
+            share={amount / total}
+            color="#ffc565"
+            onPress={() => router.push({ pathname: '/accounts/[id]', params: { id: account.id } })}
+          />
+        );
+      }),
+    };
+  };
 }
 
-function AccountParts({
-  parts,
-  title,
-  currency,
-}: {
-  parts: HeroPart[];
-  title: string;
-  currency: string;
-}) {
-  const { lang } = useI18n();
-  const total = parts.reduce((s, p) => s + p.amount, 0);
+/** The fund being set up, ringed, with its name (design .aPreview). */
+export function Preview({ fund }: { fund: Look & Pick<Fund, 'name'> }) {
+  const { colors } = useTheme();
   return (
-    <>
-      <AppText variant="label" style={{ color: onCard.soft }}>
-        {title}
-      </AppText>
-      {parts.map(({ account, amount: v }) => (
-        <Pressable
-          key={account.id}
-          accessibilityRole="button"
-          onPress={() => router.push({ pathname: '/accounts/[id]', params: { id: account.id } })}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}
-        >
-          <Token {...accountLook(account)} size={29} iconSize={15} />
-          <View style={{ flex: 1, gap: 6 }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 9 }}>
-              <AppText
-                variant="label"
-                numberOfLines={1}
-                style={{ color: onCard.strong, flexShrink: 1 }}
-              >
-                {account.name}
-              </AppText>
-              <AppText variant="label" style={{ color: onCard.strong }}>
-                {formatMoney(v, currency, lang)}
-              </AppText>
-            </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
-              <View
-                style={{
-                  flex: 1,
-                  height: 5,
-                  borderRadius: 5,
-                  overflow: 'hidden',
-                  backgroundColor: '#ffffff33',
-                }}
-              >
-                <View
-                  style={{
-                    width: `${(100 * v) / total}%`,
-                    height: 5,
-                    borderRadius: 5,
-                    backgroundColor: '#ffc565',
-                  }}
-                />
-              </View>
-              <AppText variant="small" style={{ color: onCard.soft, fontSize: 11 }}>
-                {Math.round((100 * v) / total)}%
-              </AppText>
-            </View>
-          </View>
-        </Pressable>
-      ))}
-    </>
-  );
-}
-
-export function Preview({ fund }: { fund: Pick<Fund, 'type' | 'icon' | 'color' | 'name'> }) {
-  return (
-    <View style={{ alignItems: 'center', gap: 9, marginTop: 10, marginBottom: 6 }}>
-      <FundMark fund={fund} size={60} />
-      <AppText variant="bodyStrong" center numberOfLines={1}>
+    <View style={{ alignItems: 'center', gap: 18, marginTop: 20, marginBottom: 26 }}>
+      <Ring color={colors.hero.stitch} gap={5}>
+        <FundMark fund={fund} size={84} />
+      </Ring>
+      <AppText variant="heading" center numberOfLines={1} style={{ fontSize: 20 }}>
         {fund.name}
       </AppText>
     </View>
@@ -383,11 +321,13 @@ export function Preview({ fund }: { fund: Pick<Fund, 'type' | 'icon' | 'color' |
 export function FundLine({
   fund,
   amount,
+  currency,
   sub,
   onPress,
 }: {
-  fund: Pick<Fund, 'type' | 'icon' | 'color' | 'name'>;
+  fund: Look & Pick<Fund, 'name'>;
   amount?: string;
+  currency?: string;
   sub?: string;
   onPress?: () => void;
 }) {
@@ -402,20 +342,18 @@ export function FundLine({
         alignItems: 'center',
         gap: 11,
         backgroundColor: colors.paper,
-        borderRadius: 18,
-        minHeight: 64,
-        paddingVertical: 10,
+        borderRadius: 19,
+        borderWidth: 1,
+        borderColor: colors.line,
+        minHeight: 74,
+        paddingVertical: 13,
         paddingHorizontal: 13,
-        marginTop: 8,
+        marginTop: 6,
       }}
     >
-      <FundMark fund={fund} size={39} />
-      <View style={{ flex: 1 }}>
-        <AppText
-          tone="ink"
-          numberOfLines={1}
-          style={{ fontSize: 14, fontWeight: '700', letterSpacing: -0.3 }}
-        >
+      <FundMark fund={fund} size={45} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <AppText variant="bodyStrong" numberOfLines={1} style={{ fontSize: 15 }}>
           {fund.name}
         </AppText>
         {sub ? (
@@ -425,61 +363,32 @@ export function FundLine({
         ) : null}
       </View>
       {amount ? (
-        <AppText tone="ink" style={{ fontSize: 17, fontWeight: '700', letterSpacing: -0.55 }}>
-          {amount}
-        </AppText>
+        <View style={{ maxWidth: '50%' }}>
+          <Amount text={amount} currency={currency ?? ''} size={17} unit={10} color={colors.ink} />
+        </View>
       ) : null}
       {onPress ? <Icon name="next" color={colors.muted} size={17} /> : null}
     </Pressable>
   );
 }
 
-/** A fund's entries, seen from the fund: money in is green (design history()). */
-export function FundRows({
-  items,
-  hidden,
-  trail,
-}: {
-  items: Transaction[];
-  hidden: boolean;
-  /** Category and tags under each row (the statement shows them, the fund page does not). */
-  trail?: boolean;
-}) {
-  const { t, lang } = useI18n();
-  return (
-    <Panel style={{ paddingHorizontal: 15, borderRadius: 22 }}>
-      {items.map((tx, i) => {
-        const look = txLook(tx, t);
-        // Seen from the fund a transfer leg leaves it; the account view calls that neutral.
-        const sign = tx.type === 'transfer' || tx.type === 'expense' ? -1 : look.sign || 1;
-        const person = tx.people?.[0];
-        const tint: Tint = tx.isReversed ? 'stone' : sign > 0 ? 'mint' : 'gold';
-        return (
-          <EntryRow
-            key={tx.id}
-            first={i === 0}
-            icon={sign > 0 ? 'incoming' : 'outgoing'}
-            tint={tint}
-            mark={person ? <PersonAvatar person={person} size={39} /> : undefined}
-            title={look.title || t('tx.entry')}
-            sub={[
-              formatDate(tx.date, lang, 'short'),
-              tx.isReversed ? t('accounts.reversed') : tx.account?.name,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-            value={formatMoney(Math.abs(Number(tx.amount)) * sign, tx.currency, lang, {
-              hidden,
-              signed: true,
-            })}
-            positive={sign > 0}
-            dim={tx.isReversed}
-            trail={trail ? <Trail category={tx.category} tags={tx.tags} /> : undefined}
-            top={trail && !!tx.tags?.length}
-            onPress={() => router.push({ pathname: '/transactions/[id]', params: { id: tx.id } })}
-          />
-        );
-      })}
-    </Panel>
-  );
-}
+/** Names a fund's entries as seen from the fund: a transfer takes money out of it (design entries()). */
+export const fundLook =
+  (t: (k: TKey) => string): EntryLook =>
+  (tx: Transaction) => {
+    const look = txLook(tx, t);
+    const sign = tx.type === 'transfer' || tx.type === 'expense' ? -1 : look.sign || 1;
+    const person = tx.people?.[0];
+    return {
+      title: look.title || t('tx.entry'),
+      sign,
+      tint: tx.isReversed ? 'stone' : sign > 0 ? 'mint' : 'gold',
+      icon:
+        tx.type === 'expense'
+          ? 'basket'
+          : tx.type === 'transfer' || tx.linkedTransactionId
+            ? 'swap'
+            : 'coin',
+      ...(person ? { mark: <PersonAvatar person={person} size={40} /> } : {}),
+    };
+  };

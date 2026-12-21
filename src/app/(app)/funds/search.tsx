@@ -37,7 +37,7 @@ export default function SearchFunds() {
         />
       ))}
       {found && !found.length && (
-        <EmptyState icon="search" title={t('funds.noMatchTitle')} text={t('funds.noMatchText')} />
+        <EmptyState art="lens" title={t('funds.noMatchTitle')} text={t('funds.noMatchText')} />
       )}
     </Desk>
   );

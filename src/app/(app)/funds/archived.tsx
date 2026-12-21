@@ -28,7 +28,7 @@ export default function ArchivedFunds() {
       ))}
       {archived && !archived.length && (
         <EmptyState
-          icon="archive"
+          art="crate"
           title={t('funds.archivedEmptyTitle')}
           text={t('funds.archivedEmptyText')}
         />

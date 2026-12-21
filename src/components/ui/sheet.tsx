@@ -1,12 +1,14 @@
 import { BottomSheetFlatList, BottomSheetModal, BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { type ReactNode, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import { BackHandler, Keyboard, useWindowDimensions, View } from 'react-native';
+import { BackHandler, Keyboard, Pressable, useWindowDimensions, View } from 'react-native';
 import { Easing } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme';
+import { Icon } from '../icon';
+import { DashedLine } from './dashed';
 import { SearchField } from './field';
-import { ListRow } from './row';
+import { rowTint } from './press';
 import {
   Grip,
   SHEET_SPRING,
@@ -122,6 +124,8 @@ export function BottomSheet({
 
 /** Lists longer than this get a tall sheet, and only draw the rows on screen. */
 const LONG = 12;
+/** Up to this many are read at a glance: no search field. */
+const FEW = 6;
 
 type PickerProps<T> = {
   visible: boolean;
@@ -132,11 +136,88 @@ type PickerProps<T> = {
   labelOf: (item: T) => string;
   subtitleOf?: (item: T) => string | undefined;
   leadingOf?: (item: T) => ReactNode;
+  /** An amount or a word on the right. */
+  amountOf?: (item: T) => string | undefined;
+  /** Why an item cannot be chosen now, if so (design lockedRow()). */
+  lockedOf?: (item: T) => string | null | undefined;
   selected?: string;
   onPick: (item: T) => void;
   /** A first row meaning "none of these" (Ask me each time, Unallocated); checked when nothing is. */
   none?: { label: string; onPick: () => void };
 };
+
+/** One choice of a picker: mark, name and line, then its value and a check, a lock or a chevron. */
+function PickRow({
+  title,
+  sub,
+  leading,
+  value,
+  on,
+  locked,
+  first,
+  onPress,
+}: {
+  title: string;
+  sub?: string;
+  leading?: ReactNode;
+  value?: string;
+  on?: boolean;
+  locked?: boolean;
+  first?: boolean;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: on, disabled: locked }}
+      disabled={locked}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        minHeight: leading || sub ? 66 : 52,
+        paddingVertical: 10,
+        ...rowTint(pressed),
+      })}
+    >
+      {first ? null : <DashedLine color={colors.line} />}
+      {leading ? <View style={{ opacity: locked ? 0.55 : 1 }}>{leading}</View> : null}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <AppText
+          variant="bodyStrong"
+          tone={locked ? 'muted' : 'ink'}
+          numberOfLines={1}
+          style={{ fontSize: 14.5 }}
+        >
+          {title}
+        </AppText>
+        {sub ? (
+          <AppText variant="small" style={{ fontSize: 12, marginTop: 2 }}>
+            {sub}
+          </AppText>
+        ) : null}
+      </View>
+      {value ? (
+        <AppText
+          variant="label"
+          tone={locked ? 'muted' : 'ink'}
+          style={{ fontSize: 13, fontVariant: ['tabular-nums'] }}
+        >
+          {value}
+        </AppText>
+      ) : null}
+      {locked || on || leading ? (
+        <Icon
+          name={locked ? 'lock' : on ? 'check' : 'next'}
+          color={on && !locked ? colors.credit : colors.muted}
+          size={17}
+        />
+      ) : null}
+    </Pressable>
+  );
+}
 
 /** Searchable list in a bottom sheet. Countries use it with flag, name and currency; categories reuse it. */
 export function PickerSheet<T>({
@@ -148,6 +229,8 @@ export function PickerSheet<T>({
   labelOf,
   subtitleOf,
   leadingOf,
+  amountOf,
+  lockedOf,
   selected,
   onPick,
   none,
@@ -168,13 +251,16 @@ export function PickerSheet<T>({
     setQuery('');
     onClose();
   };
-  const row = (item: T) => (
-    <ListRow
+  const row = (item: T, i: number) => (
+    <PickRow
       key={keyOf(item)}
+      first={!i && !none}
       title={labelOf(item)}
-      subtitle={subtitleOf?.(item)}
+      sub={lockedOf?.(item) ?? subtitleOf?.(item)}
       leading={leadingOf?.(item)}
-      trailing={keyOf(item) === selected ? <AppText tone="credit">✓</AppText> : <View />}
+      value={amountOf?.(item)}
+      locked={!!lockedOf?.(item)}
+      on={keyOf(item) === selected}
       onPress={() => {
         onPick(item);
         close();
@@ -182,9 +268,10 @@ export function PickerSheet<T>({
     />
   );
   const first = none ? (
-    <ListRow
+    <PickRow
+      first
       title={none.label}
-      trailing={!selected ? <AppText tone="credit">✓</AppText> : <View />}
+      on={!selected}
       onPress={() => {
         none.onPick();
         close();
@@ -192,25 +279,37 @@ export function PickerSheet<T>({
     />
   ) : null;
   const empty = (
-    <AppText center style={{ marginTop: 24, color: colors.muted }}>
+    <AppText center style={{ marginVertical: 20, color: colors.muted }}>
       —
     </AppText>
   );
   return (
     <BottomSheet visible={visible} onClose={onClose} title={title} fill={long}>
-      <SearchField value={query} onChangeText={setQuery} placeholder={t('common.search')} />
+      {items.length > FEW ? (
+        <View style={{ marginBottom: 12 }}>
+          <SearchField value={query} onChangeText={setQuery} placeholder={t('common.search')} />
+        </View>
+      ) : null}
       {long ? (
         <BottomSheetFlatList
           data={shown}
           keyExtractor={keyOf}
           keyboardShouldPersistTaps="handled"
-          style={{ flex: 1, marginTop: 4 }}
+          style={{ flex: 1 }}
           ListHeaderComponent={first}
-          renderItem={({ item }: { item: T }) => row(item)}
+          renderItem={({ item, index }: { item: T; index: number }) => row(item, index)}
           ListEmptyComponent={empty}
         />
       ) : (
-        <View style={{ marginTop: 4 }}>
+        <View
+          style={{
+            paddingHorizontal: 15,
+            borderRadius: 22,
+            borderWidth: 1,
+            borderColor: colors.line,
+            backgroundColor: colors.paper,
+          }}
+        >
           {first}
           {shown.length ? shown.map(row) : empty}
         </View>

@@ -121,7 +121,9 @@ export function SectionLine({
               }}
             >
               <Icon name={linkIcon} color={colors.link} size={16} />
-              <AppText variant="link">{link}</AppText>
+              <AppText variant="link" style={{ color: colors.link }}>
+                {link}
+              </AppText>
             </View>
           ) : undefined}
         </Button>
@@ -480,8 +482,8 @@ export function Panel({ children, style }: { children: ReactNode; style?: object
   );
 }
 
-/** How a list names its entries; `via` stands in place of the account. */
-export type EntryLook = (tx: Transaction) => TxLook & { via?: string };
+/** How a list names its entries; `via` stands in place of the account, `mark` of the token. */
+export type EntryLook = (tx: Transaction) => TxLook & { via?: string; mark?: ReactNode };
 
 /** What the small line says in place of the account, where every entry is in the same one. */
 type Via = (tx: Transaction) => string;
@@ -547,7 +549,7 @@ export function TransactionDays({
   const { colors } = useTheme();
   const lastDay = useLastDay(items, more, query);
   return groupByDay(items).map((day, d, days) => {
-    const total = dayTotal(more && d === days.length - 1 ? lastDay : day.items);
+    const total = dayTotal(more && d === days.length - 1 ? lastDay : day.items, look);
     return (
       <Panel
         key={day.key}
@@ -704,7 +706,9 @@ function Entry({
         </View>
       )}
       <View>
-        {mark ? (
+        {look.mark ? (
+          look.mark
+        ) : mark ? (
           <LabelMark item={mark} size={40} iconSize={20} />
         ) : (
           <Token icon={look.icon} tint={look.tint} size={40} round iconSize={20} />

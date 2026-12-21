@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { type AccountType, api } from '@/api';
+import { AccountArt } from '@/art';
 import { Icon } from '@/components/icon';
 import { AppText, BottomSheet, Button, Notice, sink, TextField, Toggle } from '@/components/ui';
 import {
@@ -16,7 +17,7 @@ import {
 import { AccountDisc, AccountStamp, IconChoice, Swatch } from '@/features/accounts/ui';
 import { Desk, FlowHead } from '@/features/home/desk';
 import { PersonConfirm } from '@/features/people/ui';
-import { loadCurrencies, useActiveProfile, useLoad } from '@/features/profiles';
+import { ACCOUNT_KINDS, loadCurrencies, useActiveProfile, useLoad } from '@/features/profiles';
 import { AccountHero, Ring } from '@/features/profiles/ui';
 import { useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
@@ -34,6 +35,12 @@ function EditLoader({ id }: { id: string }) {
   const { account } = useAccount(id);
   return account ? <Editor type={account.type} account={account} /> : null;
 }
+
+/** The six account types are pictures, the other icons are drawn as they are. */
+const pictureOf = (icon: string) => {
+  const art = ACCOUNT_KINDS.find((k) => k.art === icon)?.art;
+  return art && <AccountArt name={art} size={38} />;
+};
 
 function Editor({
   type,
@@ -250,7 +257,13 @@ function Editor({
           }}
         >
           {ACCOUNT_ICONS.map((x) => (
-            <IconChoice key={x} name={x} art on={look.icon === x} onPress={() => setIcon(x)} />
+            <IconChoice
+              key={x}
+              name={x}
+              picture={pictureOf(x)}
+              on={look.icon === x}
+              onPress={() => setIcon(x)}
+            />
           ))}
         </View>
         <Button label={t('common.done')} onPress={() => setStyling(false)} />

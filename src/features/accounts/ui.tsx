@@ -1,34 +1,33 @@
 import { router } from 'expo-router';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Account } from '@/api';
-import { AccountArt, StackArt } from '@/art';
+import { AccountArt } from '@/art';
 import { Icon, type IconName } from '@/components/icon';
 import {
   AppText,
   BottomSheet,
   Button,
+  DashedLine,
   EmptyState,
   rowTint,
   Screen,
   sink,
   Title,
 } from '@/components/ui';
-import type { FundPart } from '@/features/funds';
 import { type MoneyTab, setMoneyTab } from '@/features/funds/tab';
-import { setHomePrefs, type Tint, useHomePrefs } from '@/features/home';
-import { Amount, Panel, STITCH, Token } from '@/features/home/ui';
+import { type Tint, useHomePrefs } from '@/features/home';
+import { Amount, Panel, Token } from '@/features/home/ui';
 import { Segment } from '@/features/labels/ui';
 import { ACCOUNT_KINDS } from '@/features/profiles';
-import { DashedLine, HeroPanel } from '@/features/profiles/ui';
 import { useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
 import { useTheme } from '@/theme';
-import { kindLine, lookOf, sumBalances } from './index';
+import { kindLine, lookOf } from './index';
 
 type Look = Pick<Account, 'type' | 'icon' | 'color'>;
-const artOf = (a: Look) => ACCOUNT_KINDS.find((k) => k.art === lookOf(a).icon)?.art;
+export const artOf = (a: Look) => ACCOUNT_KINDS.find((k) => k.art === lookOf(a).icon)?.art;
 
 /** An account's picture on its tint, or the icon chosen for it (design accountStamp()). */
 export function AccountStamp({ account, size = 36 }: { account: Look; size?: number }) {
@@ -134,22 +133,34 @@ const notch = {
   borderRadius: 7,
 } as const;
 
-/** One account as a ticket: its picture on a tinted stub, then its name and balance (design .aCard). */
-export function AccountCard({
-  account,
-  hidden,
+/** A row as a ticket: its picture on a tinted stub, then its name, a line and an amount (design .aCard). */
+export function Ticket({
+  tint,
+  stub,
+  name,
+  badge,
+  sub,
+  amount,
+  currency,
+  note,
+  children,
   onPress,
 }: {
-  account: Account;
-  hidden: boolean;
+  tint: Tint;
+  stub: ReactNode;
+  name: string;
+  /** Beside the name (Default, Closed). */
+  badge?: ReactNode;
+  sub: string;
+  amount: string;
+  currency: string;
+  /** Small text on the amount's line. */
+  note?: string | null;
+  /** Under the amount (progress to a target). */
+  children?: ReactNode;
   onPress: () => void;
 }) {
-  const { t, lang } = useI18n();
   const { colors } = useTheme();
-  const { icon, tint } = lookOf(account);
-  const art = artOf(account);
-  const allocated = Number(account.allocatedBalance ?? 0);
-  const money = (v: number) => formatMoney(v, account.currency, lang, { hidden });
   return (
     <Pressable
       accessibilityRole="button"
@@ -172,11 +183,7 @@ export function AccountCard({
           backgroundColor: colors.tints[tint].bg,
         }}
       >
-        {art ? (
-          <AccountArt name={art} size={48} />
-        ) : (
-          <Icon name={icon} color={colors.tints[tint].fg} size={27} />
-        )}
+        {stub}
       </View>
       <View style={{ position: 'absolute', left: 75, top: 0, bottom: 0 }}>
         <DashedLine vertical color="#17392f33" />
@@ -202,12 +209,12 @@ export function AccountCard({
           }}
         >
           <AppText variant="bodyStrong" numberOfLines={1} style={{ fontSize: 15.5, flexShrink: 1 }}>
-            {account.name}
+            {name}
           </AppText>
-          {account.isDefault ? <DefaultBadge /> : null}
+          {badge}
         </View>
         <AppText variant="small" numberOfLines={1} style={{ fontSize: 12, marginTop: 2 }}>
-          {kindLine(account, t)}
+          {sub}
         </AppText>
         <View
           style={{
@@ -219,329 +226,59 @@ export function AccountCard({
             marginTop: 8,
           }}
         >
-          <Amount
-            text={money(Number(account.currentBalance ?? 0))}
-            currency={account.currency}
-            size={21}
-            unit={11.5}
-            color={colors.ink}
-          />
-          {allocated > 0 && !hidden ? (
+          <Amount text={amount} currency={currency} size={21} unit={11.5} color={colors.ink} />
+          {note ? (
             <AppText variant="small" style={{ fontSize: 11.5 }}>
-              {t('accounts.allocated', {
-                amount: money(allocated).slice(0, -account.currency.length - 1),
-              })}
+              {note}
             </AppText>
           ) : null}
         </View>
+        {children}
       </View>
     </Pressable>
   );
 }
 
-/** Light text on the money card. */
-export const onCard = { soft: '#d7e8df', strong: '#ffffff' };
-const CARD_LINE = '#ffffff3d';
-
-/** Stitched green balance card (design .aBalance). */
-export function MoneyCard({ children }: { children: ReactNode }) {
-  return (
-    <HeroPanel
-      round={24}
-      stitch={STITCH}
-      style={{ paddingTop: 19, paddingHorizontal: 21, paddingBottom: 18 }}
-    >
-      {children}
-    </HeroPanel>
-  );
-}
-
-/**
- * What the accounts hold (design balanceCard()): the total, how much of it funds have set aside, and
- * which funds. `single`: one account, named on top and opening its information.
- */
-export function BalanceHero({
-  accounts,
-  single,
-  currency,
-  parts,
+/** One account in a list (design .aCard). */
+export function AccountCard({
+  account,
   hidden,
+  onPress,
 }: {
-  accounts: Account[];
-  single?: boolean;
-  currency: string;
-  /** The funds holding this money; empty until they are loaded. */
-  parts: FundPart[];
+  account: Account;
   hidden: boolean;
+  onPress: () => void;
 }) {
   const { t, lang } = useI18n();
-  const [open, setOpen] = useState(false);
-  const [all, setAll] = useState(false);
-  const money = (v: number) => formatMoney(v, currency, lang, { hidden });
-  const total = sumBalances(accounts);
-  const used = accounts.reduce((n, a) => n + Number(a.allocatedBalance ?? 0), 0);
-  const have = used > 0 && !hidden;
-  const [one] = accounts;
-  const segments = parts.length ? parts : [{ id: 'all', color: '#86e2b5', amount: used }];
-  const legend = (name: string, value: number, color: string) => (
-    <View
-      style={{
-        flex: 1,
-        minWidth: 0,
-        paddingTop: 9,
-        paddingHorizontal: 11,
-        paddingBottom: 8,
-        borderRadius: 14,
-        backgroundColor: '#ffffff14',
-      }}
-    >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: color }} />
-        <AppText numberOfLines={1} style={{ color: '#f1f6e9', fontSize: 12, lineHeight: 17 }}>
-          {name}
-        </AppText>
-      </View>
-      <View style={{ marginTop: 3 }}>
-        <Amount text={money(value)} currency={currency} size={16} unit={10} color={onCard.strong} />
-      </View>
-    </View>
-  );
+  const { colors } = useTheme();
+  const { icon, tint } = lookOf(account);
+  const art = artOf(account);
+  const allocated = Number(account.allocatedBalance ?? 0);
+  const money = (v: number) => formatMoney(v, account.currency, lang, { hidden });
   return (
-    <MoneyCard>
-      {single ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityHint={t('accounts.info')}
-          onPress={() => router.push({ pathname: '/accounts/info', params: { id: one.id } })}
-          style={({ pressed }) => ({
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 12,
-            marginBottom: 15,
-            ...sink(pressed),
-          })}
-        >
-          <AccountDisc account={one} />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <AppText
-              variant="bodyStrong"
-              numberOfLines={1}
-              style={{ color: '#fff7dc', fontSize: 17 }}
-            >
-              {one.name}
-            </AppText>
-            <AppText
-              variant="small"
-              numberOfLines={1}
-              style={{ color: '#bcd6a7', fontSize: 12, marginTop: 2 }}
-            >
-              {kindLine(one, t)}
-            </AppText>
-          </View>
-          <Icon name="next" color="#bcd6a7" size={16} />
-        </Pressable>
-      ) : total < 1e9 ? (
-        <StackArt />
-      ) : null}
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 10,
-          paddingTop: single ? 14 : 0,
-        }}
-      >
-        {single ? <DashedLine color={CARD_LINE} /> : null}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t(hidden ? 'accounts.showBalances' : 'accounts.hideBalances')}
-          onPress={() => setHomePrefs({ hideBalances: !hidden })}
-          hitSlop={10}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
-        >
-          <AppText variant="label" style={{ color: '#e0eee1', fontSize: 13 }}>
-            {t(single ? 'accounts.accountBalance' : 'accounts.total')}
-          </AppText>
-          <Icon name={hidden ? 'hide' : 'eye'} color="#e0eee1" size={18} />
-        </Pressable>
-        {single ? (
-          one.isDefault && <DefaultBadge onHero />
+    <Ticket
+      tint={tint}
+      stub={
+        art ? (
+          <AccountArt name={art} size={48} />
         ) : (
-          <AppText variant="label" style={{ color: '#e0eee1', fontSize: 12 }}>
-            {accounts.length === 1
-              ? t('accounts.countOne')
-              : t('accounts.countMany', { count: accounts.length })}
-          </AppText>
-        )}
-      </View>
-      <View style={{ marginTop: 6, paddingRight: single ? 0 : 62 }}>
-        <Amount text={money(total)} currency={currency} size={34} unit={14} color={onCard.strong} />
-      </View>
-      {have ? (
-        <>
-          <View
-            style={{ flexDirection: 'row', gap: 3, height: 11, marginTop: 14, marginBottom: 13 }}
-          >
-            {segments.map((p) => (
-              <View
-                key={p.id}
-                style={{
-                  flexGrow: p.amount,
-                  flexBasis: 0,
-                  minWidth: 6,
-                  borderRadius: 6,
-                  backgroundColor: p.color,
-                }}
-              />
-            ))}
-            {total > used ? (
-              <View
-                style={{
-                  flexGrow: total - used,
-                  flexBasis: 0,
-                  borderRadius: 6,
-                  backgroundColor: '#ffffff2b',
-                }}
-              />
-            ) : null}
-          </View>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            {legend(t('accounts.allocatedLabel'), used, '#86e2b5')}
-            {legend(t('funds.unallocated'), total - used, '#ffffff69')}
-          </View>
-        </>
-      ) : null}
-      {have && parts.length ? (
-        <>
-          {open ? (
-            <View style={{ marginTop: 14, paddingTop: 13, gap: 11 }}>
-              <DashedLine color={CARD_LINE} />
-              <AppText style={{ color: '#d3e5d7', fontSize: 12, lineHeight: 17 }}>
-                {t('accounts.share')}
-              </AppText>
-              {(all ? parts : parts.slice(0, 5)).map((p) => (
-                <FundShare
-                  key={p.id}
-                  part={p}
-                  share={p.amount / parts.reduce((n, x) => n + x.amount, 0)}
-                  amount={money(p.amount)}
-                />
-              ))}
-              {parts.length > 5 ? (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => setAll(!all)}
-                  hitSlop={8}
-                  style={{ alignSelf: 'center', paddingVertical: 4 }}
-                >
-                  <AppText variant="label" style={{ color: onCard.strong, fontSize: 12 }}>
-                    {all ? t('accounts.topFive') : t('accounts.allParts', { count: parts.length })}
-                  </AppText>
-                </Pressable>
-              ) : null}
-            </View>
-          ) : null}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ expanded: open }}
-            onPress={() => setOpen(!open)}
-            hitSlop={8}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 7,
-              marginTop: 14,
-              marginBottom: -4,
-              paddingTop: 12,
-            }}
-          >
-            <DashedLine color={CARD_LINE} />
-            <AppText variant="label" style={{ color: onCard.strong, fontSize: 13 }}>
-              {t(open ? 'accounts.hideFunds' : 'accounts.viewFunds')}
-            </AppText>
-            <View style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}>
-              <Icon name="down" color={onCard.strong} size={16} />
-            </View>
-          </Pressable>
-        </>
-      ) : null}
-    </MoneyCard>
-  );
-}
-
-/** One fund's share of the money set aside (design .aPart); opens the fund. */
-function FundShare({ part, share, amount }: { part: FundPart; share: number; amount: string }) {
-  const { lang } = useI18n();
-  const text = { color: onCard.strong, fontSize: 13 };
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => router.push({ pathname: '/funds/[id]', params: { id: part.id } })}
-      style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 10,
-        ...sink(pressed),
-      })}
-    >
-      <View
-        style={{
-          width: 34,
-          height: 34,
-          borderRadius: 17,
-          alignItems: 'center',
-          justifyContent: 'center',
-          backgroundColor: '#ffffff17',
-        }}
-      >
-        <Icon name={part.icon} color={part.color} size={17} />
-      </View>
-      <View style={{ flex: 1, gap: 3 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 11 }}>
-          <AppText variant="label" numberOfLines={1} style={{ ...text, flexShrink: 1 }}>
-            {part.name}
-          </AppText>
-          <AppText variant="label" style={text}>
-            {amount}
-          </AppText>
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 11 }}>
-          <View
-            style={{
-              flex: 1,
-              height: 5,
-              borderRadius: 8,
-              overflow: 'hidden',
-              backgroundColor: '#ffffff28',
-            }}
-          >
-            <View
-              style={{
-                width: `${100 * share}%`,
-                height: 5,
-                borderRadius: 8,
-                backgroundColor: part.color,
-              }}
-            />
-          </View>
-          <AppText
-            style={{
-              color: '#e6f1e9',
-              fontSize: 11,
-              lineHeight: 15,
-              minWidth: 39,
-              textAlign: 'right',
-            }}
-          >
-            {new Intl.NumberFormat(lang, { style: 'percent', maximumFractionDigits: 1 }).format(
-              share,
-            )}
-          </AppText>
-        </View>
-      </View>
-    </Pressable>
+          <Icon name={icon} color={colors.tints[tint].fg} size={27} />
+        )
+      }
+      name={account.name}
+      badge={account.isDefault ? <DefaultBadge /> : null}
+      sub={kindLine(account, t)}
+      amount={money(Number(account.currentBalance ?? 0))}
+      currency={account.currency}
+      note={
+        allocated > 0 && !hidden
+          ? t('accounts.allocated', {
+              amount: money(allocated).slice(0, -account.currency.length - 1),
+            })
+          : null
+      }
+      onPress={onPress}
+    />
   );
 }
 
@@ -683,6 +420,8 @@ export function AccountPicker({
   accounts,
   selected,
   locked,
+  amountOf,
+  subOf,
   onPick,
   onClose,
 }: {
@@ -692,6 +431,10 @@ export function AccountPicker({
   selected?: string;
   /** Why an account cannot be chosen now, if so. */
   locked?: (a: Account) => string | null;
+  /** What each account can give here; its balance when left out. */
+  amountOf?: (a: Account) => number;
+  /** The line under the name; the account's type when left out. */
+  subOf?: (a: Account) => string;
   onPick: (a: Account) => void;
   onClose: () => void;
 }) {
@@ -735,7 +478,7 @@ export function AccountPicker({
                     {a.name}
                   </AppText>
                   <AppText variant="small" style={{ fontSize: 12, marginTop: 2 }}>
-                    {why ?? kindLine(a, t)}
+                    {why ?? subOf?.(a) ?? kindLine(a, t)}
                   </AppText>
                 </View>
                 <AppText
@@ -743,7 +486,9 @@ export function AccountPicker({
                   tone={why ? 'muted' : 'ink'}
                   style={{ fontSize: 13, fontVariant: ['tabular-nums'] }}
                 >
-                  {formatMoney(Number(a.currentBalance ?? 0), a.currency, lang, { hidden })}
+                  {formatMoney(amountOf?.(a) ?? Number(a.currentBalance ?? 0), a.currency, lang, {
+                    hidden,
+                  })}
                 </AppText>
                 <Icon
                   name={why ? 'lock' : on ? 'check' : 'next'}
@@ -908,20 +653,19 @@ export function Swatch({ tint, on, onPress }: { tint: Tint; on: boolean; onPress
   );
 }
 
-/** Icon choice of the appearance sheets (design .oIcons); `art` shows account types as pictures. */
+/** Icon choice of the appearance sheets (design .oIcons); `picture` is drawn in place of the icon. */
 export function IconChoice({
   name,
-  art,
+  picture,
   on,
   onPress,
 }: {
   name: IconName;
-  art?: boolean;
+  picture?: ReactNode;
   on: boolean;
   onPress: () => void;
 }) {
   const { colors } = useTheme();
-  const picture = art && ACCOUNT_KINDS.find((k) => k.art === name)?.art;
   return (
     <Pressable
       accessibilityRole="radio"
@@ -941,11 +685,7 @@ export function IconChoice({
         justifyContent: 'center',
       }}
     >
-      {picture ? (
-        <AccountArt name={picture} size={38} />
-      ) : (
-        <Icon name={name} color={on ? '#174c3c' : colors.ink} size={23} />
-      )}
+      {picture ?? <Icon name={name} color={on ? '#174c3c' : colors.ink} size={23} />}
     </Pressable>
   );
 }
