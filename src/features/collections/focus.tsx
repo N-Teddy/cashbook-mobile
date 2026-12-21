@@ -1,14 +1,12 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { api, type Collection } from '@/api';
-import { Icon } from '@/components/icon';
-import { AppText, BottomSheet, Button, Calendar, ListRow, Notice } from '@/components/ui';
+import { AppText, BottomSheet, Button, DateField, PickRow } from '@/components/ui';
 import { Token } from '@/features/home/ui';
-import { PersonConfirm } from '@/features/people/ui';
+import { PersonConfirm, PersonOption } from '@/features/people/ui';
 import { useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
 import { formatDate, toIsoDate } from '@/lib/format';
-import { useTheme } from '@/theme';
 import { type Duration, dayOf, focusUntil } from './index';
 import { CollectionTitle } from './ui';
 
@@ -21,31 +19,31 @@ const today = () => toIsoDate(new Date());
 export function FocusFlow({
   c,
   current,
-  visible,
   onClose,
   onDone,
+  onStart,
+  starting,
 }: {
-  c: Collection;
+  c: Pick<Collection, 'id' | 'name' | 'cover' | 'image' | 'startDate' | 'endDate'>;
   current: Collection | null | undefined;
-  visible: boolean;
   onClose: () => void;
-  onDone: (on: boolean) => void;
+  onDone?: () => void;
+  /** For a collection that does not exist yet: the form saves it, then starts the focus. */
+  onStart?: (until?: string) => void;
+  starting?: boolean;
 }) {
   const { t, lang } = useI18n();
-  const { colors } = useTheme();
   const { submit, busy } = useSubmit();
-  const ending = current?.id === c.id;
   const hasEnd = !!c.endDate && dayOf(c.endDate) >= today();
   const [duration, setDuration] = useState<Duration>(hasEnd ? 'end' : 'off');
-  const [day, setDay] = useState(dayOf(c.endDate) || today());
+  const [day, setDay] = useState(hasEnd ? dayOf(c.endDate) : today());
   const [choosing, setChoosing] = useState(false);
-  const label = (d: Duration) =>
-    d === 'date' ? formatDate(`${day}T12:00:00`, lang, 'medium') : t(`collections.durations.${d}`);
+  const longDay = (d: string) => formatDate(`${dayOf(d)}T12:00:00`, lang, 'medium');
 
-  if (ending)
+  if (current && current.id === c.id)
     return (
       <PersonConfirm
-        visible={visible}
+        visible
         onClose={onClose}
         busy={busy}
         icon="focus"
@@ -53,63 +51,64 @@ export function FocusFlow({
         title={t('collections.focus.stopTitle')}
         text={t('collections.focus.stopText', { name: c.name })}
         action={t('collections.focus.end')}
+        other={{ label: t('collections.focus.keep'), onPress: onClose }}
         onConfirm={async () => {
           const r = await submit(() =>
             api.post('/collections/{id}/unfocus', { params: { id: c.id } }),
           );
-          if (r.ok) onDone(false);
+          if (r.ok) onDone?.();
         }}
       />
     );
 
   const start = async () => {
     const until = focusUntil(duration, c.endDate, day);
+    if (onStart) return onStart(until);
     const r = await submit(() =>
       api.post('/collections/{id}/focus', {
         params: { id: c.id },
         body: until ? { until } : {},
       } as never),
     );
-    if (r.ok) onDone(true);
+    if (r.ok) onDone?.();
   };
 
   return (
     <BottomSheet
-      visible={visible}
-      onClose={() => {
-        setChoosing(false);
-        onClose();
-      }}
-      title={
+      visible
+      onClose={onClose}
+      title={t(
         choosing
-          ? t('collections.focus.howLong')
-          : t(current ? 'collections.focus.switchTitle' : 'collections.focus.startTitle')
-      }
+          ? 'collections.focus.howLong'
+          : current
+            ? 'collections.focus.switchTitle'
+            : 'collections.focus.startTitle',
+      )}
     >
       {choosing ? (
         <>
           {(['off', 'today', ...(hasEnd ? ['end' as const] : []), 'date'] as Duration[]).map(
-            (d) => (
-              <ListRow
+            (d, i) => (
+              <PickRow
                 key={d}
-                leading={<Token icon="clock" tint="mint" size={38} />}
+                first={!i}
+                stays
+                leading={<Token icon="clock" tint="mint" size={46} iconSize={22} round />}
                 title={t(`collections.durations.${d}`)}
-                subtitle={
-                  d === 'end' && c.endDate
-                    ? formatDate(`${dayOf(c.endDate)}T12:00:00`, lang, 'medium')
-                    : undefined
-                }
-                trailing={
-                  duration === d ? <Icon name="check" color={colors.green} size={18} /> : undefined
-                }
+                sub={d === 'end' && c.endDate ? longDay(c.endDate) : undefined}
+                on={duration === d}
                 onPress={() => setDuration(d)}
               />
             ),
           )}
           {duration === 'date' ? (
-            <View style={{ marginTop: 14 }}>
-              <Calendar value={day} min={today()} onPick={setDay} />
-            </View>
+            <DateField
+              label={t('collections.focus.endOn')}
+              title={t('collections.focus.endOn')}
+              value={day}
+              kind="future"
+              onChange={(d) => setDay(d ?? today())}
+            />
           ) : null}
           <View style={{ marginTop: 18 }}>
             <Button label={t('collections.focus.useDuration')} onPress={() => setChoosing(false)} />
@@ -118,27 +117,22 @@ export function FocusFlow({
       ) : (
         <>
           <CollectionTitle c={c} />
-          <AppText tone="muted">
+          <AppText center style={{ marginBottom: 6 }}>
             {current ? `${t('collections.focus.replace', { name: current.name })} ` : ''}
             {t('collections.focus.startText')}
           </AppText>
-          <ListRow
-            leading={<Token icon="clock" tint="sky" size={38} />}
-            title={t('collections.focus.duration')}
-            subtitle={label(duration)}
-            trailing={<Icon name="next" color={colors.muted} size={17} />}
+          <PersonOption
+            first
+            icon="clock"
+            tint="sky"
+            label={t('collections.focus.duration')}
+            desc={duration === 'date' ? longDay(day) : t(`collections.durations.${duration}`)}
             onPress={() => setChoosing(true)}
           />
-          {c.endDate && dayOf(c.endDate) < today() ? (
-            <View style={{ marginTop: 12 }}>
-              <Notice text={t('collections.focus.ended')} />
-            </View>
-          ) : null}
-          <View style={{ marginTop: 18, gap: 4 }}>
+          <View style={{ marginTop: 8, gap: 4 }}>
             <Button
-              icon="focus"
               label={t(current ? 'collections.focus.switch' : 'collections.focus.start')}
-              loading={busy}
+              loading={busy || starting}
               onPress={start}
             />
             <Button kind="link" label={t('common.cancel')} onPress={onClose} />

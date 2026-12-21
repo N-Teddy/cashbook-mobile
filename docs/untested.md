@@ -306,6 +306,11 @@ the edit form loading the saved values.
 Not tried: cover photo upload (it opens the gallery), finishing a move to another collection, "Move
 and add all", cancel, archive / restore, the label filter in the history, French, dark mode.
 
+Focus Mode, new design, tried on the phone on 21 Dec: the page with and without a focus, start with a
+chosen date, the Home card and button, end focus, "Start Focus Mode" while creating a collection up to
+its last sheet. Not tried: switching from one collection to another, and the sheet shown when a
+collection in focus is past its end date (extend dates, close, keep).
+
 Choices to confirm:
 
 - "Add existing" filters the loaded pages of the ledger client-side; "Show more" brings older

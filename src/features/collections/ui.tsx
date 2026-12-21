@@ -55,11 +55,19 @@ export function CollectionCover({
   );
 }
 
-/** Round crop of the cover for rows and titles (design .coThumb). */
-export function CollectionThumb({ c, size = 44 }: { c: Look; size?: number }) {
+/** Small crop of the cover (design .coThumb): round in rows and titles, a soft square in a form. */
+export function CollectionThumb({
+  c,
+  size = 44,
+  square,
+}: {
+  c: Look;
+  size?: number;
+  square?: boolean;
+}) {
   return (
     <View style={{ width: size }}>
-      <CollectionCover c={c} height={size} radius={size / 2} />
+      <CollectionCover c={c} height={size} radius={square ? size * 0.29 : size / 2} />
     </View>
   );
 }
@@ -256,7 +264,11 @@ export function CoverGrid({ height, onPick }: { height: number; onPick: (c: Cove
 }
 
 /** Thumb, name and dates above a collection's sub-pages (design .coTitle). */
-export function CollectionTitle({ c }: { c: Collection }) {
+export function CollectionTitle({
+  c,
+}: {
+  c: Look & Pick<Collection, 'name' | 'startDate' | 'endDate'>;
+}) {
   const dates = useDates();
   return (
     <View

@@ -22,10 +22,11 @@ import {
   datesText,
   dayOf,
   FORM_STEPS,
-  focusUntil,
   handBackCollection,
   useCollection,
+  useFocusCollection,
 } from '@/features/collections';
+import { FocusFlow } from '@/features/collections/focus';
 import { CollectionCover, CoverGrid } from '@/features/collections/ui';
 import { Desk, FlowHead } from '@/features/home/desk';
 import { Token } from '@/features/home/ui';
@@ -73,13 +74,14 @@ function Editor({ c }: { c?: Collection }) {
   const [focus, setFocus] = useState(params.focus === '1');
   const [sheet, setSheet] = useState<'cover' | 'dates' | null>(null);
   const [range, setRange] = useState({ start, end });
+  const [starting, setStarting] = useState(false);
+  const { focus: current } = useFocusCollection();
   const [error, setError] = useState<'name' | 'dates'>();
 
   const shown = photo?.uri ?? image;
   const dates = datesText({ startDate: start || null, endDate: end || null }, lang, t);
 
-  const save = async () => {
-    if (!name.trim()) return setError('name');
+  const save = async (until?: string) => {
     const body = {
       name: name.trim(),
       description: note.trim() || (c ? null : undefined),
@@ -100,7 +102,6 @@ function Editor({ c }: { c?: Collection }) {
             body: photoForm(photo),
           } as never)) as unknown as typeof saved;
         if (focus && !c) {
-          const until = focusUntil(end ? 'end' : 'off', end || null, end);
           await api.post('/collections/{id}/focus', {
             params: { id: saved.data.id },
             body: until ? { until } : {},
@@ -133,7 +134,7 @@ function Editor({ c }: { c?: Collection }) {
           <FlowHead
             title={t('collections.newHead')}
             steps={FORM_STEPS.slice(0, focus ? 3 : 2)}
-            n={2}
+            n={starting ? 3 : 2}
             onBack={() => router.back()}
           />
         )
@@ -142,10 +143,20 @@ function Editor({ c }: { c?: Collection }) {
       footer={
         <Button
           label={t(
-            c ? 'accounts.save' : inline ? 'collections.createSelect' : 'collections.create',
+            c
+              ? 'accounts.save'
+              : inline
+                ? 'collections.createSelect'
+                : focus
+                  ? 'common.continue'
+                  : 'collections.create',
           )}
-          loading={busy}
-          onPress={save}
+          loading={busy && !starting}
+          onPress={() => {
+            if (!name.trim()) return setError('name');
+            if (focus && !c) setStarting(true);
+            else save();
+          }}
         />
       }
     >
@@ -341,6 +352,22 @@ function Editor({ c }: { c?: Collection }) {
           />
         </View>
       </BottomSheet>
+      {starting ? (
+        <FocusFlow
+          c={{
+            id: '',
+            name: name.trim(),
+            cover,
+            image: shown,
+            startDate: start || null,
+            endDate: end || null,
+          }}
+          current={current}
+          onClose={() => setStarting(false)}
+          starting={busy}
+          onStart={save}
+        />
+      ) : null}
     </Desk>
   );
 }

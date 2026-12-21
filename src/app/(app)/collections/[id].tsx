@@ -5,6 +5,7 @@ import { type ApiResult, api } from '@/api';
 import { Icon } from '@/components/icon';
 import { AppText, BottomSheet, Button, EmptyState, sink } from '@/components/ui';
 import {
+  dayOf,
   isOpen,
   useCollection,
   useCollectionSummary,
@@ -22,6 +23,7 @@ import { useTransactions } from '@/features/transactions';
 import { FlowTotals, SavedNote } from '@/features/transactions/ui';
 import { useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
+import { toIsoDate } from '@/lib/format';
 import { useTheme } from '@/theme';
 
 type Notice = 'created' | 'focus' | 'added' | 'moved' | 'removed';
@@ -47,6 +49,7 @@ export default function CollectionDetail() {
   const [sheet, setSheet] = useState<'menu' | 'add' | null>(null);
   const [ask, setAsk] = useState<Ask | null>(null);
   const [focusing, setFocusing] = useState(false);
+  const [keepOn, setKeepOn] = useState(false);
 
   if (!c)
     return (
@@ -57,6 +60,8 @@ export default function CollectionDetail() {
 
   const open = isOpen(c);
   const archived = !!c.archivedAt;
+  // In focus after its last day: say so once per visit (design focusExpiry).
+  const expired = c.isFocus && !keepOn && !!c.endDate && dayOf(c.endDate) < toIsoDate(new Date());
   const currency = profile?.currency ?? '';
   const leave = (go: () => void) => {
     setSheet(null);
@@ -384,11 +389,50 @@ export default function CollectionDetail() {
           {...confirms[ask]}
         />
       )}
+      <BottomSheet
+        visible={expired}
+        onClose={() => setKeepOn(true)}
+        title={t('collections.expired.title')}
+      >
+        <CollectionTitle c={c} />
+        <AppText center style={{ marginBottom: 18 }}>
+          {t('collections.expired.text')}
+        </AppText>
+        <View style={{ gap: 7 }}>
+          <Button
+            label={t('collections.focus.end')}
+            loading={busy}
+            onPress={() =>
+              run(() => api.post('/collections/{id}/unfocus', { params: { id } }), 'reload')
+            }
+          />
+          <Button
+            kind="secondary"
+            label={t('collections.expired.extend')}
+            onPress={() => {
+              setKeepOn(true);
+              router.push({ pathname: '/collections/form', params: { id } });
+            }}
+          />
+          <Button
+            kind="link"
+            label={t('collections.close')}
+            onPress={() => {
+              setKeepOn(true);
+              setAsk('close');
+            }}
+          />
+          <Button
+            kind="link"
+            label={t('collections.expired.keep')}
+            onPress={() => setKeepOn(true)}
+          />
+        </View>
+      </BottomSheet>
       {focusing ? (
         <FocusFlow
           c={c}
           current={focus}
-          visible
           onClose={() => setFocusing(false)}
           onDone={() => {
             setFocusing(false);

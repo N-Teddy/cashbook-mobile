@@ -155,6 +155,7 @@ export function PickRow({
   on,
   locked,
   first,
+  stays,
   onPress,
 }: {
   title: string;
@@ -164,6 +165,8 @@ export function PickRow({
   on?: boolean;
   locked?: boolean;
   first?: boolean;
+  /** Choosing leaves the list open: only the chosen row has an icon. */
+  stays?: boolean;
   onPress: () => void;
 }) {
   const { colors } = useTheme();
@@ -208,7 +211,7 @@ export function PickRow({
           {value}
         </AppText>
       ) : null}
-      {locked || on || leading ? (
+      {locked || on || (leading && !stays) ? (
         <Icon
           name={locked ? 'lock' : on ? 'check' : 'next'}
           color={on && !locked ? colors.credit : colors.muted}

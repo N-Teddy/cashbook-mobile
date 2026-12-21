@@ -2,35 +2,39 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import type { Collection } from '@/api';
-import { Icon } from '@/components/icon';
-import { AppText, Button, EmptyState, ListRow } from '@/components/ui';
-import { isOpen, useCollections, useFocusCollection } from '@/features/collections';
+import { AppText, Button, DashedLine, EmptyState, SearchField } from '@/components/ui';
+import {
+  isOpen,
+  matchesCollection,
+  useCollections,
+  useFocusCollection,
+} from '@/features/collections';
 import { FocusFlow } from '@/features/collections/focus';
-import { CollectionCover, CollectionThumb, FocusBadge, useDates } from '@/features/collections/ui';
-import { useHomePrefs } from '@/features/home';
+import { CollectionRows, CoverCard, useDates } from '@/features/collections/ui';
 import { Desk } from '@/features/home/desk';
 import { SectionLine } from '@/features/home/ui';
-import { useActiveProfile } from '@/features/profiles';
 import { useI18n } from '@/i18n';
-import { formatDate, formatMoney } from '@/lib/format';
+import { formatDate } from '@/lib/format';
 import { useTheme } from '@/theme';
 
-/** Focus Mode (design focusHome / focusOff): the collection in focus and the open ones to pick. */
+/** Focus Mode (design focusMode / focusActive): the collection in focus and the open ones to pick. */
 export default function FocusMode() {
   const { t, lang } = useI18n();
   const { colors } = useTheme();
-  const { hidden } = useHomePrefs();
-  const { profile } = useActiveProfile();
   const { focus, reload: reloadFocus } = useFocusCollection();
   const { collections, reload } = useCollections();
   const dates = useDates();
+  const [query, setQuery] = useState('');
   const [chosen, setChosen] = useState<Collection>();
-  const open = (collections ?? []).filter((c) => isOpen(c) && c.id !== focus?.id);
+  const open = collections?.filter(
+    (c) => isOpen(c) && c.id !== focus?.id && matchesCollection(c, query),
+  );
 
   return (
     <Desk
       title={t('collections.focusMode')}
       onBack={() => router.back()}
+      float
       footer={
         <Button
           kind="secondary"
@@ -40,81 +44,62 @@ export default function FocusMode() {
         />
       }
     >
-      <AppText tone="muted" style={{ marginTop: 6 }}>
-        {t('collections.focusLead')}
-      </AppText>
       {focus ? (
-        <View
-          style={{
-            marginTop: 14,
-            padding: 8,
-            borderRadius: 24,
-            borderWidth: 1,
-            borderColor: colors.line,
-            backgroundColor: colors.paper,
-          }}
-        >
-          <View>
-            <CollectionCover c={focus} height={112} radius={18} />
-            <FocusBadge />
-          </View>
-          <View style={{ padding: 8 }}>
-            <AppText variant="bodyStrong" numberOfLines={1} style={{ fontSize: 17 }}>
-              {focus.name}
-            </AppText>
-            <AppText variant="small" style={{ marginTop: 2 }}>
-              {focus.focusUntil
-                ? t('collections.focusUntil', {
-                    date: formatDate(focus.focusUntil, lang, 'medium'),
-                  })
-                : t('collections.durations.off')}
-            </AppText>
-            <AppText variant="bodyStrong" style={{ marginTop: 6, fontSize: 13 }}>
-              {t('collections.spentAmount', {
-                amount: formatMoney(focus.spent ?? 0, profile?.currency ?? '', lang, { hidden }),
-              })}
-            </AppText>
-            <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-              <View style={{ flex: 1 }}>
+        <View style={{ marginTop: 6, marginBottom: 18 }}>
+          <CoverCard c={focus}>
+            <View style={{ paddingTop: 13, paddingHorizontal: 16, paddingBottom: 3 }}>
+              <AppText
+                variant="heading"
+                numberOfLines={1}
+                style={{ fontSize: 19, letterSpacing: -0.6 }}
+              >
+                {focus.name}
+              </AppText>
+              <AppText variant="small" style={{ marginTop: 3, marginBottom: 11 }}>
+                {focus.focusUntil
+                  ? t('collections.focusUntil', {
+                      date: formatDate(focus.focusUntil, lang, 'medium'),
+                    })
+                  : t('collections.durations.off')}
+              </AppText>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <DashedLine color={colors.line} />
                 <Button
-                  kind="secondary"
+                  kind="link"
                   label={t('collections.view')}
                   onPress={() =>
                     router.push({ pathname: '/collections/[id]', params: { id: focus.id } })
                   }
                 />
-              </View>
-              <View style={{ flex: 1 }}>
                 <Button
-                  kind="secondary"
+                  kind="link"
                   label={t('collections.focus.end')}
                   onPress={() => setChosen(focus)}
-                />
+                >
+                  <AppText variant="link" tone="debit">
+                    {t('collections.focus.end')}
+                  </AppText>
+                </Button>
               </View>
             </View>
-          </View>
+          </CoverCard>
         </View>
       ) : focus === null ? (
-        <EmptyState
-          icon="focus"
-          title={t('collections.focusOffTitle')}
-          text={t('collections.focusOffText')}
-        />
+        <AppText style={{ marginTop: 4, marginBottom: 14 }}>{t('collections.focusLead')}</AppText>
       ) : null}
-
-      {open.length ? (
+      <SearchField value={query} onChangeText={setQuery} placeholder={t('collections.search')} />
+      {open ? (
         <>
-          <SectionLine title={t(focus ? 'collections.switchTo' : 'collections.chooseFocus')} />
-          {open.map((c) => (
-            <ListRow
-              key={c.id}
-              leading={<CollectionThumb c={c} size={42} />}
-              title={c.name}
-              subtitle={dates(c)}
-              trailing={<Icon name="focus" color={colors.green} size={18} />}
-              onPress={() => setChosen(c)}
+          <SectionLine title={t(focus ? 'collections.switchTo' : 'collections.activeOnes')} />
+          {open.length ? (
+            <CollectionRows items={open} sub={dates} onPress={setChosen} />
+          ) : (
+            <EmptyState
+              art={query ? 'lens' : 'album'}
+              title={t(query ? 'collections.noMatch' : 'collections.noTargets')}
+              text={query ? t('collections.noMatchText') : undefined}
             />
-          ))}
+          )}
         </>
       ) : null}
 
@@ -122,7 +107,6 @@ export default function FocusMode() {
         <FocusFlow
           c={chosen}
           current={focus}
-          visible
           onClose={() => setChosen(undefined)}
           onDone={() => {
             setChosen(undefined);
