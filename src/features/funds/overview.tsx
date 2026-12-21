@@ -7,6 +7,8 @@ import { BottomSheet, Button, EmptyState, Title } from '@/components/ui';
 import { sumBalances, useAccounts } from '@/features/accounts';
 import { HeroBar, HeroTile } from '@/features/accounts/hero';
 import { ChoiceBox, Fab, MoneyTabs } from '@/features/accounts/ui';
+import { HelpDot } from '@/features/help/dot';
+import { guideSpot, useFirstVisit } from '@/features/help/guide';
 import { useHomePrefs } from '@/features/home';
 import { RoundButton, SectionLine } from '@/features/home/ui';
 import { PersonOption } from '@/features/people/ui';
@@ -50,6 +52,7 @@ export function FundsHome() {
     go();
   };
   const accountParts = useAccountParts();
+  useFirstVisit('funds', !!funds);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
@@ -93,32 +96,35 @@ export function FundsHome() {
         )}
         {funds && (
           <>
-            <FundHero
-              art="funds"
-              label={t('funds.allocated')}
-              count={
-                funds.length === 1
-                  ? t('funds.countOne')
-                  : t('funds.countMany', { count: funds.length })
-              }
-              amount={allocated}
-              currency={currency}
-              hidden={hidden}
-              more={accountParts(parts, t('funds.byAccount'), currency)}
-            >
-              <HeroBar
-                parts={allocated > 0 ? [{ id: 'all', color: '#94e6ba', amount: allocated }] : []}
-                rest={total > allocated ? total - allocated : allocated ? 0 : 1}
-              />
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <HeroTile label={t('accounts.total')} text={money(total)} currency={currency} />
-                <HeroTile
-                  label={t('funds.unallocated')}
-                  text={money(total - allocated)}
-                  currency={currency}
+            <View {...guideSpot('funds')}>
+              <FundHero
+                art="funds"
+                label={t('funds.allocated')}
+                count={
+                  funds.length === 1
+                    ? t('funds.countOne')
+                    : t('funds.countMany', { count: funds.length })
+                }
+                amount={allocated}
+                currency={currency}
+                hidden={hidden}
+                more={accountParts(parts, t('funds.byAccount'), currency)}
+              >
+                <HeroBar
+                  parts={allocated > 0 ? [{ id: 'all', color: '#94e6ba', amount: allocated }] : []}
+                  rest={total > allocated ? total - allocated : allocated ? 0 : 1}
                 />
-              </View>
-            </FundHero>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <HeroTile label={t('accounts.total')} text={money(total)} currency={currency} />
+                  <HeroTile
+                    label={t('funds.unallocated')}
+                    text={money(total - allocated)}
+                    currency={currency}
+                    mark={<HelpDot topic="unallocated" color="#f1f6e9" size={14} />}
+                  />
+                </View>
+              </FundHero>
+            </View>
             <MoneyTabs value="funds" />
             {funds.length ? (
               <>

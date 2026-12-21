@@ -6,6 +6,8 @@ import { AppText, BottomSheet, Button, EmptyState, Title } from '@/components/ui
 import { HeroBar, HeroLine, HeroTile } from '@/features/accounts/hero';
 import { ChoiceBox, Fab, MoneyTabs } from '@/features/accounts/ui';
 import { FundHero } from '@/features/funds/ui';
+import { HelpDot } from '@/features/help/dot';
+import { guideSpot, useFirstVisit } from '@/features/help/guide';
 import { useHomePrefs } from '@/features/home';
 import { RoundButton, SectionLine } from '@/features/home/ui';
 import { FacesArt, PersonOption } from '@/features/people/ui';
@@ -39,6 +41,7 @@ export function SharedHome() {
   const shown =
     funds?.filter((f) => status === 'all' || (status === 'closed') === isClosed(f)) ?? [];
   const create = () => router.push('/shared/form');
+  useFirstVisit('shared', !!funds);
   const refresh = async () => {
     setRefreshing(true);
     await reload();
@@ -90,55 +93,58 @@ export function SharedHome() {
         )}
         {funds && (
           <>
-            <FundHero
-              art="shared"
-              label={t('shared.balance')}
-              count={
-                open.length === 1
-                  ? t('shared.openOne')
-                  : t('shared.openMany', { count: open.length })
-              }
-              amount={balance}
-              currency={currency}
-              hidden={hidden}
-              more={
-                collected > 0
-                  ? {
-                      view: t('shared.viewFunds'),
-                      hide: t('shared.hideFunds'),
-                      rows: open.map((f) => (
-                        <HeroLine key={f.id} label={f.name} value={money(f.currentBalance)} />
-                      )),
-                    }
-                  : null
-              }
-            >
-              {collected > 0 ? (
-                <>
-                  <HeroBar
-                    parts={[{ id: 'left', color: '#94e6ba', amount: balance }]}
-                    rest={collected - balance}
-                  />
-                  <View style={{ flexDirection: 'row', gap: 8 }}>
-                    <HeroTile
-                      label={t('shared.collected')}
-                      text={money(collected)}
-                      currency={currency}
+            <View {...guideSpot('shared')}>
+              <FundHero
+                art="shared"
+                label={t('shared.balance')}
+                count={
+                  open.length === 1
+                    ? t('shared.openOne')
+                    : t('shared.openMany', { count: open.length })
+                }
+                amount={balance}
+                currency={currency}
+                hidden={hidden}
+                more={
+                  collected > 0
+                    ? {
+                        view: t('shared.viewFunds'),
+                        hide: t('shared.hideFunds'),
+                        rows: open.map((f) => (
+                          <HeroLine key={f.id} label={f.name} value={money(f.currentBalance)} />
+                        )),
+                      }
+                    : null
+                }
+              >
+                {collected > 0 ? (
+                  <>
+                    <HeroBar
+                      parts={[{ id: 'left', color: '#94e6ba', amount: balance }]}
+                      rest={collected - balance}
                     />
-                    <HeroTile
-                      label={t('shared.spentRefunded')}
-                      text={money(collected - balance)}
-                      currency={currency}
-                    />
-                  </View>
-                </>
-              ) : null}
-            </FundHero>
+                    <View style={{ flexDirection: 'row', gap: 8 }}>
+                      <HeroTile
+                        label={t('shared.collected')}
+                        text={money(collected)}
+                        currency={currency}
+                      />
+                      <HeroTile
+                        label={t('shared.spentRefunded')}
+                        text={money(collected - balance)}
+                        currency={currency}
+                      />
+                    </View>
+                  </>
+                ) : null}
+              </FundHero>
+            </View>
             <MoneyTabs value="shared" />
             {funds.length ? (
               <>
                 <SectionLine
                   title={t('shared.title')}
+                  mark={<HelpDot topic="shared" />}
                   link={status === 'all' ? t('shared.filter') : t(`shared.${status}`)}
                   linkIcon="sliders"
                   onLink={() => setFiltering(true)}

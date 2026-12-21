@@ -138,11 +138,7 @@ export function CollectionCard({
   const count = useCountText();
   const n = c.transactionCount ?? 0;
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => ({ marginTop: 14, ...sink(pressed) })}
-    >
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => sink(pressed)}>
       <CoverCard c={c}>
         <View style={{ paddingTop: 11, paddingHorizontal: 16, paddingBottom: 13 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>

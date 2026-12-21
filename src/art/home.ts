@@ -15,6 +15,10 @@ const FACES = {
   <rect x="23" y="29" width="54" height="11" rx="3.5" fill="#b95937"/>
   ${[0, 1, 2, 3].map((i) => `<path fill="${i % 2 ? '#e7824f' : '#fff7dc'}" d="M${24 + 13 * i} 38h13v9a6.5 6.5 0 0 1-13 0Z"/>`).join('')}
   ${coin(76, 80, 0.26, 12)}`,
+  family: `<ellipse class="ground" cx="50" cy="84" rx="36" ry="4.5"/>
+  <path d="M20 84Q20 60 37 60Q54 60 54 84Z" fill="#2c7056"/><circle cx="37" cy="46" r="10.5" fill="#fff2cd"/>
+  <path d="M46 84Q46 58 63 58Q80 58 80 84Z" fill="#e7824f"/><circle cx="63" cy="43" r="11" fill="#fff2cd"/>
+  <path d="M39 84Q39 71 50 71Q61 71 61 84Z" fill="#f4a83f"/><circle cx="50" cy="63" r="7.5" fill="#fff7dc" stroke="#f0d7a4" stroke-width="1.2"/>`,
 };
 export type FaceName = keyof typeof FACES;
 

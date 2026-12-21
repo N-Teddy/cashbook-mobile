@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { Icon, type IconName } from '@/components/icon';
 import { AppText, sink } from '@/components/ui';
+import { guideSpot } from '@/features/help/guide';
 import { useI18n } from '@/i18n';
 import type { TKey } from '@/i18n/translate';
 import { useTheme } from '@/theme';
@@ -153,23 +154,25 @@ export function TabBar({
         pointerEvents="box-none"
         style={{ flex: 1, alignItems: 'center', marginTop: -RISE - 11 }}
       >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('nav.add')}
-          onPress={() => setAdding(true)}
-          style={({ pressed }) => ({
-            width: BUTTON,
-            height: BUTTON,
-            borderRadius: BUTTON / 2,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: colors.compose,
-            ...sink(pressed, 0.93),
-            boxShadow: '0 8px 16px #50280326',
-          })}
-        >
-          <Icon name="plus" color="#163d31" size={29} strokeWidth={2.3} />
-        </Pressable>
+        <View {...guideSpot('record')}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('nav.add')}
+            onPress={() => setAdding(true)}
+            style={({ pressed }) => ({
+              width: BUTTON,
+              height: BUTTON,
+              borderRadius: BUTTON / 2,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: colors.compose,
+              ...sink(pressed, 0.93),
+              boxShadow: '0 8px 16px #50280326',
+            })}
+          >
+            <Icon name="plus" color="#163d31" size={29} strokeWidth={2.3} />
+          </Pressable>
+        </View>
       </View>
       {tab(2)}
       {tab(3)}

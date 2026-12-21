@@ -88,7 +88,7 @@ export default function RecordEntry() {
   const [overpayment, setOverpayment] = useState<Overpayment>();
   const [fundId, setFundId] = useState<string>();
   const { funds, shares } = useFundShares();
-  const [pick, setPick] = useState<'account' | 'fund' | 'day' | 'excess' | 'help' | null>(null);
+  const [pick, setPick] = useState<'account' | 'fund' | 'day' | 'excess' | null>(null);
   const [step, setStep] = useState<Step>('form');
   const [error, setError] = useState<string>();
   // Balance before saving, so the success screen can show the new one.
@@ -388,15 +388,7 @@ export default function RecordEntry() {
     <Desk
       title={title}
       onBack={() => router.back()}
-      right={
-        write ? (
-          <RoundButton
-            icon="help"
-            label={t('people.writeHelp.title')}
-            onPress={() => setPick('help')}
-          />
-        ) : undefined
-      }
+      help={write ? 'writeoff' : undefined}
       float
       footer={
         <Button
@@ -599,34 +591,6 @@ export default function RecordEntry() {
         onPick={setDay}
         onClose={() => setPick(null)}
       />
-      <BottomSheet visible={pick === 'help'} onClose={() => setPick(null)}>
-        <AppText variant="heading" accessibilityRole="header" style={{ fontSize: 23 }}>
-          {t('people.writeHelp.title')}
-        </AppText>
-        <AppText style={{ marginTop: 8, marginBottom: 10 }}>{t('people.writeHelp.lead')}</AppText>
-        {(
-          [
-            ['edit', 'stone', 'debt'],
-            ['swap', 'sky', 'repaid'],
-            ['clock', 'mint', 'history'],
-          ] as const
-        ).map(([icon, tint, key]) => (
-          <View
-            key={key}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11 }}
-          >
-            <Token icon={icon} tint={tint} size={46} iconSize={22} round />
-            <View style={{ flex: 1 }}>
-              <AppText variant="bodyStrong" style={{ fontSize: 14.5 }}>
-                {t(`people.writeHelp.${key}`)}
-              </AppText>
-              <AppText variant="small" style={{ marginTop: 2 }}>
-                {t(`people.writeHelp.${key}Text`)}
-              </AppText>
-            </View>
-          </View>
-        ))}
-      </BottomSheet>
       <BottomSheet visible={pick === 'excess'} onClose={() => setPick(null)}>
         <AppText variant="heading" style={{ fontSize: 23, marginBottom: 8 }}>
           {t('people.extraTitle', { amount: money(excess) })}

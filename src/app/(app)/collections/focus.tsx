@@ -33,6 +33,7 @@ export default function FocusMode() {
   return (
     <Desk
       title={t('collections.focusMode')}
+      help="focus"
       onBack={() => router.back()}
       float
       footer={

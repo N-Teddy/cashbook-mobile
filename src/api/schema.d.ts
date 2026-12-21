@@ -2047,6 +2047,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/feedback': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Send an idea or an improvement to the support mailbox */
+    post: operations['FeedbackController_send'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3554,6 +3571,20 @@ export interface components {
        * @example Special breakfast with client
        */
       description?: string;
+    };
+    SendFeedbackDto: {
+      /**
+       * @example idea
+       * @enum {string}
+       */
+      kind: 'idea' | 'improvement';
+      /** @example I would like to export my reports as a PDF. */
+      message: string;
+      /**
+       * @description Whether support may answer by email
+       * @example true
+       */
+      canReply: boolean;
     };
   };
   responses: never;
@@ -7434,6 +7465,28 @@ export interface operations {
     responses: {
       /** @description Active and available regions */
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  FeedbackController_send: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SendFeedbackDto'];
+      };
+    };
+    responses: {
+      /** @description Feedback sent. */
+      201: {
         headers: {
           [name: string]: unknown;
         };

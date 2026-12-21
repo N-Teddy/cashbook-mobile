@@ -13,8 +13,9 @@
 | 7 | Collections | done, new design tested on the phone 21 Dec |
 | 8 | Templates | done, new design tested on the phone 21 Dec |
 | 9 | Reports and review | done, tested on the phone 21 Dec |
-| 10 | Design review pass | todo |
-| 11 | Refactor and structure | todo |
+| 10 | Help, tour and feedback | done, tested on the phone 21 Dec |
+| 11 | Design review pass | todo |
+| 12 | Refactor and structure | todo |
 
 ## 1. Transactions and Ledger
 
@@ -368,10 +369,42 @@ Screens: `reports/index.tsx` (design reports, rpDeficit, rpPeriod, rpHidden, rpE
 `reports/breakdown.tsx` (rpCategories, rpAccounts, rpPlaces, rpTags), `reports/review.tsx` (rpReview).
 
 Tried on the phone: a month spent over its income, the review, an empty month, all time by account.
-Not tried: a month with money kept, "See all" (needs more than 4 categories or 3 of the others),
-hidden amounts, the comparison with the month before, dark mode, French on the phone.
+Also in French and dark. Not tried: a month with money kept, "See all" (needs more than 4 categories
+or 3 of the others), the comparison with the month before.
 
 - Only income and expenses count, as in the ledger's totals: a gift, a loan or a transfer is not in
   a report.
 - `GET /reports/summary` now also returns the biggest expense and the busiest day. Days are UTC days,
   like the period's bounds, so an entry made near midnight can fall on the day before.
+
+## 10. Help, tour and feedback
+
+Screens: `help/index.tsx` (design help), `help/group.tsx`, `help/topic.tsx` (hpTopic, hpCompare; `?over=1`
+when opened from a "?"), `help/search.tsx` (hpSearch, hpTypo, hpNone), `help/contact.tsx`, `feedback.tsx`
+(feedback, fbEmpty, fbOffline, fbSent). `features/help/dot.tsx` is the "?" and its sheet (hpSheet),
+`features/help/guide.tsx` the tour of Home (tour1–4) and the first-visit tips (tipFunds, tipShared,
+tipCollections, tipTemplates). Topics are in `features/help/index.ts`, their words in `help.topics`.
+
+Tried on the phone: the four stops of the tour from Help, the four tips, "Learn more", the "?" of
+unallocated money, shared funds and write-off, a group, topics and their button, a misspelt search,
+contact, feedback refused when empty, then sent, "No topic found". Help, people, categories, ledger, funds, shared
+funds, places, collections, focus, templates and reports were also seen in French and dark.
+
+Not tried: the tour starting by itself after a new account, feedback without a connection,
+opening the mail app or WhatsApp, screen readers on the tour.
+
+To set before a release:
+
+- App: `EXPO_PUBLIC_SUPPORT_EMAIL` and `EXPO_PUBLIC_SUPPORT_WHATSAPP`. A way that is empty is not
+  shown; with neither, Contact support leads to the feedback form.
+- API: `SUPPORT_EMAIL`, where `POST /feedback` sends its emails. Without it, production refuses the
+  feedback instead of losing it.
+
+Choices to confirm:
+
+- "Lending" says a gift does not change a debt; the design says it counts in reports, but reports only
+  count income and expenses.
+- "Profiles" does not mention Settings, which is not built: Settings and "Manage profiles" in the menu
+  still open "Coming soon".
+- An entry set aside in a fund still shows a minus in the account's list, although the balance does not
+  change: the API stores it as two entries that cancel out.

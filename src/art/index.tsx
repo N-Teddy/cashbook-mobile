@@ -22,10 +22,11 @@ const SPOT_SIZE = {
   center: { width: 262, style: { alignSelf: 'center', marginBottom: 26 } },
   done: { width: 226, style: { alignSelf: 'center', marginBottom: 20 } },
   blank: { width: 190, style: { alignSelf: 'center' } },
+  help: { width: 196, style: { alignSelf: 'center', marginTop: -20, marginBottom: 8 } },
   tiny: { width: 124, style: { alignSelf: 'center', marginTop: -14, marginBottom: 12 } },
 } as const;
 
-/** Illustration above a title (design .spot): at the start, large and centred, over an outcome, over an empty list, or tiny over a PIN pad. */
+/** Illustration above a title (design .spot): at the start, large and centred, over an outcome, over an empty list, over a help topic, or tiny over a PIN pad. */
 export function SpotArt({
   name,
   sun,
@@ -130,12 +131,16 @@ export function CornerArt() {
   );
 }
 
-/** Profile avatar (design .face): a house for the personal profile, a market stall for the others. */
+/** Round picture (design .face): a house for the personal profile, a market stall for the others; a family. */
 export function FaceArt({ name, size }: { name: FaceName; size: number }) {
   const { stage } = useTheme().colors;
   return (
     <SvgXml
-      xml={faceXml(name, name === 'shop' ? stage.sun : stage.mint, stage.ground)}
+      xml={faceXml(
+        name,
+        name === 'shop' ? stage.sun : name === 'family' ? stage.mist : stage.mint,
+        stage.ground,
+      )}
       width={size}
       height={size}
     />

@@ -13,6 +13,7 @@ import {
   useCollections,
 } from '@/features/collections';
 import { CollectionCard, CollectionCover } from '@/features/collections/ui';
+import { guideSpot, useFirstVisit } from '@/features/help/guide';
 import { useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
 import { RoundButton } from '@/features/home/ui';
@@ -39,6 +40,7 @@ export default function Collections() {
   const shown = list
     ? arrange(archive ? list : list.filter((c) => c.status === status), activity, sort)
     : undefined;
+  useFirstVisit('collections', !archive && !!shown?.length);
   const add = () => router.push('/collections/presets');
   const showArchived = () => {
     setFiltering(false);
@@ -48,6 +50,7 @@ export default function Collections() {
   return (
     <Desk
       title={t(archive ? 'collections.archivedTitle' : 'collections.title')}
+      help={archive ? undefined : 'labels'}
       onBack={() => router.back()}
       right={
         archive ? undefined : (
@@ -123,14 +126,21 @@ export default function Collections() {
             />
           ) : null}
           {shown?.length ? (
-            shown.map((c) => (
-              <CollectionCard
+            shown.map((c, i) => (
+              <View
                 key={c.id}
-                c={c}
-                currency={profile?.currency ?? ''}
-                hidden={hidden}
-                onPress={() => router.push({ pathname: '/collections/[id]', params: { id: c.id } })}
-              />
+                {...(i || archive ? null : guideSpot('collections'))}
+                style={{ marginTop: 14 }}
+              >
+                <CollectionCard
+                  c={c}
+                  currency={profile?.currency ?? ''}
+                  hidden={hidden}
+                  onPress={() =>
+                    router.push({ pathname: '/collections/[id]', params: { id: c.id } })
+                  }
+                />
+              </View>
             ))
           ) : (
             <EmptyState

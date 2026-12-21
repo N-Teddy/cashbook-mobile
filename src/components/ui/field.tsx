@@ -14,6 +14,10 @@ type Props = TextInputProps & {
   right?: ReactNode;
   /** Adds the eye toggle and hides the text. */
   password?: boolean;
+  /** A few lines of text (design textarea.box). */
+  tall?: boolean;
+  /** Drawn as wrong; the reason is said elsewhere. */
+  invalid?: boolean;
 };
 
 /** Text input that, inside a bottom sheet, lifts the sheet above the keyboard. */
@@ -27,21 +31,21 @@ export const Input = forwardRef<TextInput, TextInputProps>(function Input({ styl
 
 /** Label + 57px box + hint or error, as in the design's forms. */
 export const TextField = forwardRef<TextInput, Props>(function TextField(
-  { label, hint, error, icon, right, password, style, onFocus, onBlur, ...input },
+  { label, hint, error, icon, right, password, tall, invalid, style, onFocus, onBlur, ...input },
   ref,
 ) {
   const { colors } = useTheme();
   const { t } = useI18n();
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(true);
-  const border = error ? colors.warn : focused ? colors.pressedBorder : colors.line;
+  const border = error || invalid ? colors.warn : focused ? colors.pressedBorder : colors.line;
   return (
     <View style={{ marginTop: space.fieldGap }}>
       {label && <AppText variant="label">{label}</AppText>}
       <View
         style={{
           marginTop: label ? 9 : 0,
-          height: 57,
+          height: tall ? 132 : 57,
           borderRadius: radius.field,
           borderWidth: focused || error ? 1.5 : 1,
           borderColor: border,
@@ -69,8 +73,10 @@ export const TextField = forwardRef<TextInput, Props>(function TextField(
           style={[
             textStyle('body'),
             { flex: 1, color: colors.fieldText, height: '100%', paddingVertical: 0 },
+            tall && { paddingVertical: 14, textAlignVertical: 'top' },
             style,
           ]}
+          multiline={tall}
           {...input}
         />
         {password && (

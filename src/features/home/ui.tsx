@@ -166,11 +166,14 @@ export function AmberCard({
 /** Section title with an optional link on the right (design .sectionLine). */
 export function SectionLine({
   title,
+  mark,
   link,
   linkIcon,
   onLink,
 }: {
   title: string;
+  /** Beside the title: a HelpDot. */
+  mark?: ReactNode;
   link?: string;
   /** Before the link, or after it for "next". */
   linkIcon?: IconName;
@@ -188,9 +191,16 @@ export function SectionLine({
         minHeight: 29,
       }}
     >
-      <AppText variant="heading" accessibilityRole="header" style={{ fontSize: 18 }}>
-        {title}
-      </AppText>
+      <View style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <AppText
+          variant="heading"
+          accessibilityRole="header"
+          style={{ flexShrink: 1, fontSize: 18 }}
+        >
+          {title}
+        </AppText>
+        {mark}
+      </View>
       {link && onLink ? (
         <Button kind="link" label={link} onPress={onLink}>
           {linkIcon ? (

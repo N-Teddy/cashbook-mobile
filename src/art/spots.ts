@@ -175,6 +175,29 @@ const SPOTS = {
   <rect x="118" y="60" width="22" height="86" rx="6" fill="#0d392e"/><rect x="118" y="56" width="22" height="86" rx="6" fill="url(#jade)"/>
   <path d="M60 94Q94 72 124 44" fill="none" stroke="#f4a83f" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="3 6"/>
   ${coin(132, 38, 0.46, -8)}${coin(52, 140, 0.34, -14)}${sparkle(156, 84, 0.5)}`,
+  mailbox: `<rect x="93" y="112" width="14" height="40" fill="#d79956"/><rect x="101" y="112" width="6" height="40" fill="#b9793a"/>
+  <rect x="128" y="40" width="6" height="34" rx="2" fill="#c37227"/><rect x="134" y="40" width="22" height="15" rx="3" fill="#f4a83f"/>
+  <path d="M50 120V90a25 25 0 0 1 25-25h56a23 23 0 0 1 23 23v32Z" fill="#0d392e"/>
+  <path d="M50 115V86a25 25 0 0 1 25-25h56a23 23 0 0 1 23 23v27Z" fill="url(#jade)"/>
+  <path d="M50 115V86a25 25 0 0 1 50 0v29Z" fill="#174e3d"/><path d="M56 110V87a19 19 0 0 1 38 0v23Z" ${stitch}/>
+  <g transform="rotate(-8 76 92)"><rect x="60" y="80" width="34" height="24" rx="3" fill="#fff7dc"/><path d="M60 82l17 12 17-12" fill="none" stroke="#e2c98f" stroke-width="2.2"/><circle cx="77" cy="97" r="3.4" fill="#e7824f"/></g>
+  <path d="M110 80h32M110 92h22" stroke="#689c7c" stroke-width="4" stroke-linecap="round"/>`,
+  safe: `<rect x="62" y="144" width="16" height="10" rx="3" fill="#0d392e"/><rect x="122" y="144" width="16" height="10" rx="3" fill="#0d392e"/>
+  <rect x="50" y="50" width="100" height="98" rx="15" fill="#0d392e"/><rect x="50" y="45" width="100" height="98" rx="15" fill="url(#jade)"/>
+  <rect x="59" y="54" width="82" height="80" rx="10" fill="#174e3d"/><rect x="59" y="54" width="82" height="80" rx="10" ${stitch}/>
+  <rect x="54" y="64" width="6" height="12" rx="2" fill="#5f9778"/><rect x="54" y="112" width="6" height="12" rx="2" fill="#5f9778"/>
+  <circle cx="92" cy="97" r="20" fill="#c37227"/><circle cx="92" cy="94" r="20" fill="#ffca62"/><circle cx="92" cy="94" r="14" fill="#f4a83f" stroke="#ffdf86" stroke-width="2"/>
+  <path d="M92 94V83" stroke="#fff1b8" stroke-width="3.4" stroke-linecap="round"/><circle cx="92" cy="94" r="3.4" fill="#fff1b8"/>
+  <path d="M92 70v3M92 115v3M68 94h3M113 94h3" stroke="#bcd6a7" stroke-width="2.4" stroke-linecap="round"/>
+  <rect x="123" y="80" width="8" height="28" rx="4" fill="#bcd6a7"/>${coin(158, 138, 0.42, 14)}`,
+  devices: `<rect x="62" y="50" width="100" height="70" rx="9" fill="url(#jade)"/><rect x="69" y="57" width="86" height="54" rx="4" fill="#fff7dc"/>
+  <path d="M50 120H174L165 134H59Z" fill="#174e3d"/><path d="M50 120H174L172 124H52Z" fill="#0d392e"/><path d="M100 128h24" stroke="#5f9778" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M80 70h24M80 80h14" stroke="#e2c98f" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="128" cy="86" r="14" fill="#c37227"/><circle cx="128" cy="84" r="14" fill="#f4a83f" stroke="#ffdf86" stroke-width="2"/>
+  <path d="M121 84h13m-5-5 5 5-5 5" fill="none" stroke="#fff1b8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="36" y="80" width="44" height="74" rx="10" fill="#0d392e"/><rect x="36" y="76" width="44" height="74" rx="10" fill="#2c7056"/><rect x="41" y="83" width="34" height="58" rx="5" fill="#fff2cd"/>
+  <path d="M48 93h14" stroke="#e2c98f" stroke-width="3.6" stroke-linecap="round"/>
+  <circle cx="58" cy="118" r="10" fill="#f4a83f" stroke="#ffdf86" stroke-width="1.6"/><path d="M53 118h9m-3.5-3.5 3.5 3.5-3.5 3.5" fill="none" stroke="#fff1b8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`,
 };
 export type SpotName = keyof typeof SPOTS;
 

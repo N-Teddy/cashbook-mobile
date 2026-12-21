@@ -6,6 +6,7 @@ import { HeroArt } from '@/art';
 import { Icon } from '@/components/icon';
 import { AppText, DashedLine, sink } from '@/components/ui';
 import type { FundPart } from '@/features/funds';
+import { HelpDot } from '@/features/help/dot';
 import { setHomePrefs } from '@/features/home';
 import { Amount, STITCH } from '@/features/home/ui';
 import { HeroPanel } from '@/features/profiles/ui';
@@ -131,10 +132,13 @@ export function HeroTile({
   text,
   currency,
   dot,
+  mark,
 }: {
   label: string;
   text: string;
   currency: string;
+  /** Beside the label: a HelpDot. */
+  mark?: ReactNode;
   /** The colour this figure has in the bar above. */
   dot?: string;
 }) {
@@ -154,9 +158,13 @@ export function HeroTile({
         {dot ? (
           <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: dot }} />
         ) : null}
-        <AppText numberOfLines={1} style={{ color: '#f1f6e9', fontSize: 12, lineHeight: 17 }}>
+        <AppText
+          numberOfLines={1}
+          style={{ flexShrink: 1, color: '#f1f6e9', fontSize: 12, lineHeight: 17 }}
+        >
           {label}
         </AppText>
+        {mark}
       </View>
       <View style={{ marginTop: 3 }}>
         <Amount text={text} currency={currency} size={16} unit={10} color={onCard.strong} />
@@ -427,6 +435,7 @@ export function BalanceHero({
               text={money(total - used)}
               currency={currency}
               dot="#ffffff69"
+              mark={<HelpDot topic="unallocated" color="#f1f6e9" size={14} />}
             />
           </View>
         </>

@@ -10,6 +10,8 @@ export type Prefs = {
   hideBalances: boolean;
   /** Home: the five Quick access shortcuts, in order. */
   shortcuts: string[];
+  /** The tour and the first-visit tips already shown. */
+  seen: string[];
 };
 
 const KEY = 'cashbook_prefs';
@@ -19,6 +21,7 @@ const DEFAULTS: Prefs = {
   onboarded: false,
   hideBalances: false,
   shortcuts: ['funds', 'collections', 'reports', 'templates', 'shared'],
+  seen: [],
 };
 
 export function readPrefs(): Prefs {

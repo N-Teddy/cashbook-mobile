@@ -13,6 +13,7 @@ import {
 } from '@/components/ui';
 import { useAccounts } from '@/features/accounts';
 import { AccountStamp, Chips } from '@/features/accounts/ui';
+import { guideSpot, useFirstVisit } from '@/features/help/guide';
 import { useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
 import { RoundButton, SectionLine } from '@/features/home/ui';
@@ -61,6 +62,7 @@ export default function Templates() {
   const shown = templates && (archive ? templates : arrange(templates, filters, query, tags.items));
   const favorites =
     !archive && !find && !filters.favorite ? (shown ?? []).filter((x) => x.favorite) : [];
+  useFirstVisit('templates', !!favorites.length);
   const narrowed = [
     filters.favorite ? t('templates.favorites') : '',
     accounts?.find((a) => a.id === filters.accountId)?.name ?? '',
@@ -151,16 +153,17 @@ export default function Templates() {
             link={t('funds.seeAll')}
             onLink={() => setFilters({ ...filters, favorite: true })}
           />
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={{ marginHorizontal: -20 }}
-            contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}
-          >
-            {favorites.map((x, i) => (
-              <FavoriteCard key={x.id} tpl={x} n={i} hidden={hidden} onPress={() => use(x)} />
-            ))}
-          </ScrollView>
+          <View {...guideSpot('templates')} style={{ marginHorizontal: -20 }}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}
+            >
+              {favorites.map((x, i) => (
+                <FavoriteCard key={x.id} tpl={x} n={i} hidden={hidden} onPress={() => use(x)} />
+              ))}
+            </ScrollView>
+          </View>
         </>
       ) : null}
 

@@ -31,7 +31,7 @@ export const light = {
   // One-time code boxes: resting, the one being typed (and its caret), wrong code.
   code: { line: '#d3ded6', current: '#438765', caret: '#236949', error: '#c97256' },
   step: '#448166', // filled part of the setup progress bar
-  stage: { mint: '#e1ebd9', sun: '#f8e8c9', ground: '#d4deca' }, // backdrop of the auth illustrations
+  stage: { mint: '#e1ebd9', sun: '#f8e8c9', mist: '#dce8ee', ground: '#d4deca' }, // backdrop of the auth illustrations
   scrim: 'rgba(10, 38, 30, 0.35)',
   shade: { color: '#0a261e', opacity: 0.35 }, // the scrim that spreads behind a sheet
   behind: '#c9d3c6', // shows around the page while a sheet is open
@@ -102,7 +102,7 @@ export const dark: Palette = {
   dotOff: '#3d5a4d',
   code: { line: '#3d5a4d', current: '#9fe7bd', caret: '#9fe7bd', error: '#ffbb97' },
   step: '#9fe7bd',
-  stage: { mint: '#2b4b3d', sun: '#4b4630', ground: '#1b352b' },
+  stage: { mint: '#2b4b3d', sun: '#4b4630', mist: '#2c4450', ground: '#1b352b' },
   scrim: 'rgba(6, 16, 12, 0.67)',
   shade: { color: '#06100c', opacity: 0.67 },
   behind: '#0b1a15',

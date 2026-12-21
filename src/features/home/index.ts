@@ -202,8 +202,7 @@ export function useHomePrefs() {
 }
 
 /**
- * Where a tool shortcut goes: a built screen, or "coming soon" until its module lands. Inside the
- * tabs, `jump` switches tab through the tab navigator, like the tab bar: router.navigate from a
+ * Where a tool shortcut goes. Inside the tabs, `jump` switches tab through the tab navigator, like the tab bar: router.navigate from a
  * tab page left that page unable to take touches afterwards.
  */
 export function openModule(id: ModuleId | 'tools', jump?: (tab: 'accounts') => void) {
@@ -217,6 +216,5 @@ export function openModule(id: ModuleId | 'tools', jump?: (tab: 'accounts') => v
   else if (id === 'places') router.push('/places');
   else if (id === 'collections') router.push('/collections');
   else if (id === 'templates') router.push('/templates');
-  else if (id === 'reports') router.push('/reports');
-  else router.push({ pathname: '/soon', params: { title: `modules.${id}` } });
+  else router.push('/reports');
 }

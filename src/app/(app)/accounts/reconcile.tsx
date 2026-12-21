@@ -175,6 +175,7 @@ export default function Reconcile() {
   return (
     <Desk
       title={t('accounts.reconcile')}
+      help="reconcile"
       onBack={() => router.back()}
       float
       footer={

@@ -52,6 +52,7 @@ export interface ApiResponses {
   'patch /transactions/{id}/metadata': Transaction;
   'post /transactions/{id}/reverse': unknown;
   'get /transactions/summary': TransactionSummary;
+  'post /feedback': null;
   'get /reports/summary': ReportSummary;
   'get /categories': Category[];
   'post /categories': Category;

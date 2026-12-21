@@ -42,7 +42,7 @@ import {
 } from './menu';
 import { RoundButton } from './ui';
 
-type PanelId = 'switch' | 'language' | 'appearance' | 'help';
+type PanelId = 'switch' | 'language' | 'appearance';
 
 /** Same pace as a screen being pushed. */
 const PUSH = { duration: 320, easing: Easing.bezier(0.2, 0.8, 0.2, 1) };
@@ -239,7 +239,6 @@ export function Drawer() {
                 {panel === 'switch' && <SwitchPanel profiles={profiles} onBack={back} />}
                 {panel === 'language' && <LanguagePanel onBack={back} />}
                 {panel === 'appearance' && <AppearancePanel onBack={back} />}
-                {panel === 'help' && <HelpPanel onBack={back} />}
               </ScrollView>
             </Animated.View>
           ) : null}
@@ -479,8 +478,16 @@ function MainPanel({
         <Choice icon="lock" label={t('menu.lockProfile')} onPress={lock} tail={null} />
       )}
       <Choice icon="gear" label={t('menu.settings')} onPress={() => soon('menu.settings')} />
-      <Choice icon="help" label={t('menu.help')} onPress={() => show('help')} />
-      <Choice icon="idea" label={t('menu.suggestions')} onPress={() => soon('menu.suggestions')} />
+      <Choice
+        icon="help"
+        label={t('menu.help')}
+        onPress={() => leaveTo(() => router.push('/help'))}
+      />
+      <Choice
+        icon="idea"
+        label={t('menu.suggestions')}
+        onPress={() => leaveTo(() => router.push('/feedback'))}
+      />
       <View style={{ marginTop: 'auto', paddingTop: 18 }}>
         <Pressable
           accessibilityRole="button"
@@ -661,18 +668,6 @@ function AppearancePanel({ onBack }: { onBack: () => void }) {
           { value: 'dark', label: t('settings.appearanceDark'), icon: 'moon' },
         ]}
       />
-    </>
-  );
-}
-
-function HelpPanel({ onBack }: { onBack: () => void }) {
-  const { t } = useI18n();
-  return (
-    <>
-      <PanelHead title={t('menu.help')} onBack={onBack} />
-      <Heading title={t('menu.helpTitle')} />
-      <AppText style={{ marginTop: 14 }}>{t('menu.helpMenu')}</AppText>
-      <AppText style={{ marginTop: 12 }}>{t('menu.helpShortcuts')}</AppText>
     </>
   );
 }

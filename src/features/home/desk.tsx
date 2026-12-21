@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, Button, Title } from '@/components/ui';
+import type { TopicId } from '@/features/help';
+import { HelpDot } from '@/features/help/dot';
 import { Steps } from '@/features/profiles/ui';
 import { type TKey, useI18n } from '@/i18n';
 import { useKeyboardHeight } from '@/lib/keyboard';
@@ -11,6 +13,7 @@ import { RoundButton } from './ui';
 /** Full-screen page over the tabs with a round back button and title (design .desk / .deskTitle). */
 export function Desk({
   title,
+  help,
   onBack,
   right,
   heading,
@@ -20,6 +23,8 @@ export function Desk({
   link,
 }: {
   title: string;
+  /** Topic behind the "?" beside the title. */
+  help?: TopicId;
   onBack: () => void;
   right?: ReactNode;
   /** Drawn in place of the back button and title row. */
@@ -54,12 +59,15 @@ export function Desk({
         {heading ?? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 8 }}>
             <RoundButton icon="back" label={t('common.back')} onPress={onBack} />
-            <View style={{ flex: 1 }}>
-              <Title
-                text={title}
-                numberOfLines={1}
-                style={{ fontSize: 24, lineHeight: 32, letterSpacing: -1 }}
-              />
+            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <View style={{ flexShrink: 1 }}>
+                <Title
+                  text={title}
+                  numberOfLines={1}
+                  style={{ fontSize: 24, lineHeight: 32, letterSpacing: -1 }}
+                />
+              </View>
+              {help ? <HelpDot topic={help} /> : null}
             </View>
             {right}
           </View>
