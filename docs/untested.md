@@ -18,6 +18,16 @@
 
 ## 1. Transactions and Ledger
 
+New design, 21 Dec. Ledger tab tried on the phone: month arrows and sheet, totals, an empty month,
+the filter page and its pills, search by account name. Not tried: "Load more", the ledger of a new
+profile ("Your ledger starts here"), dark mode and French on the phone.
+
+- The totals follow the API: gifts, loans, transfers and reversed entries are not money in or out.
+- The sheet offers the last five months and "All time"; the arrows go back further.
+- Search looks through every month, whatever the period and filter of the ledger. The API now also
+  matches the account's name.
+- Entries saved without a note are named by the API in English; the app says them in its language.
+
 Screens: `(tabs)/ledger.tsx` (design txHistory), `transactions/record.tsx` (txIncome, txExpense,
 Choose account, txReview, txSaved), `transactions/[id].tsx` (txDetails, txEdit; replaces
 `accounts/entry.tsx`).

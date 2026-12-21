@@ -53,11 +53,16 @@ export function RoundButton({
   onPress,
   plain,
   square,
+  small,
+  disabled,
 }: {
   icon: IconName;
   label: string;
   onPress: () => void;
   plain?: boolean;
+  /** 37px, beside a period (design .lgPeriod .round). */
+  small?: boolean;
+  disabled?: boolean;
   /** Soft square as tall as the search field beside it (design .plSearch .round). */
   square?: boolean;
 }) {
@@ -66,11 +71,13 @@ export function RoundButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      disabled={disabled}
       onPress={onPress}
       hitSlop={6}
       style={({ pressed }) => ({
-        width: square ? 50 : 43,
-        height: square ? 50 : 43,
+        opacity: disabled ? 0.35 : 1,
+        width: square ? 50 : small ? 37 : 43,
+        height: square ? 50 : small ? 37 : 43,
         borderRadius: square ? 16 : 22,
         alignItems: 'center',
         justifyContent: 'center',
@@ -80,7 +87,7 @@ export function RoundButton({
         ...sink(pressed, 0.93),
       })}
     >
-      <Icon name={icon} color={colors.ink} size={22} />
+      <Icon name={icon} color={colors.ink} size={small ? 17 : 22} />
     </Pressable>
   );
 }

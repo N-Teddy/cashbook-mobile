@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 import type { Transaction } from '@/api';
 import type { IconName } from '@/components/icon';
 import { setMoneyTab } from '@/features/funds/tab';
-import type { TKey } from '@/i18n/translate';
+import type { TKey, TParams } from '@/i18n/translate';
 import { toDate } from '@/lib/format';
 import { type Prefs, readPrefs, writePrefs } from '@/lib/prefs';
 
@@ -57,13 +57,52 @@ const TRANSFER_FEE = 'Transfer fee';
 // The first money of a fund: "Initial capital allocation for fund 'X'", "Initial funding transfer from …".
 const FUND_START = /^Initial (capital allocation|funding transfer) /;
 
+// Names the API gives an entry recorded without a note, always in English.
+const WRITTEN: [RegExp, TKey][] = [
+  [/^Lent money to (.+)$/, 'tx.written.lent'],
+  [/^Borrowed money from (.+)$/, 'tx.written.borrowed'],
+  [/^Repayment received from (.+)$/, 'tx.written.repaid'],
+  [/^Repayment paid to (.+)$/, 'tx.written.repaidTo'],
+  [/^Gift given to (.+)$/, 'tx.written.gaveGift'],
+  [/^Gift received from (.+)$/, 'tx.written.gotGift'],
+  [/^Overpayment from (.+) kept as a gift$/, 'tx.written.keptExtra'],
+  [/^Overpayment to (.+) given as a gift$/, 'tx.written.gaveExtra'],
+  [/^Deposit to fund '(.+)'$/, 'tx.written.deposit'],
+  [/^Expense from fund '(.+)'$/, 'tx.written.spent'],
+  [/^Money set aside in fund '(.+)'$/, 'tx.written.setAside'],
+  [/^Money released from fund '(.+)'$/, 'tx.written.released'],
+  [/^Purpose transfer from (?:fund )?'(.+)' to '(.+)'$/, 'tx.written.fundToFund'],
+  [/^Fund '(.+)' moved from '.+' to '(.+)'$/, 'tx.written.fundMoved'],
+  [/^Transfer to (.+)$/, 'tx.written.transferTo'],
+  [/^Transfer from (.+)$/, 'tx.written.transferFrom'],
+];
+/** The user's own note on an entry; empty when the API named it. */
+export const noteOf = (tx: Pick<Transaction, 'description'>) => {
+  const text = tx.description ?? '';
+  const named =
+    text === OPENING ||
+    text === TRANSFER_FEE ||
+    text.startsWith(RECONCILED) ||
+    text.startsWith(REVERSAL) ||
+    FUND_START.test(text) ||
+    WRITTEN.some(([pattern]) => pattern.test(text));
+  return named ? '' : text;
+};
+function written(text: string, t: (k: TKey, params?: TParams) => string) {
+  for (const [pattern, key] of WRITTEN) {
+    const found = pattern.exec(text);
+    if (found) return t(key, { a: found[1], b: found[2] ?? '' });
+  }
+  return text;
+}
+
 export type TxLook = { icon: IconName; tint: Tint; sign: 1 | -1 | 0; title: string };
 
 /**
  * Icon, tint, sign and title for a row. A `transfer` row is the outgoing half (the API records the
  * incoming half as income); adjustments carry their own sign in the amount.
  */
-export function txLook(tx: Transaction, t: (k: TKey) => string): TxLook {
+export function txLook(tx: Transaction, t: (k: TKey, params?: TParams) => string): TxLook {
   const title =
     tx.description === OPENING
       ? t('tx.openingBalance')
@@ -75,7 +114,7 @@ export function txLook(tx: Transaction, t: (k: TKey) => string): TxLook {
             ? t('tx.transferFee')
             : FUND_START.test(tx.description ?? '')
               ? t('funds.startingMoney')
-              : tx.description || tx.category?.name || '';
+              : written(tx.description ?? '', t) || tx.category?.name || '';
   switch (tx.type) {
     case 'income':
       return { icon: 'incoming', tint: 'mint', sign: 1, title: title || t('quickAdd.income') };

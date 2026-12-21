@@ -1,176 +1,23 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
-import type { Transaction } from '@/api';
 import { Icon, type IconName } from '@/components/icon';
-import { AppText, Button, DashedLine, rowTint, Title } from '@/components/ui';
-import { type Tint, txLook } from '@/features/home';
-import { Amount, Panel, STITCH, Token } from '@/features/home/ui';
+import { AppText, Button, DashedLine, EmptyState, Title } from '@/components/ui';
+import { type Tint, useHomePrefs } from '@/features/home';
+import { Amount, SectionLine, STITCH, Token, TransactionDays } from '@/features/home/ui';
 import { mix } from '@/features/labels';
-import { LabelMark, Trail } from '@/features/labels/ui';
 import { HeroPanel, Ring } from '@/features/profiles/ui';
 import { useI18n } from '@/i18n';
-import { formatDate, formatMoney } from '@/lib/format';
+import { formatMoney } from '@/lib/format';
 import { useTheme } from '@/theme';
-import { filterNames, NO_FILTER, setLedgerFilter, useLedgerFilter } from './index';
-
-/** One entry in a boxed list (design .pRow): token, title, small line, signed amount. */
-export function EntryRow({
-  icon,
-  tint,
-  title,
-  sub,
-  value,
-  positive,
-  first,
-  dim,
-  tokenSize = 39,
-  mark,
-  trail,
-  top,
-  onPress,
-}: {
-  icon: IconName;
-  tint: Tint;
-  title: string;
-  sub: string;
-  value: string;
-  positive?: boolean;
-  first?: boolean;
-  dim?: boolean;
-  tokenSize?: number;
-  /** Shown in place of the token (a category's mark). */
-  mark?: ReactNode;
-  /** More lines under the name (category, tags). */
-  trail?: ReactNode;
-  /** Align to the top: the row is tall because of its tags (design .pRow:has(.txMini)). */
-  top?: boolean;
-  onPress: () => void;
-}) {
-  const { colors } = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => ({
-        minHeight: 67,
-        paddingVertical: top ? 14 : 10,
-        flexDirection: 'row',
-        alignItems: top ? 'flex-start' : 'center',
-        gap: 12,
-        borderTopWidth: first ? 0 : 1,
-        borderColor: colors.line,
-        opacity: dim ? 0.5 : 1,
-        ...rowTint(pressed),
-      })}
-    >
-      {mark ?? <Token icon={icon} tint={tint} size={tokenSize} />}
-      <View style={{ flex: 1 }}>
-        <AppText variant="bodyStrong" numberOfLines={1} style={{ fontSize: 14.5 }}>
-          {title}
-        </AppText>
-        <AppText variant="small" numberOfLines={1} style={{ fontSize: 12.5, marginTop: 2 }}>
-          {sub}
-        </AppText>
-        {trail}
-      </View>
-      <AppText
-        variant="bodyStrong"
-        tone={positive ? 'credit' : 'ink'}
-        style={{ fontSize: 14, fontVariant: ['tabular-nums'] }}
-      >
-        {value}
-      </AppText>
-    </Pressable>
-  );
-}
-
-/** Entries of any type in one box (design txHistory rows): date and account under the name. */
-export function EntryRows({
-  items,
-  hidden,
-  onPress,
-  selected,
-}: {
-  items: Transaction[];
-  hidden: boolean;
-  onPress: (tx: Transaction) => void;
-  /** Select mode: a check in place of the token, and the entry's collection in its line. */
-  selected?: (tx: Transaction) => boolean;
-}) {
-  const { t, lang } = useI18n();
-  return (
-    <Panel style={{ paddingHorizontal: 15, borderRadius: 22 }}>
-      {items.map((tx, i) => {
-        const look = txLook(tx, t);
-        return (
-          <EntryRow
-            key={tx.id}
-            first={i === 0}
-            icon={look.icon}
-            tint={look.tint}
-            title={look.title || t('tx.entry')}
-            sub={[
-              tx.isReversed ? t('accounts.reversed') : null,
-              formatDate(tx.date, lang, 'short'),
-              tx.account?.name,
-              selected ? tx.collection?.name : null,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-            value={formatMoney(Math.abs(Number(tx.amount)) * (look.sign || 1), tx.currency, lang, {
-              hidden,
-              signed: look.sign !== 0,
-            })}
-            positive={look.sign > 0}
-            dim={tx.isReversed}
-            mark={
-              selected ? (
-                <Check on={selected(tx)} />
-              ) : tx.category ? (
-                <LabelMark item={tx.category} size={39} />
-              ) : undefined
-            }
-            trail={<Trail category={tx.category} tags={tx.tags} />}
-            top={!!tx.tags?.length}
-            onPress={() => onPress(tx)}
-          />
-        );
-      })}
-    </Panel>
-  );
-}
-
-function Check({ on }: { on: boolean }) {
-  const { colors } = useTheme();
-  return (
-    <View
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: on }}
-      style={{
-        width: 39,
-        height: 39,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <View
-        style={{
-          width: 26,
-          height: 26,
-          borderRadius: 13,
-          borderWidth: 2,
-          borderColor: on ? colors.green : colors.line,
-          backgroundColor: on ? colors.green : 'transparent',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        {on ? <Icon name="check" color="#ffffff" size={15} /> : null}
-      </View>
-    </View>
-  );
-}
+import {
+  filterNames,
+  NO_FILTER,
+  setLedgerFilter,
+  type TxQuery,
+  useLedgerFilter,
+  type useTransactions,
+} from './index';
 
 /** Centred head of a review, receipt or details screen (design .fReceipt): ringed mark, name, amount. */
 export function Receipt({
@@ -233,6 +80,46 @@ export function Receipt({
   );
 }
 
+/** A page of entries by day under their number, with "load more" (design .lgResults). */
+export function EntryList({
+  list: { items, total, hasMore, loading, failed, more, reload },
+  query,
+  none,
+}: {
+  list: ReturnType<typeof useTransactions>;
+  query: TxQuery;
+  /** Said when nothing matches. */
+  none: { title: string; text: string };
+}) {
+  const { t } = useI18n();
+  const { hidden } = useHomePrefs();
+  if (!items)
+    return failed ? (
+      <EmptyState
+        icon="warn"
+        title={t('home.loadFailed')}
+        action={<Button kind="secondary" label={t('common.retry')} onPress={reload} />}
+      />
+    ) : null;
+  if (!items.length) return <EmptyState art="lens" {...none} />;
+  return (
+    <>
+      <SectionLine title={t(total === 1 ? 'tx.oneEntry' : 'tx.entries', { n: total })} />
+      <TransactionDays
+        items={items}
+        hidden={hidden}
+        more={hasMore}
+        query={query}
+        trail
+        onPress={(tx) => router.push({ pathname: '/transactions/[id]', params: { id: tx.id } })}
+      />
+      {hasMore ? (
+        <Button kind="secondary" label={t('accounts.loadMore')} loading={loading} onPress={more} />
+      ) : null}
+    </>
+  );
+}
+
 /** What a list is narrowed by, opening the filter page (design .txFilter). `list`: whose filter. */
 export function FilterPill({ list }: { list?: string }) {
   const { t } = useI18n();
@@ -242,6 +129,32 @@ export function FilterPill({ list }: { list?: string }) {
     t('labels.filter.uncategorized'),
     t('labels.filter.noTags'),
   );
+  const pill = (label: string, onPress: () => void, icon?: IconName, says = label) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={says}
+      onPress={onPress}
+      hitSlop={6}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        flexShrink: icon ? 1 : 0,
+        gap: 9,
+        minHeight: 38,
+        paddingVertical: 8,
+        paddingHorizontal: 13,
+        borderRadius: 20,
+        borderWidth: 1,
+        borderColor: pressed ? colors.pressedBorder : colors.line,
+        backgroundColor: pressed ? colors.pressedBg : colors.paper,
+      })}
+    >
+      {icon ? <Icon name={icon} color={colors.link} size={16} /> : null}
+      <AppText variant="link" style={{ fontSize: 13, flexShrink: 1, color: colors.link }}>
+        {label}
+      </AppText>
+    </Pressable>
+  );
   return (
     <View
       style={{
@@ -249,42 +162,16 @@ export function FilterPill({ list }: { list?: string }) {
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 8,
-        marginTop: 9,
-        marginBottom: 13,
+        marginTop: 12,
       }}
     >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('labels.filter.title')}
-        onPress={() =>
-          router.push({ pathname: '/transactions/filter', params: list ? { list } : {} })
-        }
-        style={({ pressed }) => ({
-          flexDirection: 'row',
-          alignItems: 'center',
-          flexShrink: 1,
-          gap: 6,
-          minHeight: 36,
-          paddingVertical: 8,
-          paddingHorizontal: 12,
-          borderRadius: 20,
-          borderWidth: 1,
-          borderColor: pressed ? colors.pressedBorder : colors.line,
-          backgroundColor: pressed ? colors.pressedBg : colors.paper,
-        })}
-      >
-        <Icon name="sliders" color={colors.link} size={16} />
-        <AppText variant="link" style={{ fontSize: 13, flexShrink: 1, color: colors.link }}>
-          {names.join(' · ') || t('labels.filter.pill')}
-        </AppText>
-      </Pressable>
-      {names.length ? (
-        <Button
-          kind="link"
-          label={t('labels.filter.clear')}
-          onPress={() => setLedgerFilter(NO_FILTER, list)}
-        />
-      ) : null}
+      {pill(
+        names.join(' · ') || t('labels.filter.pill'),
+        () => router.push({ pathname: '/transactions/filter', params: list ? { list } : {} }),
+        'sliders',
+        [t('labels.filter.title'), ...names].join(', '),
+      )}
+      {names.length ? pill(t('labels.filter.clear'), () => setLedgerFilter(NO_FILTER, list)) : null}
     </View>
   );
 }
@@ -296,6 +183,7 @@ export function FlowTotals({
   currency,
   hidden,
   bare,
+  ledger,
 }: {
   spent: number;
   received: number;
@@ -303,8 +191,13 @@ export function FlowTotals({
   hidden: boolean;
   /** Without the difference (design totals() of places). */
   bare?: boolean;
+  /** Money in first and larger, as the ledger tells it (design .lgTotals). */
+  ledger?: boolean;
 }) {
   const { t, lang } = useI18n();
+  const out = ['outgoing', t(ledger ? 'tx.moneyOut' : 'places.spent'), spent] as const;
+  const into = ['incoming', t(ledger ? 'tx.moneyIn' : 'places.received'), received] as const;
+  const [left, right] = ledger ? [into, out] : [out, into];
   const half = (icon: IconName, color: string, label: string, v: number) => (
     <View accessible style={{ flex: 1, minWidth: 0, paddingHorizontal: 18 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
@@ -313,24 +206,34 @@ export function FlowTotals({
           {label}
         </AppText>
       </View>
-      <AppText
-        variant="bodyStrong"
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        style={{ color: '#ffffff', fontSize: 18, fontVariant: ['tabular-nums'] }}
-      >
-        {formatMoney(v, currency, lang, { hidden })}
-      </AppText>
+      {ledger ? (
+        <Amount
+          text={formatMoney(v, currency, lang, { hidden })}
+          currency={currency}
+          size={22}
+          unit={12}
+          color="#ffffff"
+        />
+      ) : (
+        <AppText
+          variant="bodyStrong"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={{ color: '#ffffff', fontSize: 18, fontVariant: ['tabular-nums'] }}
+        >
+          {formatMoney(v, currency, lang, { hidden })}
+        </AppText>
+      )}
     </View>
   );
   return (
     <HeroPanel round={23} stitch={STITCH} style={{ paddingTop: 16, paddingBottom: bare ? 17 : 14 }}>
       <View style={{ flexDirection: 'row' }}>
-        {half('outgoing', '#ffc476', t('places.spent'), spent)}
+        {half(left[0], '#ffc476', left[1], left[2])}
         <View style={{ position: 'absolute', top: 0, bottom: 0, left: '50%' }}>
           <DashedLine vertical color="#ffffff45" />
         </View>
-        {half('incoming', '#98ecc0', t('places.received'), received)}
+        {half(right[0], '#98ecc0', right[1], right[2])}
       </View>
       {bare ? null : (
         <View
@@ -346,7 +249,7 @@ export function FlowTotals({
         >
           <DashedLine color="#ffffff45" />
           <AppText variant="small" style={{ color: '#daeae3', fontSize: 13 }}>
-            {t('places.net')}
+            {t(ledger ? 'tx.periodNet' : 'places.net')}
           </AppText>
           <AppText
             variant="label"

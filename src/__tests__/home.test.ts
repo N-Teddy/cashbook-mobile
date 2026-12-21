@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('expo-router', () => ({ router: {} }));
 vi.mock('expo-secure-store', () => ({ getItem: () => null, setItem: () => {} }));
-const { dayTotal, groupByDay, txLook } = await import('@/features/home');
+const { dayTotal, groupByDay, noteOf, txLook } = await import('@/features/home');
 
 const t = (k: string) => k;
 const tx = (type: string, description: string | null = null) =>
@@ -46,6 +46,17 @@ describe('home', () => {
     expect(txLook(tx('transfer', "Initial capital allocation for fund 'Rent'"), t).title).toBe(
       'funds.startingMoney',
     );
+    // Entries without a note are named by the API, in English: the app says it in its own words.
+    const said = (text: string) =>
+      txLook(tx('debt', text), (k, p) => `${k} ${p?.a ?? ''}/${p?.b ?? ''}`).title;
+    expect(said('Lent money to Awa')).toBe('tx.written.lent Awa/');
+    expect(said("Purpose transfer from fund 'Rent' to 'School'")).toBe(
+      'tx.written.fundToFund Rent/School',
+    );
+    expect(said("Fund 'Rent' moved from 'Cash' to 'Bank'")).toBe('tx.written.fundMoved Rent/Bank');
+    expect(said('Lunch with Awa')).toBe('Lunch with Awa');
+    expect(noteOf(tx('debt', 'Lent money to Awa'))).toBe('');
+    expect(noteOf(tx('expense', 'Lunch with Awa'))).toBe('Lunch with Awa');
     expect(txLook(tx('transfer'), t).sign).toBe(-1);
     const shortfall = {
       type: 'adjustment',

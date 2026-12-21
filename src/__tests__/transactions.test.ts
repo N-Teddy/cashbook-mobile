@@ -4,7 +4,9 @@ import type { Transaction } from '@/api';
 vi.mock('expo-router', () => ({ router: {}, useFocusEffect: () => {} }));
 vi.mock('@/api', () => ({ api: {} }));
 vi.mock('@/feedback', () => ({ report: () => ({}) }));
-const { canEdit, canReverse, entryKind } = await import('@/features/transactions');
+const { canEdit, canReverse, entryKind, monthOf, monthRange, shiftMonth } = await import(
+  '@/features/transactions'
+);
 
 const tx = (patch: Partial<Transaction> = {}): Transaction => ({
   id: 't',
@@ -25,6 +27,14 @@ describe('transactions', () => {
     expect(entryKind('expense')).toBe('expense');
     expect(entryKind(undefined)).toBe('expense');
     expect(entryKind('transfer')).toBe('expense');
+  });
+
+  it('steps through months and gives their first and last day', () => {
+    expect(monthOf(new Date(2026, 11, 21))).toBe('2026-12');
+    expect(shiftMonth('2026-12', 1)).toBe('2027-01');
+    expect(shiftMonth('2026-01', -2)).toBe('2025-11');
+    expect(monthRange('2028-02')).toEqual({ startDate: '2028-02-01', endDate: '2028-02-29' });
+    expect(monthRange('all')).toEqual({});
   });
 
   it('details change only on plain income and expenses', () => {

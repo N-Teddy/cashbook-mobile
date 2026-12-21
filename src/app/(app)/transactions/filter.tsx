@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Icon } from '@/components/icon';
-import { AppText, Button } from '@/components/ui';
+import { AppText, Button, DashedLine } from '@/components/ui';
 import { Desk } from '@/features/home/desk';
 import { Panel, SectionLine } from '@/features/home/ui';
 import { LabelFields } from '@/features/labels/fields';
@@ -42,11 +42,10 @@ export default function FilterTransactions() {
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 12,
-        minHeight: 48,
-        borderTopWidth: first ? 0 : 1,
-        borderColor: colors.line,
+        minHeight: 53,
       }}
     >
+      {first ? null : <DashedLine color={colors.line} />}
       <AppText variant="bodyStrong" style={{ flex: 1, fontSize: 14 }}>
         {label}
       </AppText>

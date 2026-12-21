@@ -1,8 +1,8 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { api, type PageMeta, type Transaction } from '@/api';
+import { api, type PageMeta, type Transaction, type TransactionSummary } from '@/api';
 import { report } from '@/feedback';
-import { toDate } from '@/lib/format';
+import { toDate, toIsoDate } from '@/lib/format';
 
 /** What the record screen can create (POST /transactions); other types have their own flows. */
 export type EntryKind = 'income' | 'expense';
@@ -26,6 +26,25 @@ export const canReverse = (tx: Transaction) =>
   !tx.isReversed &&
   !tx.reversesTransactionId &&
   (plain(tx) || tx.type === 'transfer' || !!tx.linkedTransactionId);
+
+/* ---------- Months: the period of the ledger and of the reports ---------- */
+
+/** "2026-12", or every entry there is. */
+export type Month = string;
+export const ALL_TIME: Month = 'all';
+export const monthOf = (d = new Date()): Month => toIsoDate(d).slice(0, 7);
+
+/** The month `by` months after `m` (before it when negative). */
+export function shiftMonth(m: Month, by: number): Month {
+  const [year, month] = m.split('-').map(Number);
+  return monthOf(new Date(year, month - 1 + by, 1));
+}
+/** Its first and last day, the shape GET /transactions and the reports take. */
+export function monthRange(m: Month): { startDate?: string; endDate?: string } {
+  if (m === ALL_TIME) return {};
+  const [year, month] = m.split('-').map(Number);
+  return { startDate: `${m}-01`, endDate: toIsoDate(new Date(year, month, 0)) };
+}
 
 const PAGE = 20;
 
@@ -104,6 +123,29 @@ export function useTransactions(query: TxQuery = {}) {
     more: () => load(page.current + 1),
     reload: () => load(1),
   };
+}
+
+/** How many entries match, and what came in and went out in them. Reloads with the screen. */
+export function useTotals(query: TxQuery) {
+  const key = JSON.stringify(query);
+  const [state, setState] = useState<{ key: string; data: TransactionSummary }>();
+  const load = useCallback(async () => {
+    try {
+      const { data } = await api.get('/transactions/summary', {
+        query: JSON.parse(key) as TxQuery,
+      });
+      setState({ key, data });
+    } catch (e) {
+      report(e);
+    }
+  }, [key]);
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load]),
+  );
+  // Another period's totals are never shown under this one's name.
+  return { totals: state?.key === key ? state.data : undefined, reload: load };
 }
 
 const NONE: Transaction[] = [];
