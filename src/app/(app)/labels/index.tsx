@@ -7,7 +7,7 @@ import { AppText, BottomSheet, Button, EmptyState, rowTint, SearchField } from '
 import { useStepBack } from '@/features/accounts';
 import { Fab } from '@/features/accounts/ui';
 import { Desk } from '@/features/home/desk';
-import { FlowBadge, Panel, RoundButton, Token } from '@/features/home/ui';
+import { AmberCard, FlowBadge, Panel, RoundButton } from '@/features/home/ui';
 import {
   frequent,
   isActive,
@@ -38,7 +38,7 @@ export default function Labels() {
   const kind = kindOf(params.kind);
   const view = params.view === 'archived' || params.view === 'hidden' ? params.view : null;
   const { t } = useI18n();
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const { items, failed, reload } = useLabels(kind);
   const [searching, setSearching] = useState(false);
   const [q, setQ] = useState('');
@@ -138,47 +138,15 @@ export default function Labels() {
     const mine = shown.filter((x) => !isDefault(x));
     const defaults = shown.filter(isDefault);
     const intro = !q && !items.some((x) => !isDefault(x) && isActive(x));
-    const card =
-      scheme === 'dark'
-        ? { bg: colors.notice.bg, fg: colors.notice.fg, soft: colors.notice.fg }
-        : { bg: '#ffedcf', fg: '#75411e', soft: '#785b37' };
     return (
       <>
         {intro ? (
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 13,
-              marginTop: 20,
-              padding: 15,
-              borderRadius: 22,
-              backgroundColor: card.bg,
-            }}
-          >
-            <View
-              pointerEvents="none"
-              style={{
-                position: 'absolute',
-                top: 5,
-                bottom: 5,
-                left: 5,
-                right: 5,
-                borderWidth: 1.4,
-                borderStyle: 'dashed',
-                borderColor: `${card.fg}33`,
-                borderRadius: 18,
-              }}
+          <View style={{ marginTop: 20 }}>
+            <AmberCard
+              icon={kind === 'category' ? 'grid' : 'tag'}
+              title={t('labels.introTitle')}
+              text={t(`labels.${kind}.introText`)}
             />
-            <Token icon={kind === 'category' ? 'grid' : 'tag'} tint="gold" size={42} round />
-            <View style={{ flex: 1 }}>
-              <AppText variant="bodyStrong" style={{ color: card.fg }}>
-                {t('labels.introTitle')}
-              </AppText>
-              <AppText variant="small" style={{ color: card.soft, marginTop: 3 }}>
-                {t(`labels.${kind}.introText`)}
-              </AppText>
-            </View>
           </View>
         ) : null}
         {kind === 'tag' && !q && mine.length ? group(t('labels.frequent'), frequent(shown)) : null}

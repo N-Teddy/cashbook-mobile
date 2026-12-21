@@ -59,3 +59,17 @@ export function spendingOf(r: ReportSummary) {
 /** `part` of `whole` as a whole percent. */
 export const percent = (part: number, whole: number) =>
   whole > 0 ? Math.round((100 * part) / whole) : 0;
+
+/** The accounts that moved money, the busiest first. */
+export const accountsOf = (r: ReportSummary) =>
+  [...r.accounts].sort((a, b) => b.income + b.expense - (a.income + a.expense));
+
+/** Money in and out as parts of a ring, in percent: a small side keeps a sliver that can be seen. */
+export function ringParts(into: number, out: number) {
+  const both = into > 0 && out > 0;
+  const size = both ? Math.max(5, Math.min(95, (100 * into) / (into + out))) : into > 0 ? 100 : 0;
+  return { size, from: size, gap: both ? 2 : 0 };
+}
+
+export const BREAKDOWNS = ['categories', 'accounts', 'places', 'tags'] as const;
+export type Breakdown = (typeof BREAKDOWNS)[number];

@@ -12,7 +12,7 @@
 | 6 | Places | done, new design tested on the phone 21 Dec |
 | 7 | Collections | done, new design tested on the phone 21 Dec |
 | 8 | Templates | done, new design tested on the phone 21 Dec |
-| 9 | Reports and review | todo |
+| 9 | Reports and review | done, tested on the phone 21 Dec |
 | 10 | Design review pass | todo |
 | 11 | Refactor and structure | todo |
 
@@ -361,3 +361,17 @@ Choices to confirm:
 - "Save as template" from a transfer leaves the destination as "Ask me each time".
 - The low-balance warning compares with the account balance only, not the fund's.
 - The record form has no "Use template" link; templates start from the add sheet or the list.
+
+## 9. Reports and review
+
+Screens: `reports/index.tsx` (design reports, rpDeficit, rpPeriod, rpHidden, rpEmpty),
+`reports/breakdown.tsx` (rpCategories, rpAccounts, rpPlaces, rpTags), `reports/review.tsx` (rpReview).
+
+Tried on the phone: a month spent over its income, the review, an empty month, all time by account.
+Not tried: a month with money kept, "See all" (needs more than 4 categories or 3 of the others),
+hidden amounts, the comparison with the month before, dark mode, French on the phone.
+
+- Only income and expenses count, as in the ledger's totals: a gift, a loan or a transfer is not in
+  a report.
+- `GET /reports/summary` now also returns the biggest expense and the busiest day. Days are UTC days,
+  like the period's bounds, so an entry made near midnight can fall on the day before.

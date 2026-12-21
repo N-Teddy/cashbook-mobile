@@ -217,5 +217,6 @@ export function openModule(id: ModuleId | 'tools', jump?: (tab: 'accounts') => v
   else if (id === 'places') router.push('/places');
   else if (id === 'collections') router.push('/collections');
   else if (id === 'templates') router.push('/templates');
+  else if (id === 'reports') router.push('/reports');
   else router.push({ pathname: '/soon', params: { title: `modules.${id}` } });
 }

@@ -1,15 +1,20 @@
 import type { ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
 import type { ReportSummary } from '@/api';
-import { AppText, DashedLine, rowTint } from '@/components/ui';
+import { AppText, Button, DashedLine, EmptyState, rowTint } from '@/components/ui';
+import { useAccounts } from '@/features/accounts';
+import { AccountStamp } from '@/features/accounts/ui';
 import { useHomePrefs } from '@/features/home';
 import { Panel, Token } from '@/features/home/ui';
-import { useCategories } from '@/features/labels';
+import { useCategories, useTags } from '@/features/labels';
 import { LabelMark } from '@/features/labels/ui';
+import { usePlaces } from '@/features/places';
+import { PlaceMark } from '@/features/places/ui';
 import { useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
 import { useTheme } from '@/theme';
-import { percent, spendingOf } from './index';
+import { accountsOf, percent, ringParts, spendingOf } from './index';
 
 /** Money in and out in the charts, told apart by colour-blind readers in both themes (design --rp-in, --rp-out). */
 export function useChartColors() {
@@ -141,6 +146,180 @@ export function CategoryBars({
           />
         );
       })}
+    </ReportBox>
+  );
+}
+
+/** Its loading and "could not load" states, in place of a report that is not there yet. */
+export function ReportWait({ failed, reload }: { failed: boolean; reload: () => void }) {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  return failed ? (
+    <EmptyState
+      icon="warn"
+      title={t('home.loadFailed')}
+      action={<Button kind="secondary" label={t('common.retry')} onPress={reload} />}
+    />
+  ) : (
+    <ActivityIndicator color={colors.green} style={{ marginTop: 60 }} />
+  );
+}
+
+export const useEntriesText = () => {
+  const { t } = useI18n();
+  return (n: number) => t(n === 1 ? 'tx.oneEntry' : 'tx.entries', { n });
+};
+
+const RING = 2 * Math.PI * 28;
+/** An account's picture inside money in and money out as two arcs of one ring (design .rpRing). */
+function FlowRing({ into, out, children }: { into: number; out: number; children: ReactNode }) {
+  const chart = useChartColors();
+  const { from, size, gap } = ringParts(into, out);
+  const arc = (color: string, start: number, length: number) =>
+    length ? (
+      <Circle
+        cx={32}
+        cy={32}
+        r={28}
+        fill="none"
+        stroke={color}
+        strokeWidth={6}
+        strokeDasharray={`${((length - gap) / 100) * RING} ${RING}`}
+        strokeDashoffset={(-(start + gap / 2) / 100) * RING}
+      />
+    ) : null;
+  return (
+    <View style={{ width: 62, height: 62, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg
+        width={62}
+        height={62}
+        viewBox="0 0 64 64"
+        style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}
+      >
+        {arc(chart.in, 0, size)}
+        {arc(chart.out, from, 100 - size)}
+      </Svg>
+      {children}
+    </View>
+  );
+}
+
+/** What came into each account and left it (design accountRow()). */
+export function AccountFlows({
+  report,
+  currency,
+  max,
+}: {
+  report: ReportSummary;
+  currency: string;
+  max?: number;
+}) {
+  const { t, lang } = useI18n();
+  const { hidden } = useHomePrefs();
+  const { accounts } = useAccounts(true);
+  const chart = useChartColors();
+  const money = (v: number, signed = false) => formatMoney(v, currency, lang, { hidden, signed });
+  const flow = (color: string, text: string) => (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
+      <AppText variant="small" style={{ fontSize: 12, fontVariant: ['tabular-nums'] }}>
+        {text}
+      </AppText>
+    </View>
+  );
+  return (
+    <ReportBox>
+      {accountsOf(report)
+        .slice(0, max)
+        .map((a, i) => (
+          <ReportRow
+            key={a.accountId}
+            first={!i}
+            mark={
+              <FlowRing into={a.income} out={a.expense}>
+                <AccountStamp
+                  account={
+                    accounts?.find((x) => x.id === a.accountId) ?? {
+                      type: 'cash',
+                      icon: null,
+                      color: null,
+                    }
+                  }
+                  size={42}
+                />
+              </FlowRing>
+            }
+            name={a.name}
+            value={money(a.net, true)}
+            note={
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 2 }}>
+                {flow(chart.in, t('reports.in', { amount: money(a.income) }))}
+                {flow(chart.out, t('reports.out', { amount: money(a.expense) }))}
+              </View>
+            }
+          />
+        ))}
+    </ReportBox>
+  );
+}
+
+/** Spending by place, or by tag (design placeRow(), tagRow()). An entry with two tags is in both. */
+export function SpendingBars({
+  report,
+  by,
+  currency,
+  max,
+}: {
+  report: ReportSummary;
+  by: 'places' | 'tags';
+  currency: string;
+  max?: number;
+}) {
+  const { lang } = useI18n();
+  const { hidden } = useHomePrefs();
+  const { places } = usePlaces(true);
+  const tags = useTags().items;
+  const entries = useEntriesText();
+  const rows =
+    by === 'places'
+      ? report.places.map((p) => {
+          const place = places?.find((x) => x.id === p.placeId);
+          return {
+            key: p.placeId,
+            name: p.name,
+            amount: p.totalSpent,
+            note: `${entries(p.count)} · ${percent(p.totalSpent, report.cashFlow.totalExpense)}%`,
+            mark: place ? (
+              <PlaceMark place={place} size={40} />
+            ) : (
+              <Token icon="place" tint="sky" size={40} round />
+            ),
+          };
+        })
+      : report.tags.map((x) => {
+          const tag = tags?.find((y) => y.slug === x.slug);
+          return {
+            key: x.slug,
+            name: `#${tag?.name ?? x.slug}`,
+            amount: x.amount,
+            note: entries(x.count),
+            mark: <LabelMark item={tag ?? { slug: x.slug, color: null }} size={40} iconSize={20} />,
+          };
+        });
+  rows.sort((a, b) => b.amount - a.amount);
+  return (
+    <ReportBox>
+      {rows.slice(0, max).map((r, i) => (
+        <ReportRow
+          key={r.key}
+          first={!i}
+          mark={r.mark}
+          name={r.name}
+          value={formatMoney(r.amount, currency, lang, { hidden })}
+          share={r.amount / rows[0].amount}
+          note={r.note}
+        />
+      ))}
     </ReportBox>
   );
 }

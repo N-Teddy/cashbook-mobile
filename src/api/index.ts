@@ -425,6 +425,13 @@ export type ReportSummary = {
   }[];
   places: { placeId: string; name: string; totalSpent: number; count: number }[];
   tags: { slug: string; amount: number; count: number }[];
+  biggestExpense: {
+    id: string;
+    description: string | null;
+    category: string | null;
+    amount: number;
+  } | null;
+  busiestDay: { date: string; count: number } | null;
 };
 
 export type TransactionSummary = { count: number; income: number; expense: number };

@@ -92,6 +92,77 @@ export function RoundButton({
   );
 }
 
+/** Stitched amber card with something to know or to open (design .oIntro). */
+export function AmberCard({
+  icon,
+  title,
+  text,
+  onPress,
+}: {
+  icon: IconName;
+  title: string;
+  text: string;
+  onPress?: () => void;
+}) {
+  const { colors, scheme } = useTheme();
+  const card =
+    scheme === 'dark'
+      ? { bg: colors.notice.bg, fg: colors.notice.fg, soft: colors.notice.fg, disc: '#ffffff1f' }
+      : { bg: '#ffedcf', fg: '#75411e', soft: '#785b37', disc: '#ffdc9e' };
+  return (
+    <Pressable
+      accessibilityRole={onPress ? 'button' : undefined}
+      disabled={!onPress}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 13,
+        padding: 15,
+        borderRadius: 22,
+        backgroundColor: card.bg,
+        ...sink(pressed),
+      })}
+    >
+      <View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          top: 5,
+          bottom: 5,
+          left: 5,
+          right: 5,
+          borderWidth: 1.4,
+          borderStyle: 'dashed',
+          borderColor: `${card.fg}33`,
+          borderRadius: 18,
+        }}
+      />
+      <View
+        style={{
+          width: 42,
+          height: 42,
+          borderRadius: 21,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: card.disc,
+        }}
+      >
+        <Icon name={icon} color={card.fg} size={21} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <AppText variant="bodyStrong" style={{ color: card.fg }}>
+          {title}
+        </AppText>
+        <AppText variant="small" style={{ color: card.soft, marginTop: 3 }}>
+          {text}
+        </AppText>
+      </View>
+      {onPress ? <Icon name="next" color={card.fg} size={17} /> : null}
+    </Pressable>
+  );
+}
+
 /** Section title with an optional link on the right (design .sectionLine). */
 export function SectionLine({
   title,
