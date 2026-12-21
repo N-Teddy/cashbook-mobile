@@ -24,7 +24,7 @@ export function Logo({ size = 20 }: { size?: number }) {
   return (
     <View
       accessibilityRole="header"
-      accessibilityLabel="Cashbook"
+      accessibilityLabel="CashBook"
       style={{ flexDirection: 'row', alignItems: 'center', gap: size * 0.3 }}
     >
       <LogoMark size={size * 1.6} />
@@ -39,7 +39,7 @@ export function Logo({ size = 20 }: { size?: number }) {
           },
         ]}
       >
-        Cashbook
+        CashBook
       </Text>
     </View>
   );
