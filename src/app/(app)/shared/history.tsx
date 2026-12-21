@@ -7,8 +7,17 @@ import { FundLine } from '@/features/funds/ui';
 import { useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
 import { useActiveProfile } from '@/features/profiles';
-import { type EntryKind, markOf, matchText, useSharedFund, whoOf } from '@/features/shared';
+import {
+  type EntryKind,
+  fitsLabels,
+  markOf,
+  matchText,
+  useSharedFund,
+  whoOf,
+} from '@/features/shared';
 import { SharedEntries } from '@/features/shared/ui';
+import { useLedgerFilter } from '@/features/transactions';
+import { FilterPill } from '@/features/transactions/ui';
 import { useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
 
@@ -24,10 +33,13 @@ export default function SharedHistory() {
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState<'all' | EntryKind>('all');
   const currency = profile?.currency ?? '';
+  const list = `shared:${id}`;
+  const filter = useLedgerFilter(list);
   const shown =
     fund?.contributions.filter(
       (e) =>
         (kind === 'all' || e.type === kind) &&
+        fitsLabels(e, filter) &&
         matchText(
           [whoOf(e)?.name, t(`shared.names.${e.type}`), e.purpose, e.note, e.account?.name],
           query,
@@ -41,6 +53,7 @@ export default function SharedHistory() {
           <FundLine
             fund={{ ...markOf(fund), name: fund.name }}
             amount={formatMoney(fund.currentBalance, currency, lang, { hidden })}
+            currency={currency}
           />
           <View style={{ marginTop: 14 }}>
             <SearchField
@@ -49,7 +62,7 @@ export default function SharedHistory() {
               placeholder={t('shared.historySearch')}
             />
           </View>
-          <View style={{ marginTop: 12, marginBottom: 12 }}>
+          <View style={{ marginTop: 12 }}>
             <Chips
               items={KINDS}
               value={kind}
@@ -57,9 +70,10 @@ export default function SharedHistory() {
               onChange={setKind}
             />
           </View>
+          <FilterPill list={list} />
           <SharedEntries
             entries={shown}
-            currency={currency}
+            days
             hidden={hidden}
             onPress={(e) => router.push({ pathname: '/shared/item', params: { id, entry: e.id } })}
           />

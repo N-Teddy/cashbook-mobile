@@ -1346,6 +1346,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/shared-funds/{id}/contributions/{cid}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change the category, tags, place or collection of an entry */
+    patch: operations['SharedFundsTransactionsController_updateLabels'];
+    trace?: never;
+  };
   '/api/v1/shared-funds/{id}/refunds': {
     parameters: {
       query?: never;
@@ -2892,6 +2909,14 @@ export interface components {
       contributorProfileId?: string;
     };
     CreateContributionDto: {
+      /** @description Category slug */
+      categorySlug?: string | null;
+      /** @description Tag slugs */
+      tagSlugs?: string[] | null;
+      /** @description Place (UUID) */
+      placeId?: string | null;
+      /** @description Open collection (UUID) */
+      collectionId?: string | null;
       /**
        * @description Contribution amount
        * @example 25000
@@ -2929,6 +2954,14 @@ export interface components {
       note?: string;
     };
     RecordWithdrawalDto: {
+      /** @description Category slug */
+      categorySlug?: string | null;
+      /** @description Tag slugs */
+      tagSlugs?: string[] | null;
+      /** @description Place (UUID) */
+      placeId?: string | null;
+      /** @description Open collection (UUID) */
+      collectionId?: string | null;
       /**
        * @description Withdrawal amount
        * @example 50000
@@ -2976,7 +3009,25 @@ export interface components {
        */
       note?: string;
     };
+    SharedEntryLabelsDto: {
+      /** @description Category slug */
+      categorySlug?: string | null;
+      /** @description Tag slugs */
+      tagSlugs?: string[] | null;
+      /** @description Place (UUID) */
+      placeId?: string | null;
+      /** @description Open collection (UUID) */
+      collectionId?: string | null;
+    };
     RefundContributorDto: {
+      /** @description Category slug */
+      categorySlug?: string | null;
+      /** @description Tag slugs */
+      tagSlugs?: string[] | null;
+      /** @description Place (UUID) */
+      placeId?: string | null;
+      /** @description Open collection (UUID) */
+      collectionId?: string | null;
       /**
        * @description Amount to refund (strictly > 0)
        * @example 25000
@@ -5999,6 +6050,36 @@ export interface operations {
     };
     responses: {
       /** @description Contribution refunded successfully */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  SharedFundsTransactionsController_updateLabels: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description Active Profile ID */
+        'x-profile-id': string;
+      };
+      path: {
+        /** @description Shared Fund UUID */
+        id: string;
+        /** @description Entry UUID */
+        cid: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['SharedEntryLabelsDto'];
+      };
+    };
+    responses: {
+      /** @description Entry updated */
       200: {
         headers: {
           [name: string]: unknown;

@@ -667,7 +667,7 @@ function Entry({
   const mark = named ? null : tx.category;
   const time = formatDate(tx.date, lang, when);
   // The token is already the same arrow when the entry has no category.
-  const arrow = !mark && (look.icon === 'incoming' || look.icon === 'outgoing');
+  const arrow = !mark && !look.mark && (look.icon === 'incoming' || look.icon === 'outgoing');
   return (
     <Pressable
       accessibilityRole="button"

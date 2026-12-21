@@ -7,26 +7,37 @@ import {
   AppText,
   BottomSheet,
   Button,
-  ListRow,
+  ChoiceField,
   Notice,
-  PickerSheet,
   Screen,
-  SelectField,
+  sink,
   TextField,
+  Title,
   Toggle,
 } from '@/components/ui';
-import { lookOf as accountLook, useAccounts, useStepBack } from '@/features/accounts';
-import { FundMark } from '@/features/funds/ui';
-import { Desk } from '@/features/home/desk';
-import { Panel, Token } from '@/features/home/ui';
+import { useAccounts, useStepBack } from '@/features/accounts';
+import { AccountPicker, AccountStamp } from '@/features/accounts/ui';
+import { setMoneyTab } from '@/features/funds/tab';
+import { FundDisc, FundMark, FundScene } from '@/features/funds/ui';
+import { Desk, FlowHead } from '@/features/home/desk';
+import { Panel } from '@/features/home/ui';
 import { Line } from '@/features/people/ui';
 import { loadCurrencies, useActiveProfile, useLoad } from '@/features/profiles';
+import { AccountHero } from '@/features/profiles/ui';
 import { SHARED_LOOKS } from '@/features/shared';
+import { Rules, TargetHero } from '@/features/shared/ui';
 import { useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
+import type { TKey } from '@/i18n/translate';
 import { formatMoney, toAmount } from '@/lib/format';
 import { sanitizeAmount } from '@/lib/money';
-import { radius, useTheme } from '@/theme';
+import { useTheme } from '@/theme';
+
+const STEPS = [
+  'shared.steps.details',
+  'shared.steps.rules',
+  'shared.steps.review',
+] as const satisfies readonly TKey[];
 
 type Step = 'details' | 'rules' | 'review' | 'created';
 
@@ -68,50 +79,41 @@ export default function SharedFundForm() {
   const decimals = currencies?.find((c) => c.code === currency)?.decimals ?? 2;
   const target = toAmount(goal || '0');
   const account = accounts?.find((a) => a.id === accountId);
-  const draft = { ...look, name: name.trim() || t('shared.appearance') };
-  const yesNo = (v: boolean) => t(v ? 'shared.allowed' : 'shared.off');
-
-  const summary = (
-    <Panel style={{ paddingHorizontal: 18, marginTop: 12 }}>
-      {description.trim() ? (
-        <Line first label={t('shared.description')} value={description.trim()} />
-      ) : null}
-      <Line
-        first={!description.trim()}
-        label={t('shared.target')}
-        value={target ? formatMoney(target, currency, lang) : t('shared.none')}
-      />
-      <Line label={t('shared.receivingAccount')} value={account?.name ?? ''} />
-      <Line label={t('shared.refundsRule')} value={yesNo(refunds)} />
-      <Line label={t('shared.withdrawalsRule')} value={yesNo(withdrawals)} />
-    </Panel>
+  const draft = { type: 'custom' as const, ...look, name: name.trim() || t('funds.unnamed') };
+  const head = (title: TKey, n: 1 | 2 | 3, onBack: () => void) => (
+    <FlowHead title={t(title)} steps={STEPS} n={n} onBack={onBack} />
   );
+  const goalText = target ? formatMoney(target, currency, lang) : null;
+  const rules = <Rules refunds={refunds} withdrawals={withdrawals} account={account} />;
+  const leave = (to: 'fund' | 'all') => {
+    setMoneyTab('shared');
+    router.dismissTo('/accounts');
+    if (to === 'fund') router.push({ pathname: '/shared/[id]', params: { id: createdId ?? '' } });
+  };
 
   if (step === 'created')
     return (
       <Screen
         footer={
           <View style={{ gap: 6 }}>
-            <Button
-              label={t('shared.viewFund')}
-              onPress={() =>
-                router.replace({ pathname: '/shared/[id]', params: { id: createdId ?? '' } })
-              }
-            />
-            <Button kind="link" label={t('shared.allFunds')} onPress={() => router.back()} />
+            <Button label={t('shared.viewFund')} onPress={() => leave('fund')} />
+            <Button kind="link" label={t('shared.allFunds')} onPress={() => leave('all')} />
           </View>
         }
       >
-        <View style={{ alignItems: 'center', paddingTop: 48, paddingBottom: 14 }}>
-          <Token icon="check" tint="mint" size={84} iconSize={40} round />
-          <AppText variant="heading" center style={{ fontSize: 23, marginTop: 22 }}>
-            {t('shared.createdTitle')}
-          </AppText>
-          <AppText center style={{ marginTop: 6 }}>
+        <View style={{ alignItems: 'center', paddingTop: 34, paddingBottom: 18 }}>
+          <FundScene fund={draft} glyph="check" />
+          <Title text={t('shared.createdTitle')} center style={{ marginTop: 14 }} />
+          <AppText center style={{ marginTop: 8 }}>
             {t('shared.createdText', { name: name.trim() })}
           </AppText>
         </View>
-        {summary}
+        {goalText ? (
+          <Panel style={{ paddingHorizontal: 16, borderRadius: 22 }}>
+            <Line first label={t('shared.target')} value={goalText} />
+          </Panel>
+        ) : null}
+        {rules}
       </Screen>
     );
 
@@ -141,20 +143,18 @@ export default function SharedFundForm() {
       <Desk
         title={t('shared.reviewTitle')}
         onBack={toRules}
-        footer={
-          <View style={{ gap: 6 }}>
-            <Button label={t('shared.openFund')} loading={busy} onPress={create} />
-            <Button kind="link" label={t('shared.editDetails')} onPress={toDetails} />
-          </View>
-        }
+        heading={head('shared.reviewHead', 3, toRules)}
+        float
+        link={{ label: t('shared.editDetails'), onPress: toDetails }}
+        footer={<Button label={t('shared.openFund')} loading={busy} onPress={create} />}
       >
-        <View style={{ alignItems: 'center', gap: 9, marginTop: 14 }}>
-          <FundMark fund={{ type: 'custom', ...look }} size={60} />
-          <AppText variant="heading" center style={{ fontSize: 21 }}>
-            {name.trim()}
-          </AppText>
-        </View>
-        {summary}
+        <TargetHero
+          fund={draft}
+          sub={description.trim() || t('shared.sharedFund')}
+          goal={goalText}
+        />
+        {rules}
+        <Notice text={t('shared.refundLock')} />
       </Desk>
     );
   }
@@ -164,63 +164,50 @@ export default function SharedFundForm() {
       <Desk
         title={t('shared.rulesTitle')}
         onBack={toDetails}
+        heading={head('shared.rulesHead', 2, toDetails)}
+        float
         footer={<Button label={t('shared.reviewTitle')} onPress={() => setStep('review')} />}
       >
-        <SelectField
+        <ChoiceField
           label={t('shared.defaultAccount')}
-          value={account?.name ?? t('accounts.choose')}
-          leading={
-            account ? <Token {...accountLook(account)} size={36} iconSize={20} /> : undefined
-          }
+          name={account?.name ?? t('accounts.choose')}
+          sub={t('shared.defaultAccountHint')}
+          leading={account && <AccountStamp account={account} size={35} />}
           onPress={() => setSheet('account')}
         />
-        <AppText variant="small" style={{ marginTop: 6 }}>
-          {t('shared.defaultAccountHint')}
-        </AppText>
-        <View style={{ marginTop: 18 }}>
-          <ListRow
-            title={t('shared.allowRefunds')}
-            subtitle={t('shared.allowRefundsDesc')}
-            trailing={
-              <Toggle label={t('shared.allowRefunds')} value={refunds} onChange={setRefunds} />
-            }
-            onPress={() => setRefunds(!refunds)}
-          />
-        </View>
+        <Rule
+          title={t('shared.allowRefunds')}
+          text={t('shared.allowRefundsDesc')}
+          value={refunds}
+          onChange={setRefunds}
+        />
         <Notice text={t('shared.refundLock')} />
-        <View style={{ marginTop: 10 }}>
-          <ListRow
-            title={t('shared.allowWithdrawals')}
-            subtitle={t('shared.allowWithdrawalsDesc')}
-            trailing={
-              <Toggle
-                label={t('shared.allowWithdrawals')}
-                value={withdrawals}
-                onChange={setWithdrawals}
-              />
-            }
-            onPress={() => setWithdrawals(!withdrawals)}
-          />
-        </View>
-        <PickerSheet
+        <Rule
+          title={t('shared.allowWithdrawals')}
+          text={t('shared.allowWithdrawalsDesc')}
+          value={withdrawals}
+          onChange={setWithdrawals}
+        />
+        <AccountPicker
           visible={sheet === 'account'}
-          onClose={() => setSheet(null)}
           title={t('shared.receivingAccount')}
-          items={accounts ?? []}
-          keyOf={(a) => a.id}
-          labelOf={(a) => a.name}
-          subtitleOf={(a) => t(`accountTypes.${a.type}`)}
-          leadingOf={(a) => <Token {...accountLook(a)} size={36} iconSize={20} />}
+          accounts={accounts ?? []}
           selected={accountId}
-          onPick={(a) => setAccountId(a.id)}
+          onPick={(a) => {
+            setAccountId(a.id);
+            setSheet(null);
+          }}
+          onClose={() => setSheet(null)}
         />
       </Desk>
     );
 
   return (
     <Desk
-      title={t('shared.newTitle')}
+      title={t('shared.create')}
       onBack={() => router.back()}
+      heading={head('shared.newTitle', 1, () => router.back())}
+      float
       footer={
         <Button
           label={t('common.continue')}
@@ -232,26 +219,14 @@ export default function SharedFundForm() {
         accessibilityRole="button"
         accessibilityLabel={t('shared.appearance')}
         onPress={() => setSheet('look')}
-        style={({ pressed }) => ({
-          marginTop: 10,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 13,
-          padding: 12,
-          borderRadius: radius.row,
-          borderWidth: 1,
-          borderColor: pressed ? colors.pressedBorder : colors.line,
-          backgroundColor: pressed ? colors.pressedBg : colors.paper,
-        })}
+        style={({ pressed }) => sink(pressed)}
       >
-        <FundMark fund={{ type: 'custom', ...look }} size={46} />
-        <View style={{ flex: 1 }}>
-          <AppText variant="bodyStrong" numberOfLines={1}>
-            {draft.name}
-          </AppText>
-          <AppText variant="small">{t('shared.appearanceHint')}</AppText>
-        </View>
-        <Icon name="palette" color={colors.muted} size={21} />
+        <AccountHero
+          mark={<FundDisc fund={draft} size={60} />}
+          title={draft.name}
+          subtitle={t('shared.appearanceHint')}
+          trailing={<Icon name="palette" color={colors.hero.sub} size={20} />}
+        />
       </Pressable>
       <TextField
         label={t('shared.name')}
@@ -262,6 +237,7 @@ export default function SharedFundForm() {
         }}
         placeholder={t('shared.namePlaceholder')}
         maxLength={100}
+        error={unnamed ? t('shared.errors.name') : undefined}
       />
       <TextField
         label={t('accounts.optional', { label: t('shared.description') })}
@@ -277,18 +253,13 @@ export default function SharedFundForm() {
         placeholder={t('shared.noTarget')}
         keyboardType="decimal-pad"
       />
-      {unnamed ? (
-        <View style={{ marginTop: 12 }}>
-          <Notice kind="error" icon="warn" text={t('shared.errors.name')} />
-        </View>
-      ) : null}
 
       <BottomSheet
         visible={sheet === 'look'}
         onClose={() => setSheet(null)}
         title={t('shared.appearanceTitle')}
       >
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 6 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginVertical: 14 }}>
           {SHARED_LOOKS.map((l) => {
             const on = l.icon === look.icon;
             return (
@@ -301,19 +272,51 @@ export default function SharedFundForm() {
                   setLook(l);
                   setSheet(null);
                 }}
-                style={{
-                  padding: 6,
-                  borderRadius: 22,
+                style={({ pressed }) => ({
+                  padding: 4,
+                  borderRadius: 18,
                   borderWidth: 2,
-                  borderColor: on ? colors.green : 'transparent',
-                }}
+                  borderColor: on ? colors.amber : 'transparent',
+                  ...sink(pressed),
+                })}
               >
-                <FundMark fund={{ type: 'custom', ...l }} size={64} />
+                <FundMark fund={{ type: 'custom', ...l }} size={41} square />
               </Pressable>
             );
           })}
         </View>
       </BottomSheet>
     </Desk>
+  );
+}
+
+/** One rule with its switch (design .switchRow). */
+function Rule({
+  title,
+  text,
+  value,
+  onChange,
+}: {
+  title: string;
+  text: string;
+  value: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  return (
+    <Pressable
+      accessible={false}
+      onPress={() => onChange(!value)}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 22 }}
+    >
+      <View style={{ flex: 1 }}>
+        <AppText variant="bodyStrong" style={{ fontSize: 14 }}>
+          {title}
+        </AppText>
+        <AppText variant="small" style={{ marginTop: 3 }}>
+          {text}
+        </AppText>
+      </View>
+      <Toggle label={title} value={value} onChange={onChange} />
+    </Pressable>
   );
 }

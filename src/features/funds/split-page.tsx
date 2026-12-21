@@ -6,7 +6,7 @@ import { AppText, Button, DashedLine, Input, Notice, sink } from '@/components/u
 import { AccountPicker, AccountStamp } from '@/features/accounts/ui';
 import { Desk } from '@/features/home/desk';
 import { Panel } from '@/features/home/ui';
-import { AccountHero } from '@/features/profiles/ui';
+import { AccountHero, HeroFigure } from '@/features/profiles/ui';
 import { useI18n } from '@/i18n';
 import { currencyDecimals, formatMoney, toAmount } from '@/lib/format';
 import { groupDigits, sanitizeAmount } from '@/lib/money';
@@ -85,28 +85,7 @@ export function SplitPage({
           title={fund.name}
           subtitle={t('funds.split.from')}
         >
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'baseline',
-              justifyContent: 'space-between',
-              gap: 10,
-              marginTop: 18,
-              paddingTop: 12,
-              paddingBottom: 9,
-            }}
-          >
-            <DashedLine color="#ffffff3d" />
-            <AppText variant="small" style={{ color: colors.hero.sub, fontSize: 13 }}>
-              {t('funds.split.total')}
-            </AppText>
-            <AppText
-              variant="bodyStrong"
-              style={{ color: '#ffd98a', fontSize: 20, fontVariant: ['tabular-nums'] }}
-            >
-              {money(total)}
-            </AppText>
-          </View>
+          <HeroFigure label={t('funds.split.total')} value={money(total)} />
         </AccountHero>
       </View>
       <View

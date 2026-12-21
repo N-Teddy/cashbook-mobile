@@ -4,10 +4,10 @@ import { AppText, Button } from '@/components/ui';
 import { useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
 import { Panel, SectionLine } from '@/features/home/ui';
-import { Line } from '@/features/people/ui';
+import { Line, PersonAvatar } from '@/features/people/ui';
 import { useActiveProfile } from '@/features/profiles';
 import { isClosed, membersOf, useSharedFund } from '@/features/shared';
-import { SharedEntries, useSharedText, WhoAvatar } from '@/features/shared/ui';
+import { SharedEntries, useSharedText } from '@/features/shared/ui';
 import { useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
 
@@ -20,8 +20,7 @@ export default function SharedContributor() {
   const { fund } = useSharedFund(id);
   const text = useSharedText();
   const member = fund && membersOf(fund).find((m) => m.key === who);
-  const currency = profile?.currency ?? '';
-  const money = (v: number) => formatMoney(v, currency, lang, { hidden });
+  const money = (v: number) => formatMoney(v, profile?.currency ?? '', lang, { hidden });
   const canRefund =
     !!fund &&
     !!member &&
@@ -36,6 +35,7 @@ export default function SharedContributor() {
     <Desk
       title={t(refund ? 'shared.contributorBalance' : 'shared.contributorTitle')}
       onBack={() => router.back()}
+      float
       footer={
         refund ? (
           <Button label={t('shared.backToRefund')} onPress={() => router.back()} />
@@ -52,15 +52,15 @@ export default function SharedContributor() {
       {fund && member ? (
         <>
           <View style={{ alignItems: 'center', paddingTop: 14, paddingBottom: 16 }}>
-            <WhoAvatar who={member} size={81} />
-            <AppText variant="heading" center style={{ fontSize: 23, marginTop: 12 }}>
+            <PersonAvatar person={member} size={64} />
+            <AppText variant="heading" center style={{ fontSize: 24, marginTop: 12 }}>
               {member.name}
             </AppText>
             <AppText variant="small" center style={{ marginTop: 4 }}>
               {`${text.contributions(member.count)} · ${fund.name}`}
             </AppText>
           </View>
-          <Panel style={{ paddingHorizontal: 15, borderRadius: 22 }}>
+          <Panel style={{ paddingHorizontal: 16, borderRadius: 22 }}>
             <Line first label={t('shared.contributed')} value={money(member.paid)} />
             <Line label={t('shared.alreadyRefunded')} value={money(member.returned)} />
             {fund.isRefundable ? (
@@ -70,7 +70,6 @@ export default function SharedContributor() {
           <SectionLine title={t('shared.activity')} />
           <SharedEntries
             entries={member.entries}
-            currency={currency}
             hidden={hidden}
             onPress={(e) => router.push({ pathname: '/shared/item', params: { id, entry: e.id } })}
           />

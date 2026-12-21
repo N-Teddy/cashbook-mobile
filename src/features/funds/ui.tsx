@@ -320,12 +320,15 @@ export function Preview({ fund }: { fund: Look & Pick<Fund, 'name'> }) {
 /** Mark, name and an amount on one line (design .aStatement in funds). */
 export function FundLine({
   fund,
+  mark,
   amount,
   currency,
   sub,
   onPress,
 }: {
   fund: Look & Pick<Fund, 'name'>;
+  /** In place of the fund's picture (a person of a shared fund). */
+  mark?: ReactNode;
   amount?: string;
   currency?: string;
   sub?: string;
@@ -351,7 +354,7 @@ export function FundLine({
         marginTop: 6,
       }}
     >
-      <FundMark fund={fund} size={45} />
+      {mark ?? <FundMark fund={fund} size={45} />}
       <View style={{ flex: 1, minWidth: 0 }}>
         <AppText variant="bodyStrong" numberOfLines={1} style={{ fontSize: 15 }}>
           {fund.name}

@@ -1,22 +1,20 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
-import { AppText, EmptyState, rowTint, SearchField } from '@/components/ui';
+import { View } from 'react-native';
+import { AppText, EmptyState, SearchField } from '@/components/ui';
 import { useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
 import { Panel } from '@/features/home/ui';
 import { useActiveProfile } from '@/features/profiles';
 import { matchText, membersOf, useSharedFund } from '@/features/shared';
-import { useSharedText, WhoAvatar } from '@/features/shared/ui';
+import { useSharedText, WhoRow } from '@/features/shared/ui';
 import { useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
-import { useTheme } from '@/theme';
 
 /** Contributors (design sfContributors) or, with ?mode=refund, who to refund (sfRefundContributors). */
 export default function SharedPeople() {
   const { id, mode } = useLocalSearchParams<{ id: string; mode?: 'refund' }>();
   const { t, lang } = useI18n();
-  const { colors } = useTheme();
   const { hidden } = useHomePrefs();
   const { profile } = useActiveProfile();
   const { fund } = useSharedFund(id);
@@ -40,17 +38,28 @@ export default function SharedPeople() {
         />
       </View>
       {fund && !shown.length ? (
-        <EmptyState icon="search" title={t('shared.noMatches')} text={t('shared.noMatchesText')} />
+        <EmptyState art="lens" title={t('shared.noMatches')} text={t('shared.noMatchesText')} />
       ) : null}
       {shown.length ? (
-        <Panel style={{ paddingHorizontal: 15 }}>
+        <Panel style={{ paddingHorizontal: 16, borderRadius: 22 }}>
           {shown.map((m, i) => {
             const blocked = refund && m.left <= 0;
             return (
-              <Pressable
+              <WhoRow
                 key={m.key}
-                accessibilityRole="button"
-                accessibilityState={{ disabled: blocked }}
+                first={!i}
+                who={m}
+                sub={[m.temporary ? t('shared.guest') : null, text.contributions(m.count)]
+                  .filter(Boolean)
+                  .join(' · ')}
+                value={money(refund ? m.left : m.paid)}
+                under={t(
+                  refund
+                    ? blocked
+                      ? 'shared.fullyRefunded'
+                      : 'shared.refundable'
+                    : 'shared.contributed',
+                )}
                 disabled={blocked}
                 onPress={() =>
                   refund
@@ -60,44 +69,7 @@ export default function SharedPeople() {
                       })
                     : router.push({ pathname: '/shared/contributor', params: { id, who: m.key } })
                 }
-                style={({ pressed }) => ({
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 11,
-                  minHeight: 68,
-                  paddingVertical: 10,
-                  borderTopWidth: i ? 1 : 0,
-                  borderColor: colors.line,
-                  opacity: blocked ? 0.5 : 1,
-                  ...rowTint(pressed),
-                })}
-              >
-                <WhoAvatar who={m} />
-                <View style={{ flex: 1 }}>
-                  <AppText variant="bodyStrong" numberOfLines={1} style={{ fontSize: 14 }}>
-                    {m.name}
-                  </AppText>
-                  <AppText variant="small" style={{ fontSize: 12 }}>
-                    {[m.temporary ? t('shared.guest') : null, text.contributions(m.count)]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </AppText>
-                </View>
-                <View style={{ alignItems: 'flex-end' }}>
-                  <AppText variant="label" style={{ fontSize: 14 }}>
-                    {money(refund ? m.left : m.paid)}
-                  </AppText>
-                  <AppText variant="small" style={{ fontSize: 11 }}>
-                    {t(
-                      refund
-                        ? blocked
-                          ? 'shared.fullyRefunded'
-                          : 'shared.refundable'
-                        : 'shared.contributed',
-                    )}
-                  </AppText>
-                </View>
-              </Pressable>
+              />
             );
           })}
         </Panel>

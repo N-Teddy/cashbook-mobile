@@ -248,6 +248,20 @@ export function HeroMore({
   );
 }
 
+/** One plain line of the breakdown: name and amount (design .sfBreakdown div). */
+export function HeroLine({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
+      <AppText numberOfLines={1} style={{ flexShrink: 1, fontSize: 13, color: '#e8f3e9' }}>
+        {label}
+      </AppText>
+      <AppText variant="label" style={{ fontSize: 13, color: onCard.strong }}>
+        {value}
+      </AppText>
+    </View>
+  );
+}
+
 /** One share of the balance: mark, name, amount and its bar (design .aPart). */
 export function HeroShare({
   mark,

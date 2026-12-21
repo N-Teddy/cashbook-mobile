@@ -1,13 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
-import { AppText } from '@/components/ui';
 import { useAccounts } from '@/features/accounts';
-import { FundMark } from '@/features/funds/ui';
+import { useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
 import { Panel } from '@/features/home/ui';
 import { Line } from '@/features/people/ui';
 import { useActiveProfile } from '@/features/profiles';
-import { goalOf, markOf, useSharedFund } from '@/features/shared';
+import { goalOf, isClosed, markOf, membersOf, useSharedFund } from '@/features/shared';
+import { Roster, Rules, TargetHero } from '@/features/shared/ui';
 import { useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
 
@@ -15,41 +15,43 @@ import { formatMoney } from '@/lib/format';
 export default function SharedFundInfo() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, lang } = useI18n();
+  const { hidden } = useHomePrefs();
   const { profile } = useActiveProfile();
   const { fund } = useSharedFund(id);
   const { accounts } = useAccounts(true);
-  const yesNo = (v: boolean) => t(v ? 'shared.allowed' : 'shared.off');
+  const currency = profile?.currency ?? '';
+  const money = (v: number) => formatMoney(v, currency, lang, { hidden });
+  const members = fund ? membersOf(fund) : [];
   return (
     <Desk title={t('shared.info')} onBack={() => router.back()}>
       {fund && (
         <>
-          <View style={{ alignItems: 'center', gap: 9, marginTop: 14 }}>
-            <FundMark fund={markOf(fund)} size={60} />
-            <AppText variant="heading" center style={{ fontSize: 21 }}>
-              {fund.name}
-            </AppText>
+          <View style={{ marginTop: 6 }}>
+            <TargetHero
+              fund={{ ...markOf(fund), name: fund.name }}
+              sub={fund.description || t('shared.sharedFund')}
+              goal={goalOf(fund) ? formatMoney(goalOf(fund), currency, lang) : null}
+            />
           </View>
-          <Panel style={{ paddingHorizontal: 18, marginTop: 12 }}>
-            {fund.description ? (
-              <Line first label={t('shared.description')} value={fund.description} />
-            ) : null}
-            <Line
-              first={!fund.description}
-              label={t('shared.target')}
-              value={
-                goalOf(fund)
-                  ? formatMoney(goalOf(fund), profile?.currency ?? '', lang)
-                  : t('shared.none')
-              }
+          {members.length ? (
+            <Roster
+              people={members}
+              onPress={() => router.push({ pathname: '/shared/people', params: { id } })}
             />
+          ) : null}
+          <Rules
+            refunds={fund.isRefundable}
+            withdrawals={fund.allowWithdrawals}
+            account={accounts?.find((a) => a.id === fund.defaultAccountId)}
+          />
+          <Panel style={{ paddingHorizontal: 16, borderRadius: 22, marginTop: 12 }}>
             <Line
-              label={t('shared.receivingAccount')}
-              value={
-                accounts?.find((a) => a.id === fund.defaultAccountId)?.name ?? t('shared.none')
-              }
+              first
+              label={t('shared.status')}
+              value={t(isClosed(fund) ? 'shared.closed' : 'shared.open')}
             />
-            <Line label={t('shared.refundsRule')} value={yesNo(fund.isRefundable)} />
-            <Line label={t('shared.withdrawalsRule')} value={yesNo(fund.allowWithdrawals)} />
+            <Line label={t('shared.collectedSoFar')} value={money(fund.totalCollected)} />
+            <Line label={t('shared.available')} value={money(fund.currentBalance)} />
           </Panel>
         </>
       )}

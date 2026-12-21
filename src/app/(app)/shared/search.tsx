@@ -45,16 +45,12 @@ export default function SearchSharedFunds() {
       {funds && !shown.length ? (
         archived ? (
           <EmptyState
-            icon="archive"
+            art="crate"
             title={t('shared.noArchivedTitle')}
             text={t('shared.noArchivedText')}
           />
         ) : (
-          <EmptyState
-            icon="search"
-            title={t('shared.noMatchTitle')}
-            text={t('shared.noMatchText')}
-          />
+          <EmptyState art="lens" title={t('shared.noMatchTitle')} text={t('shared.noMatchText')} />
         )
       ) : null}
     </Desk>

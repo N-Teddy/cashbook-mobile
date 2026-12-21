@@ -570,7 +570,18 @@ export function Toggle2<K extends string>({
 }
 
 /** Label / value line (design .pLine): muted label, bold value. */
-export function Line({ label, value, first }: { label: string; value: string; first?: boolean }) {
+export function Line({
+  label,
+  value,
+  first,
+  mark,
+}: {
+  label: string;
+  value: string;
+  first?: boolean;
+  /** Before the value (a face). */
+  mark?: ReactNode;
+}) {
   const { colors } = useTheme();
   return (
     <View
@@ -587,9 +598,12 @@ export function Line({ label, value, first }: { label: string; value: string; fi
       <AppText variant="small" style={{ fontSize: 13.5 }}>
         {label}
       </AppText>
-      <AppText variant="label" style={{ maxWidth: '64%', textAlign: 'right', fontSize: 13.5 }}>
-        {value}
-      </AppText>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '64%' }}>
+        {mark}
+        <AppText variant="label" style={{ flexShrink: 1, textAlign: 'right', fontSize: 13.5 }}>
+          {value}
+        </AppText>
+      </View>
     </View>
   );
 }

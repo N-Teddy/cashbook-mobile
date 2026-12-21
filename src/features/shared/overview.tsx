@@ -1,20 +1,19 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Icon } from '@/components/icon';
-import { AppText, BottomSheet, Button, EmptyState, ListRow, Title } from '@/components/ui';
-import { onCard } from '@/features/accounts/hero';
-import { MoneyTabs } from '@/features/accounts/ui';
-import { FundHero, FundMark } from '@/features/funds/ui';
+import { AppText, BottomSheet, Button, EmptyState, Title } from '@/components/ui';
+import { HeroBar, HeroLine, HeroTile } from '@/features/accounts/hero';
+import { ChoiceBox, Fab, MoneyTabs } from '@/features/accounts/ui';
+import { FundHero } from '@/features/funds/ui';
 import { useHomePrefs } from '@/features/home';
 import { RoundButton, SectionLine } from '@/features/home/ui';
-import { PersonAvatar, PersonOption } from '@/features/people/ui';
+import { FacesArt, PersonOption } from '@/features/people/ui';
 import { useActiveProfile } from '@/features/profiles';
 import { useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
 import { useTheme } from '@/theme';
-import { isClosed, markOf, useSharedFunds } from './index';
+import { isClosed, useSharedFunds } from './index';
 import { SharedCard } from './ui';
 
 type Status = 'all' | 'open' | 'closed';
@@ -49,21 +48,6 @@ export function SharedHome() {
     setTools(false);
     go();
   };
-  const legend = (label: string, value: number) => (
-    <View style={{ flex: 1 }}>
-      <AppText variant="small" style={{ color: onCard.soft, fontSize: 12 }}>
-        {label}
-      </AppText>
-      <AppText
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        style={{ color: onCard.strong, fontSize: 16, fontWeight: '700', marginTop: 2 }}
-      >
-        {money(value)}
-      </AppText>
-    </View>
-  );
-
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
       <View
@@ -107,6 +91,7 @@ export function SharedHome() {
         {funds && (
           <>
             <FundHero
+              art="shared"
               label={t('shared.balance')}
               count={
                 open.length === 1
@@ -122,22 +107,7 @@ export function SharedHome() {
                       view: t('shared.viewFunds'),
                       hide: t('shared.hideFunds'),
                       rows: open.map((f) => (
-                        <View
-                          key={f.id}
-                          style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}
-                        >
-                          <FundMark fund={markOf(f)} size={29} />
-                          <AppText
-                            variant="label"
-                            numberOfLines={1}
-                            style={{ color: onCard.strong, flex: 1 }}
-                          >
-                            {f.name}
-                          </AppText>
-                          <AppText variant="label" style={{ color: onCard.strong }}>
-                            {money(f.currentBalance)}
-                          </AppText>
-                        </View>
+                        <HeroLine key={f.id} label={f.name} value={money(f.currentBalance)} />
                       )),
                     }
                   : null
@@ -145,27 +115,21 @@ export function SharedHome() {
             >
               {collected > 0 ? (
                 <>
-                  <View
-                    style={{
-                      height: 8,
-                      borderRadius: 4,
-                      overflow: 'hidden',
-                      backgroundColor: 'rgba(255,255,255,0.18)',
-                      marginTop: 13,
-                      marginBottom: 11,
-                    }}
-                  >
-                    <View
-                      style={{
-                        width: `${Math.min(100, (100 * balance) / collected)}%`,
-                        height: 8,
-                        backgroundColor: '#94e6ba',
-                      }}
+                  <HeroBar
+                    parts={[{ id: 'left', color: '#94e6ba', amount: balance }]}
+                    rest={collected - balance}
+                  />
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <HeroTile
+                      label={t('shared.collected')}
+                      text={money(collected)}
+                      currency={currency}
                     />
-                  </View>
-                  <View style={{ flexDirection: 'row', gap: 12 }}>
-                    {legend(t('shared.collected'), collected)}
-                    {legend(t('shared.spentRefunded'), collected - balance)}
+                    <HeroTile
+                      label={t('shared.spentRefunded')}
+                      text={money(collected - balance)}
+                      currency={currency}
+                    />
                   </View>
                 </>
               ) : null}
@@ -176,6 +140,7 @@ export function SharedHome() {
                 <SectionLine
                   title={t('shared.title')}
                   link={status === 'all' ? t('shared.filter') : t(`shared.${status}`)}
+                  linkIcon="sliders"
                   onLink={() => setFiltering(true)}
                 />
                 {shown.map((f) => (
@@ -189,7 +154,7 @@ export function SharedHome() {
                 ))}
                 {!shown.length && (
                   <EmptyState
-                    icon="search"
+                    art="lens"
                     title={t('shared.noMatchTitle')}
                     text={t('shared.noMatchText')}
                     action={
@@ -203,18 +168,12 @@ export function SharedHome() {
                 )}
               </>
             ) : (
-              <View style={{ alignItems: 'center', paddingTop: 18, paddingBottom: 15 }}>
-                <View style={{ flexDirection: 'row', marginBottom: 14 }}>
-                  {['A', 'B', 'C'].map((n, i) => (
-                    <View key={n} style={{ marginLeft: i ? -14 : 0 }}>
-                      <PersonAvatar person={{ name: n, image: null }} size={58} ring={colors.bg} />
-                    </View>
-                  ))}
-                </View>
-                <AppText variant="heading" center style={{ fontSize: 20 }}>
+              <View style={{ alignItems: 'center', paddingTop: 34 }}>
+                <FacesArt faces={[3, 0, 2]} />
+                <AppText variant="heading" center style={{ fontSize: 22 }}>
                   {t('shared.firstTitle')}
                 </AppText>
-                <AppText center tone="muted" style={{ marginTop: 6, marginBottom: 16 }}>
+                <AppText center style={{ marginTop: 9, marginBottom: 20, maxWidth: 300 }}>
                   {t('shared.firstText')}
                 </AppText>
                 <View style={{ alignSelf: 'stretch' }}>
@@ -226,28 +185,7 @@ export function SharedHome() {
         )}
       </ScrollView>
       {funds?.length ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('shared.create')}
-          onPress={create}
-          style={({ pressed }) => ({
-            position: 'absolute',
-            right: 20,
-            bottom: insets.bottom + 96,
-            width: 58,
-            height: 58,
-            borderRadius: 19,
-            backgroundColor: pressed ? colors.greenPressed : colors.green,
-            alignItems: 'center',
-            justifyContent: 'center',
-            elevation: 4,
-          })}
-        >
-          <Icon name="shared" color={colors.onGreen} size={25} />
-          <View style={{ position: 'absolute', right: 8, top: 8 }}>
-            <Icon name="plus" color={colors.onGreen} size={15} />
-          </View>
-        </Pressable>
+        <Fab icon="shared" plus label={t('shared.create')} onPress={create} />
       ) : null}
 
       <BottomSheet visible={tools} onClose={() => setTools(false)} title={t('shared.tools')}>
@@ -275,19 +213,15 @@ export function SharedHome() {
         onClose={() => setFiltering(false)}
         title={t('shared.filterTitle')}
       >
-        {(['all', 'open', 'closed'] as const).map((k) => (
-          <ListRow
-            key={k}
-            title={t(`shared.${k}`)}
-            trailing={
-              k === status ? <Icon name="check" color={colors.credit} size={20} /> : <View />
-            }
-            onPress={() => {
-              setStatus(k);
-              setFiltering(false);
-            }}
-          />
-        ))}
+        <ChoiceBox
+          items={['all', 'open', 'closed'] as const}
+          value={status}
+          label={(k) => t(`shared.${k}`)}
+          onChange={(k) => {
+            setStatus(k);
+            setFiltering(false);
+          }}
+        />
       </BottomSheet>
     </View>
   );

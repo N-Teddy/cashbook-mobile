@@ -1,29 +1,31 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { api } from '@/api';
 import { Icon } from '@/components/icon';
 import {
   AppText,
   BottomSheet,
   Button,
+  ChoiceField,
   Notice,
-  PickerSheet,
-  rowTint,
   Screen,
   SearchField,
-  SelectField,
   TextField,
 } from '@/components/ui';
-import { lookOf as accountLook, useAccounts, useStepBack } from '@/features/accounts';
+import { useAccounts, useStepBack } from '@/features/accounts';
+import { AccountPicker, AccountStamp } from '@/features/accounts/ui';
 import { FundLine } from '@/features/funds/ui';
 import { Desk } from '@/features/home/desk';
-import { Panel, Token } from '@/features/home/ui';
+import { Panel } from '@/features/home/ui';
+import { DetailInput, LabelFields, NO_LABELS } from '@/features/labels/fields';
+import { Segment } from '@/features/labels/ui';
 import { usePeople } from '@/features/people';
-import { AmountCard, Line, PersonOption, Toggle2 } from '@/features/people/ui';
+import { AmountCard, Line, PersonAvatar, PersonOption } from '@/features/people/ui';
 import { loadCurrencies, useActiveProfile, useLoad } from '@/features/profiles';
 import {
   type EntryKind,
+  labelsBody,
   markOf,
   matchText,
   membersOf,
@@ -31,7 +33,7 @@ import {
   type Who,
   whoBody,
 } from '@/features/shared';
-import { SharedReceipt, useSharedText, WhoAvatar } from '@/features/shared/ui';
+import { SharedReceipt, useSharedText, WhoRow } from '@/features/shared/ui';
 import { useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
 import { formatMoney, toAmount } from '@/lib/format';
@@ -67,6 +69,7 @@ export default function SharedEntry() {
   const [handoff, setHandoff] = useState(false);
   const [purpose, setPurpose] = useState('');
   const [note, setNote] = useState('');
+  const [labels, setLabels] = useState(NO_LABELS);
   const [error, setError] = useState<string>();
   const [sheet, setSheet] = useState<'person' | 'account' | 'guest' | null>(null);
   const [query, setQuery] = useState('');
@@ -127,6 +130,7 @@ export default function SharedEntry() {
   const save = async () => {
     const common = {
       amount: value,
+      ...labelsBody(labels),
       ...(accountId ? { accountId } : {}),
       ...(note.trim() ? { note: note.trim() } : {}),
     };
@@ -163,14 +167,15 @@ export default function SharedEntry() {
     <SharedReceipt
       mode={mode}
       kind={kind}
-      fundName={fund.name}
+      fund={fund}
       amount={value}
       currency={currency}
-      who={who?.name}
+      who={who}
       handoff={handoff}
       purpose={out ? purpose.trim() : null}
       accountName={account?.name}
       date={new Date().toISOString()}
+      labels={labels}
       note={note.trim()}
     >
       {refund ? <Line label={t('shared.stillRefundable')} value={money(left - value)} /> : null}
@@ -201,12 +206,9 @@ export default function SharedEntry() {
       <Desk
         title={t(`shared.review.${kind}`)}
         onBack={toForm}
-        footer={
-          <View style={{ gap: 6 }}>
-            <Button label={t(`shared.record.${kind}`)} loading={busy} onPress={save} />
-            <Button kind="link" label={t(`shared.edit.${kind}`)} onPress={toForm} />
-          </View>
-        }
+        float
+        link={{ label: t(`shared.edit.${kind}`), onPress: toForm }}
+        footer={<Button label={t(`shared.record.${kind}`)} loading={busy} onPress={save} />}
       >
         {receipt('review')}
       </Desk>
@@ -260,90 +262,77 @@ export default function SharedEntry() {
     setGuest('');
   };
 
+  const full = refund ? Math.min(left, fund.currentBalance) : fund.currentBalance;
+  const accountLabel = t(
+    kind === 'contribution'
+      ? 'shared.receivingAccount'
+      : out
+        ? 'shared.withdrawFrom'
+        : 'shared.refundFrom',
+  );
+
   return (
     <Desk
       title={t(`shared.kinds.${kind}`)}
       onBack={() => router.back()}
-      footer={
-        <View style={{ gap: 10 }}>
-          {error ? <Notice kind="error" icon="warn" text={error} /> : null}
-          <Button label={t(`shared.review.${kind}`)} disabled={!account} onPress={check} />
-        </View>
-      }
+      float
+      footer={<Button label={t(`shared.review.${kind}`)} disabled={!account} onPress={check} />}
     >
       {refund && member ? (
         <>
-          <Pressable
-            accessibilityRole="button"
+          <FundLine
+            fund={{ ...markOf(fund), name: member.name }}
+            mark={<PersonAvatar person={member} size={45} />}
+            sub={`${text.contributions(member.count)} · ${fund.name}`}
             onPress={() =>
               router.push({
                 pathname: '/shared/contributor',
                 params: { id, who: member.key, refund: '1' },
               })
             }
-            style={({ pressed }) => ({
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 11,
-              marginTop: 10,
-              padding: 12,
-              borderRadius: 20,
-              borderWidth: 1,
-              borderColor: colors.line,
-              backgroundColor: pressed ? colors.pressedBg : colors.paper,
-            })}
-          >
-            <WhoAvatar who={member} />
-            <View style={{ flex: 1 }}>
-              <AppText variant="bodyStrong" numberOfLines={1}>
-                {member.name}
-              </AppText>
-              <AppText variant="small" numberOfLines={1}>
-                {`${text.contributions(member.count)} · ${fund.name}`}
-              </AppText>
-            </View>
-            <Icon name="next" color={colors.muted} size={17} />
-          </Pressable>
-          <Panel style={{ paddingHorizontal: 15, borderRadius: 22, marginTop: 10 }}>
+          />
+          <Panel style={{ paddingHorizontal: 16, borderRadius: 22, marginTop: 10 }}>
             <Line first label={t('shared.refundableBalance')} value={money(left)} />
             <Line label={t('shared.availableInFund')} value={money(fund.currentBalance)} />
           </Panel>
         </>
       ) : (
-        <View style={{ marginTop: 10 }}>
-          <FundLine
-            fund={{ ...markOf(fund), name: fund.name }}
-            sub={t('shared.availableAmount', { amount: money(fund.currentBalance) })}
-          />
-        </View>
+        <FundLine
+          fund={{ ...markOf(fund), name: fund.name }}
+          sub={t('shared.availableAmount', { amount: money(fund.currentBalance) })}
+        />
       )}
+      <View style={{ height: 8 }} />
       {out ? (
-        <View style={{ marginTop: 14 }}>
-          <Toggle2
+        <View style={{ marginTop: 6, marginBottom: 8 }}>
+          <Segment
             items={['spend', 'handoff'] as const}
             value={handoff ? 'handoff' : 'spend'}
             label={(k) => t(k === 'spend' ? 'shared.forSpending' : 'shared.toBeneficiary')}
-            onChange={(k) => setHandoff(k === 'handoff')}
+            onChange={(k) => {
+              setHandoff(k === 'handoff');
+              // Money given to someone was not spent: it has no category.
+              if (k === 'handoff') setLabels({ ...labels, category: null });
+            }}
           />
         </View>
       ) : null}
       <AmountCard
-        label={t(refund ? 'shared.amountToRefund' : 'shared.amount')}
+        label={t(refund ? 'shared.amountToRefund' : 'people.amountIn', { currency })}
         value={amount}
         onChange={(v) => {
           setAmount(sanitizeAmount(v, decimals));
           setError(undefined);
         }}
         link={
-          kind === 'contribution' ? undefined : (
+          kind === 'contribution' || full <= 0 ? undefined : (
             <Button
               kind="link"
-              label={t('shared.useAll')}
-              onPress={() =>
-                setAmount(
-                  String(refund ? Math.min(left, fund.currentBalance) : fund.currentBalance),
-                )
-              }
+              label={t('funds.useAll', { amount: money(full) })}
+              onPress={() => {
+                setAmount(String(full));
+                setError(undefined);
+              }}
             />
           )
         }
@@ -363,7 +352,7 @@ export default function SharedEntry() {
         />
       ) : null}
       {refund ? null : (
-        <SelectField
+        <ChoiceField
           label={
             kind === 'contribution'
               ? t('shared.contributor')
@@ -371,59 +360,57 @@ export default function SharedEntry() {
                 ? t('shared.beneficiary')
                 : t('accounts.optional', { label: t('shared.givenTo') })
           }
-          value={who?.name ?? t('shared.choosePerson')}
+          name={who?.name ?? t('shared.choosePerson')}
+          sub={who ? subOf(who) : undefined}
           leading={
             who ? (
-              <WhoAvatar who={who} size={36} />
+              <PersonAvatar person={who} size={35} />
             ) : (
-              <Token icon="user" tint="mint" size={36} iconSize={20} />
+              <Icon name="user" color={colors.ink} size={21} />
             )
           }
           onPress={() => setSheet('person')}
         />
       )}
-      <SelectField
-        label={t(
-          kind === 'contribution'
-            ? 'shared.receivingAccount'
-            : out
-              ? 'shared.withdrawFrom'
-              : 'shared.refundFrom',
-        )}
-        value={account?.name ?? t('accounts.choose')}
-        leading={account ? <Token {...accountLook(account)} size={36} iconSize={20} /> : undefined}
+      <ChoiceField
+        label={accountLabel}
+        name={account?.name ?? t('accounts.choose')}
+        sub={account && t(`accountTypes.${account.type}`)}
+        leading={account && <AccountStamp account={account} size={35} />}
         onPress={() => setSheet('account')}
       />
-      <TextField
-        label={t('accounts.optional', { label: t('accounts.note') })}
-        value={note}
-        onChangeText={setNote}
-        placeholder={t('shared.notePlaceholder')}
-        maxLength={500}
-      />
+      <LabelFields
+        entry={kind === 'contribution' ? 'income' : 'expense'}
+        uncategorized={!out || handoff}
+        value={labels}
+        onChange={setLabels}
+      >
+        <DetailInput
+          icon="edit"
+          label={t('accounts.note')}
+          value={note}
+          onChangeText={setNote}
+          placeholder={t('shared.notePlaceholder')}
+          maxLength={500}
+        />
+      </LabelFields>
       {out && who ? (
         <AppText variant="small" style={{ marginTop: 8 }}>
           {t('shared.noDebt')}
         </AppText>
       ) : null}
+      {error ? <Notice kind="error" icon="warn" text={error} /> : null}
 
-      <PickerSheet
+      <AccountPicker
         visible={sheet === 'account'}
-        onClose={() => setSheet(null)}
-        title={t(
-          kind === 'contribution'
-            ? 'shared.receivingAccount'
-            : out
-              ? 'shared.withdrawFrom'
-              : 'shared.refundFrom',
-        )}
-        items={accounts ?? []}
-        keyOf={(a) => a.id}
-        labelOf={(a) => a.name}
-        subtitleOf={(a) => t(`accountTypes.${a.type}`)}
-        leadingOf={(a) => <Token {...accountLook(a)} size={36} iconSize={20} />}
+        title={accountLabel}
+        accounts={accounts ?? []}
         selected={accountId}
-        onPick={(a) => setAccountId(a.id)}
+        onPick={(a) => {
+          setAccountId(a.id);
+          setSheet(null);
+        }}
+        onClose={() => setSheet(null)}
       />
 
       <BottomSheet
@@ -432,46 +419,26 @@ export default function SharedEntry() {
         title={t(out ? 'shared.givenTo' : 'shared.chooseContributor')}
       >
         <SearchField value={query} onChangeText={setQuery} placeholder={t('shared.searchPeople')} />
-        <PersonOption
-          first
-          icon="addFriend"
-          tint="sky"
-          label={t('shared.newName')}
-          desc={t('shared.newNameDesc')}
-          onPress={() => setSheet('guest')}
-        />
-        <Panel style={{ paddingHorizontal: 12, borderRadius: 22, marginTop: 8 }}>
+        <Panel style={{ paddingHorizontal: 15, borderRadius: 22, marginTop: 12 }}>
+          <PersonOption
+            first
+            icon="addFriend"
+            tint="sky"
+            label={t('shared.newName')}
+            desc={t('shared.newNameDesc')}
+            onPress={() => setSheet('guest')}
+          />
+        </Panel>
+        <Panel style={{ paddingHorizontal: 15, borderRadius: 22, marginTop: 12 }}>
           {directory.slice(0, 40).map((p, i) => (
-            <Pressable
+            <WhoRow
               key={p.key}
-              accessibilityRole="button"
+              first={!i}
+              who={p}
+              sub={subOf(p)}
+              chosen={who?.key === p.key}
               onPress={() => pick(p)}
-              style={({ pressed }) => ({
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 10,
-                minHeight: 62,
-                paddingVertical: 9,
-                borderTopWidth: i ? 1 : 0,
-                borderColor: colors.line,
-                ...rowTint(pressed),
-              })}
-            >
-              <WhoAvatar who={p} size={38} />
-              <View style={{ flex: 1 }}>
-                <AppText variant="bodyStrong" numberOfLines={1} style={{ fontSize: 14 }}>
-                  {p.name}
-                </AppText>
-                <AppText variant="small" style={{ fontSize: 12 }}>
-                  {subOf(p)}
-                </AppText>
-              </View>
-              {who?.key === p.key ? (
-                <Icon name="check" color={colors.credit} size={18} />
-              ) : (
-                <Icon name="next" color={colors.muted} size={17} />
-              )}
-            </Pressable>
+            />
           ))}
           {!directory.length ? (
             <AppText variant="small" center style={{ paddingVertical: 18 }}>

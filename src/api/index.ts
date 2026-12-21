@@ -114,6 +114,7 @@ export interface ApiResponses {
   'post /shared-funds/{id}/contributions': SharedEntry;
   'post /shared-funds/{id}/withdrawals': unknown;
   'post /shared-funds/{id}/refunds': SharedEntry;
+  'patch /shared-funds/{id}/contributions/{cid}': SharedEntry;
   'post /funds': Fund;
   'get /funds/{id}': Fund;
   'patch /funds/{id}': Fund;
@@ -316,7 +317,7 @@ export type SharedEntry = {
   accountId: string | null;
   account: Pick<Account, 'id' | 'name' | 'type' | 'icon' | 'color'> | null;
   createdAt: string;
-};
+} & Pick<Transaction, 'category' | 'tags' | 'place' | 'collection'>;
 
 /** modules/shared-funds: findOne() / findAll(), with balances computed from its entries. */
 export type SharedFund = {

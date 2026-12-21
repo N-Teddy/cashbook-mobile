@@ -172,7 +172,8 @@ export function AccountHero({
       style={{
         minHeight: 85,
         justifyContent: 'center',
-        paddingVertical: 12,
+        paddingTop: children ? 17 : 12,
+        paddingBottom: 12,
         paddingLeft: 16,
         paddingRight: 20,
       }}
@@ -199,6 +200,35 @@ export function AccountHero({
       </View>
       {children}
     </HeroPanel>
+  );
+}
+
+/** One figure at the foot of an AccountHero, under a stitched line (design .acctHero.ready > div). */
+export function HeroFigure({ label, value }: { label: string; value: string }) {
+  const { hero } = useTheme().colors;
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'baseline',
+        justifyContent: 'space-between',
+        gap: 10,
+        marginTop: 18,
+        paddingTop: 12,
+        paddingBottom: 9,
+      }}
+    >
+      <DashedLine color="#ffffff3d" />
+      <AppText variant="small" style={{ color: hero.sub, fontSize: 13 }}>
+        {label}
+      </AppText>
+      <AppText
+        variant="bodyStrong"
+        style={{ color: '#ffd98a', fontSize: 20, fontVariant: ['tabular-nums'] }}
+      >
+        {value}
+      </AppText>
+    </View>
   );
 }
 

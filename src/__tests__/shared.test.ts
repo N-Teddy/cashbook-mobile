@@ -4,7 +4,7 @@ import type { SharedEntry, SharedFund } from '@/api';
 vi.mock('expo-router', () => ({ router: {}, useFocusEffect: () => {} }));
 vi.mock('@/api', () => ({ api: {} }));
 vi.mock('@/feedback', () => ({ report: () => ({}) }));
-const { membersOf, whoBody, whoOf } = await import('@/features/shared');
+const { fitsLabels, membersOf, whoBody, whoOf } = await import('@/features/shared');
 
 const entry = (patch: Partial<SharedEntry>): SharedEntry => ({
   id: Math.random().toString(),
@@ -21,6 +21,10 @@ const entry = (patch: Partial<SharedEntry>): SharedEntry => ({
   tempContributorName: null,
   accountId: null,
   account: null,
+  category: null,
+  tags: [],
+  place: null,
+  collection: null,
   createdAt: '2026-12-19T10:00:00Z',
   ...patch,
 });
@@ -55,5 +59,21 @@ describe('shared fund contributors', () => {
     expect(contact && whoBody(contact)).toEqual({ personId: 'p1' });
     expect(guest && whoBody(guest)).toEqual({ tempContributorName: 'Tom' });
     expect(whoOf(entry({}))).toBeNull();
+  });
+});
+
+describe('shared fund history by label', () => {
+  const none = { category: null, noCategory: false, tags: [], noTags: false, place: null };
+  const food = { slug: 'food', name: 'Food', icon: null, color: null };
+  const filter = (patch: object) => ({ ...none, collection: null, ...patch }) as never;
+  it('keeps entries that carry every chosen label', () => {
+    const plain = entry({});
+    const tagged = entry({ category: food, tags: [{ slug: 'trip' }, { slug: 'fun' }] as never });
+    expect(fitsLabels(plain, filter({}))).toBe(true);
+    expect(fitsLabels(plain, filter({ category: food }))).toBe(false);
+    expect(fitsLabels(tagged, filter({ category: food, tags: [{ slug: 'trip' }] }))).toBe(true);
+    expect(fitsLabels(tagged, filter({ tags: [{ slug: 'trip' }, { slug: 'work' }] }))).toBe(false);
+    expect(fitsLabels(tagged, filter({ noCategory: true }))).toBe(false);
+    expect(fitsLabels(plain, filter({ noTags: true }))).toBe(true);
   });
 });

@@ -3,6 +3,8 @@ import { useCallback, useState } from 'react';
 import { api, type SharedEntry, type SharedFund } from '@/api';
 import type { IconName } from '@/components/icon';
 import type { Tint } from '@/features/home';
+import type { Labels } from '@/features/labels/fields';
+import type { LedgerFilter } from '@/features/transactions';
 import { report } from '@/feedback';
 
 export type EntryKind = SharedEntry['type'];
@@ -77,6 +79,30 @@ export const whoBody = (w: Who) =>
     : w.contributorProfileId
       ? { contributorProfileId: w.contributorProfileId }
       : { tempContributorName: w.tempContributorName ?? w.name };
+
+export const labelsOf = (e: SharedEntry): Labels => ({
+  category: e.category,
+  tags: e.tags ?? [],
+  place: e.place ?? null,
+  collection: e.collection ?? null,
+});
+
+/** The body fields for the labels of an entry; null takes one off. */
+export const labelsBody = (l: Labels) => ({
+  categorySlug: l.category?.slug ?? null,
+  tagSlugs: l.tags.map((x) => x.slug),
+  placeId: l.place?.id ?? null,
+  collectionId: l.collection?.id ?? null,
+});
+
+/** The history's label filter, applied here: a shared fund comes with all its entries. */
+export const fitsLabels = (e: SharedEntry, f: LedgerFilter) =>
+  (!f.category || e.category?.slug === f.category.slug) &&
+  (!f.noCategory || !e.category) &&
+  f.tags.every((x) => e.tags?.some((y) => y.slug === x.slug)) &&
+  (!f.noTags || !e.tags?.length) &&
+  (!f.place || e.place?.id === f.place.id) &&
+  (!f.collection || e.collection?.id === f.collection.id);
 
 export type Member = Who & {
   count: number;

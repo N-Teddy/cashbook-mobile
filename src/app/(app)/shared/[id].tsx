@@ -1,22 +1,20 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { type ComponentProps, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { api } from '@/api';
-import { Icon } from '@/components/icon';
-import { AppText, BottomSheet, Button, EmptyState, Notice, sink } from '@/components/ui';
-import { onCard } from '@/features/accounts/hero';
-import { FundHero, FundMark } from '@/features/funds/ui';
+import { AppText, BottomSheet, Button, EmptyState, Notice } from '@/components/ui';
+import { HeroLine } from '@/features/accounts/hero';
+import { FundDisc, FundHero } from '@/features/funds/ui';
 import { useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
-import { Panel, RoundButton, SectionLine, Shortcut } from '@/features/home/ui';
+import { RoundButton, SectionLine, Shortcut } from '@/features/home/ui';
 import { PersonConfirm, PersonOption } from '@/features/people/ui';
 import { useActiveProfile } from '@/features/profiles';
 import { type EntryKind, isClosed, markOf, membersOf, useSharedFund } from '@/features/shared';
-import { Faces, SharedEntries, SharedProgress, useSharedText } from '@/features/shared/ui';
+import { Roster, SharedEntries, SharedProgress } from '@/features/shared/ui';
 import { useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
-import { useTheme } from '@/theme';
 
 type Ask = 'close' | 'remaining' | 'archive' | 'restore';
 
@@ -24,12 +22,10 @@ type Ask = 'close' | 'remaining' | 'archive' | 'restore';
 export default function SharedFundDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, lang } = useI18n();
-  const { colors } = useTheme();
   const { hidden } = useHomePrefs();
   const { profile } = useActiveProfile();
   const { fund, reload } = useSharedFund(id);
   const { submit, busy } = useSubmit();
-  const text = useSharedText();
   const [options, setOptions] = useState(false);
   const [ask, setAsk] = useState<Ask | null>(null);
 
@@ -59,16 +55,7 @@ export default function SharedFundDetail() {
     if (after === 'back') router.back();
     else reload();
   };
-  const split = (label: string, v: number) => (
-    <View key={label} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-      <AppText variant="label" style={{ color: onCard.soft }}>
-        {label}
-      </AppText>
-      <AppText variant="label" style={{ color: onCard.strong }}>
-        {formatMoney(v, currency, lang)}
-      </AppText>
-    </View>
-  );
+  const money = (v: number) => formatMoney(v, currency, lang);
 
   type Confirm = Omit<ComponentProps<typeof PersonConfirm>, 'visible' | 'onClose' | 'busy'>;
   const confirms: Record<Ask, Confirm> = {
@@ -88,7 +75,7 @@ export default function SharedFundDetail() {
       icon: 'lock',
       tint: 'gold',
       title: t('shared.confirm.remainingTitle'),
-      text: t('shared.confirm.remainingText', { amount: formatMoney(balance, currency, lang) }),
+      text: t('shared.confirm.remainingText', { amount: money(balance) }),
       action: t('shared.backToFund'),
       onConfirm: () => setAsk(null),
       ...(fund.isRefundable
@@ -127,64 +114,59 @@ export default function SharedFundDetail() {
       right={
         <RoundButton icon="more" label={t('shared.options')} onPress={() => setOptions(true)} />
       }
+      float
       footer={
         archived ? (
           <Button label={t('shared.restore')} onPress={() => setAsk('restore')} />
         ) : undefined
       }
     >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityHint={t('shared.info')}
-        onPress={() => go('/shared/info')}
-        style={({ pressed }) => ({
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 12,
-          marginTop: 10,
-          marginBottom: 14,
-          ...sink(pressed),
-        })}
-      >
-        <FundMark fund={markOf(fund)} size={43} />
-        <View style={{ flex: 1 }}>
-          <AppText variant="bodyStrong" numberOfLines={1} style={{ fontSize: 15 }}>
-            {fund.name}
-          </AppText>
-          <AppText variant="small" numberOfLines={1} style={{ fontSize: 12 }}>
-            {fund.description || t(isClosed(fund) ? 'shared.closed' : 'shared.open')}
-          </AppText>
-        </View>
-        <Icon name="next" color={colors.muted} size={17} />
-      </Pressable>
-      <FundHero
-        label={t('shared.available')}
-        count={t(isClosed(fund) ? 'shared.closed' : 'shared.open')}
-        amount={balance}
-        currency={currency}
-        hidden={hidden}
-        more={
-          fund.totalCollected > 0
-            ? {
-                view: t('shared.viewBalance'),
-                hide: t('shared.hideBalance'),
-                rows: [
-                  split(t('shared.totals.contribution'), fund.totalCollected),
-                  split(t('shared.totals.withdrawal'), fund.totalWithdrawn),
-                  split(t('shared.totals.refund'), fund.totalRefunded),
-                ],
-              }
-            : null
-        }
-      >
-        <SharedProgress fund={fund} currency={currency} hidden={hidden} detail light />
-      </FundHero>
+      <View style={{ marginTop: 6 }}>
+        <FundHero
+          who={{
+            mark: <FundDisc fund={markOf(fund)} />,
+            name: fund.name,
+            sub: fund.description || t('shared.sharedFund'),
+            hint: t('shared.info'),
+            onPress: () => go('/shared/info'),
+          }}
+          label={t('shared.available')}
+          count={t(isClosed(fund) ? 'shared.closed' : 'shared.open')}
+          amount={balance}
+          currency={currency}
+          hidden={hidden}
+          more={
+            fund.totalCollected > 0
+              ? {
+                  view: t('shared.viewBalance'),
+                  hide: t('shared.hideBalance'),
+                  rows: (
+                    <>
+                      <HeroLine
+                        label={t('shared.totals.contribution')}
+                        value={money(fund.totalCollected)}
+                      />
+                      <HeroLine
+                        label={t('shared.totals.withdrawal')}
+                        value={money(fund.totalWithdrawn)}
+                      />
+                      <HeroLine
+                        label={t('shared.totals.refund')}
+                        value={money(fund.totalRefunded)}
+                      />
+                    </>
+                  ),
+                }
+              : null
+          }
+        >
+          <SharedProgress fund={fund} currency={currency} hidden={hidden} detail light />
+        </FundHero>
+      </View>
       {locked ? (
-        <View style={{ marginTop: 14 }}>
-          <Notice text={t(archived ? 'shared.archivedNotice' : 'shared.closedNotice')} />
-        </View>
+        <Notice text={t(archived ? 'shared.archivedNotice' : 'shared.closedNotice')} />
       ) : (
-        <Panel style={{ flexDirection: 'row', marginTop: 14, paddingVertical: 14 }}>
+        <View style={{ flexDirection: 'row', marginTop: 18, marginBottom: 4 }}>
           <Shortcut
             icon="plus"
             tint="mint"
@@ -205,31 +187,11 @@ export default function SharedFundDetail() {
             disabled={!balance || !fund.isRefundable}
             onPress={() => go('/shared/people', 'refund')}
           />
-        </Panel>
+        </View>
       )}
       {members.length ? (
         <>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => go('/shared/people')}
-            style={({ pressed }) => ({
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 10,
-              marginTop: 12,
-              padding: 12,
-              borderRadius: 20,
-              borderWidth: 1,
-              borderColor: colors.line,
-              backgroundColor: pressed ? colors.pressedBg : colors.paper,
-            })}
-          >
-            <Faces people={members} />
-            <AppText variant="label" style={{ flex: 1 }}>
-              {text.contributors(members.length)}
-            </AppText>
-            <Icon name="next" color={colors.muted} size={17} />
-          </Pressable>
+          <Roster people={members} onPress={() => go('/shared/people')} />
           <SectionLine
             title={t('shared.recent')}
             link={t('shared.seeAll')}
@@ -237,17 +199,12 @@ export default function SharedFundDetail() {
           />
           <SharedEntries
             entries={fund.contributions.slice(0, 3)}
-            currency={currency}
             hidden={hidden}
             onPress={(e) => router.push({ pathname: '/shared/item', params: { id, entry: e.id } })}
           />
         </>
       ) : (
-        <EmptyState
-          icon="people"
-          title={t('shared.noEntriesTitle')}
-          text={t('shared.noEntriesText')}
-        />
+        <EmptyState art="pot" title={t('shared.noEntriesTitle')} text={t('shared.noEntriesText')} />
       )}
       <AppText variant="small" center style={{ marginTop: 18 }}>
         {t('shared.separateBook')}

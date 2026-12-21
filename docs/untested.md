@@ -8,7 +8,7 @@
 | 2 | Categories and Tags | done, tested on the phone 19 Dec |
 | 3 | Funds | done, new design tested on the phone 21 Dec |
 | 4 | People: fund source | done, tested on the phone 19 Dec |
-| 5 | Shared funds | done, tested on the phone 19 Dec |
+| 5 | Shared funds | done, new design tested on the phone 21 Dec |
 | 6 | Places | todo |
 | 7 | Collections | todo |
 | 8 | Templates | todo |
@@ -219,6 +219,14 @@ Choices to confirm:
 
 ## 5. Shared funds
 
+New design, 21 Dec. Every entry now takes labels (collection, tags, place; a category too when money
+is spent), the history filters by them, and entry details have Edit details
+(`PATCH /shared-funds/:id/contributions/:cid`, labels only; hidden once a fund is closed or
+archived). Tested on the phone: overview, fund page, information, contributors, contributor, a
+contribution with a tag, history, entry details, new fund from start to end, the archive question,
+withdrawal form with both kinds, refund up to its review. Not tried in the new design: saving a
+label change, the label filter in the history, a closed or archived fund, search, French, dark mode.
+
 Screens (design shared-funds.js): the Shared funds tab of My money (sfOverview, sfExpanded,
 sfEmpty, sfTools, sfFilter), sfSearch and sfArchived (`/shared/search`, `?archived=1`), New shared
 fund with appearance, collection rules, review and created (`/shared/form`), fund detail with
@@ -251,7 +259,6 @@ a recipient", closing an empty fund, the fund breakdown expanded, French text on
 
 Left for later or not built:
 
-- Category and tags on withdrawals (design tx.fields): shared entries have no labels in the API.
 - Shared entries in the main ledger (design tx.remember): they stay in the fund's own book.
 - Editing a shared fund (the design has no edit screen either), renaming or linking a typed name
   to a contact (API routes exist, no design screen).

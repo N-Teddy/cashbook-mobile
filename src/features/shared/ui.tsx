@@ -1,20 +1,30 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
-import type { SharedEntry, SharedFund } from '@/api';
-import { Icon } from '@/components/icon';
-import { AppText, EmptyState } from '@/components/ui';
+import type { Account, SharedEntry, SharedFund, Transaction } from '@/api';
+import { FundArt, isFundArt } from '@/art';
+import { Icon, type IconName } from '@/components/icon';
+import { AppText, DashedLine, EmptyState, rowTint, sink } from '@/components/ui';
 import { onCard } from '@/features/accounts/hero';
-import { goalPercent } from '@/features/funds';
-import { FundMark } from '@/features/funds/ui';
+import { AccountStamp, Ticket } from '@/features/accounts/ui';
+import { goalPercent, lookOf } from '@/features/funds';
+import { FundDisc, FundScene } from '@/features/funds/ui';
 import type { Tint } from '@/features/home';
-import { Panel, Token } from '@/features/home/ui';
+import {
+  type EntryLook,
+  Panel,
+  SectionLine,
+  Token,
+  TransactionDays,
+  TransactionThread,
+} from '@/features/home/ui';
+import { LabelLines, type Labels } from '@/features/labels/fields';
 import { Line, PersonAvatar } from '@/features/people/ui';
-import { EntryRow } from '@/features/transactions/ui';
+import { AccountHero, HeroFigure } from '@/features/profiles/ui';
+import { Receipt } from '@/features/transactions/ui';
 import { useI18n } from '@/i18n';
 import { formatDate, formatMoney } from '@/lib/format';
 import { useTheme } from '@/theme';
 import {
-  amountOf,
   type EntryKind,
   goalOf,
   isClosed,
@@ -45,26 +55,231 @@ export function useSharedText() {
   };
 }
 
-export function WhoAvatar({ who, size = 42 }: { who: Pick<Who, 'name' | 'image'>; size?: number }) {
-  return <PersonAvatar person={who} size={size} />;
-}
-
 /** Up to three overlapping faces and "+N" (design faces()). */
-export function Faces({ people }: { people: Who[] }) {
+export function Faces({ people, size = 33 }: { people: Who[]; size?: number }) {
   const { colors } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
       {people.slice(0, 3).map((p, i) => (
-        <View key={p.key} style={{ marginLeft: i ? -10 : 0 }}>
-          <PersonAvatar person={p} size={32} ring={colors.paper} />
+        <View key={p.key} style={{ marginLeft: i ? size * -0.3 : 0 }}>
+          <PersonAvatar person={p} size={size} ring={colors.paper} />
         </View>
       ))}
       {people.length > 3 ? (
-        <AppText variant="label" style={{ marginLeft: 6, fontSize: 12 }}>
-          +{people.length - 3}
-        </AppText>
+        <View
+          style={{
+            width: size,
+            height: size,
+            marginLeft: size * -0.3,
+            borderRadius: size / 2,
+            borderWidth: 2,
+            borderColor: colors.paper,
+            backgroundColor: colors.bg,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <AppText variant="label" style={{ fontSize: size * 0.34, lineHeight: size * 0.5 }}>
+            +{people.length - 3}
+          </AppText>
+        </View>
       ) : null}
     </View>
+  );
+}
+
+/** The faces and their number, opening the contributors (design .sfRoster). */
+export function Roster({ people, onPress }: { people: Who[]; onPress: () => void }) {
+  const { colors } = useTheme();
+  const text = useSharedText();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        marginTop: 12,
+        paddingVertical: 12,
+        paddingHorizontal: 15,
+        borderRadius: 21,
+        backgroundColor: pressed ? colors.pressedBg : colors.paper,
+        boxShadow: '0 0 0 1px #183c350b',
+        ...sink(pressed),
+      })}
+    >
+      <Faces people={people} />
+      <AppText variant="bodyStrong" style={{ flex: 1, fontSize: 14 }}>
+        {text.contributors(people.length)}
+      </AppText>
+      <Icon name="next" color={colors.muted} size={17} />
+    </Pressable>
+  );
+}
+
+/** One person of a shared fund in a box (design .pRow): a figure on the right, or a chevron. */
+export function WhoRow({
+  who,
+  sub,
+  value,
+  under,
+  chosen,
+  first,
+  disabled,
+  onPress,
+}: {
+  who: Pick<Who, 'name' | 'image'>;
+  sub: string;
+  value?: string;
+  /** Under the value. */
+  under?: string;
+  chosen?: boolean;
+  first?: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 11,
+        minHeight: 71,
+        paddingVertical: 11,
+        opacity: disabled ? 0.5 : 1,
+        ...rowTint(pressed),
+      })}
+    >
+      {first ? null : <DashedLine color={colors.line} />}
+      <PersonAvatar person={who} size={42} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <AppText variant="bodyStrong" numberOfLines={1} style={{ fontSize: 14.5 }}>
+          {who.name}
+        </AppText>
+        <AppText variant="small" numberOfLines={1} style={{ fontSize: 12.5, marginTop: 2 }}>
+          {sub}
+        </AppText>
+      </View>
+      {value ? (
+        <View style={{ alignItems: 'flex-end' }}>
+          <AppText variant="bodyStrong" style={{ fontSize: 14, fontVariant: ['tabular-nums'] }}>
+            {value}
+          </AppText>
+          <AppText variant="small" tone="ink" style={{ fontSize: 12, marginTop: 2 }}>
+            {under}
+          </AppText>
+        </View>
+      ) : (
+        <Icon
+          name={chosen ? 'check' : 'next'}
+          color={chosen ? colors.credit : colors.muted}
+          size={17}
+        />
+      )}
+    </Pressable>
+  );
+}
+
+/** Name, words and target on the green card (design info() .acctHero.ready). */
+export function TargetHero({
+  fund,
+  sub,
+  goal,
+}: {
+  fund: Parameters<typeof FundDisc>[0]['fund'] & { name: string };
+  sub: string;
+  goal: string | null;
+}) {
+  const { t } = useI18n();
+  return (
+    <AccountHero mark={<FundDisc fund={fund} size={60} />} title={fund.name} subtitle={sub}>
+      <HeroFigure label={t(goal ? 'shared.target' : 'shared.noTargetSet')} value={goal ?? ''} />
+    </AccountHero>
+  );
+}
+
+/** What the fund allows, as two tiles, and the account that receives its money (design .sfRules). */
+export function Rules({
+  refunds,
+  withdrawals,
+  account,
+}: {
+  refunds: boolean;
+  withdrawals: boolean;
+  account?: Pick<Account, 'name' | 'type' | 'icon' | 'color'> | null;
+}) {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  const card = {
+    backgroundColor: colors.paper,
+    boxShadow: '0 0 0 1px #183c350b',
+    flexDirection: 'row',
+    alignItems: 'center',
+  } as const;
+  const rule = (icon: IconName, tint: Tint, label: string, on: boolean) => (
+    <View
+      accessible
+      style={{
+        ...card,
+        flex: 1,
+        gap: 10,
+        paddingVertical: 13,
+        paddingHorizontal: 12,
+        borderRadius: 20,
+      }}
+    >
+      <Token icon={icon} tint={on ? tint : 'stone'} size={38} iconSize={19} round />
+      <View style={{ flex: 1 }}>
+        <AppText
+          variant="bodyStrong"
+          tone={on ? 'ink' : 'muted'}
+          numberOfLines={1}
+          style={{ fontSize: 14 }}
+        >
+          {label}
+        </AppText>
+        <AppText variant="label" tone={on ? 'credit' : 'muted'} style={{ fontSize: 13 }}>
+          {t(on ? 'shared.allowed' : 'shared.off')}
+        </AppText>
+      </View>
+    </View>
+  );
+  return (
+    <>
+      <SectionLine title={t('shared.rulesTitle')} />
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        {rule('refund', 'lilac', t('shared.refundsRule'), refunds)}
+        {rule('outgoing', 'gold', t('shared.withdrawalsRule'), withdrawals)}
+      </View>
+      {account ? (
+        <View
+          style={{
+            ...card,
+            gap: 13,
+            minHeight: 72,
+            marginTop: 10,
+            paddingHorizontal: 15,
+            borderRadius: 22,
+          }}
+        >
+          <AccountStamp account={account} size={44} />
+          <View style={{ flex: 1 }}>
+            <AppText variant="bodyStrong" numberOfLines={1} style={{ fontSize: 14.5 }}>
+              {account.name}
+            </AppText>
+            <AppText variant="small" style={{ fontSize: 12.5, marginTop: 2 }}>
+              {t('shared.receivesDefault')}
+            </AppText>
+          </View>
+        </View>
+      ) : null}
+    </>
   );
 }
 
@@ -128,7 +343,7 @@ export function SharedProgress({
   );
 }
 
-/** One shared fund in a list (design cards()). */
+/** One shared fund in a list, as a ticket with its first faces (design cards()). */
 export function SharedCard({
   fund,
   currency,
@@ -143,110 +358,80 @@ export function SharedCard({
   const { t, lang } = useI18n();
   const { colors } = useTheme();
   const text = useSharedText();
+  const members = membersOf(fund);
+  const { icon, tint } = lookOf(markOf(fund));
   return (
-    <Pressable
-      accessibilityRole="button"
+    <Ticket
+      tint={tint}
+      stub={
+        isFundArt(icon) ? (
+          <FundArt name={icon} size={48} />
+        ) : (
+          <Icon name={icon} color={colors.tints[tint].fg} size={27} />
+        )
+      }
+      name={fund.name}
+      badge={<Faces people={members} size={25} />}
+      sub={[isClosed(fund) ? t('shared.closed') : null, text.contributors(members.length)]
+        .filter(Boolean)
+        .join(' · ')}
+      amount={formatMoney(fund.currentBalance, currency, lang, { hidden })}
+      currency={currency}
       onPress={onPress}
-      style={({ pressed }) => ({
-        backgroundColor: pressed ? colors.pressedBg : colors.paper,
-        borderRadius: 22,
-        borderWidth: 1,
-        borderColor: colors.line,
-        paddingVertical: 10,
-        paddingHorizontal: 13,
-        marginBottom: 9,
-      })}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
-        <FundMark fund={markOf(fund)} />
-        <View style={{ flex: 1 }}>
-          <AppText
-            tone="ink"
-            numberOfLines={1}
-            style={{ fontSize: 14, fontWeight: '700', letterSpacing: -0.3 }}
-          >
-            {fund.name}
-          </AppText>
-          <AppText variant="small" style={{ fontSize: 12, marginTop: 3 }}>
-            {[isClosed(fund) ? t('shared.closed') : null, text.contributors(membersOf(fund).length)]
-              .filter(Boolean)
-              .join(' · ')}
-          </AppText>
-        </View>
-        <AppText
-          tone="ink"
-          numberOfLines={1}
-          style={{
-            fontSize: 16,
-            fontWeight: '700',
-            letterSpacing: -0.55,
-            fontVariant: ['tabular-nums'],
-          }}
-        >
-          {formatMoney(fund.currentBalance, currency, lang, { hidden })}
-        </AppText>
-        <Icon name="next" color={colors.muted} size={15} />
-      </View>
       <SharedProgress fund={fund} currency={currency} hidden={hidden} />
-    </Pressable>
+    </Ticket>
   );
 }
 
-/** Contributions, withdrawals and refunds, newest first (design entries()). */
+/** Contributions, withdrawals and refunds on one thread, or by day with their labels (design entries()). */
 export function SharedEntries({
   entries,
-  currency,
+  days,
   hidden,
   onPress,
 }: {
   entries: SharedEntry[];
-  currency: string;
+  days?: boolean;
   hidden: boolean;
   onPress: (e: SharedEntry) => void;
 }) {
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
   if (!entries.length)
     return (
       <EmptyState
-        icon="ledger"
+        art="lens"
         title={t('shared.noEntriesFound')}
         text={t('shared.noEntriesFoundText')}
       />
     );
-  return (
-    <Panel style={{ paddingHorizontal: 15 }}>
-      {entries.map((e, i) => {
-        const who = whoOf(e);
-        const out = e.type === 'withdrawal';
-        const title = e.purpose || (out || !who ? t('shared.names.withdrawal') : who.name);
-        const sub =
-          out && who ? t('shared.toName', { name: who.name }) : t(`shared.names.${e.type}`);
-        return (
-          <EntryRow
-            key={e.id}
-            first={i === 0}
-            {...KIND_LOOK[e.type]}
-            tokenSize={42}
-            mark={!out && who ? <WhoAvatar who={who} /> : undefined}
-            title={title}
-            sub={`${sub} · ${formatDate(e.createdAt, lang, 'short')}`}
-            value={formatMoney(amountOf(e) * (e.type === 'contribution' ? 1 : -1), currency, lang, {
-              hidden,
-              signed: true,
-            })}
-            positive={e.type === 'contribution'}
-            onPress={() => onPress(e)}
-          />
-        );
-      })}
-    </Panel>
+  // The entry lists draw transactions; a shared entry has the same fields under other names.
+  const items = entries.map((e) => ({ ...e, date: e.createdAt })) as unknown as Transaction[];
+  const entryOf = (tx: Transaction) => tx as unknown as SharedEntry;
+  const look: EntryLook = (tx) => {
+    const e = entryOf(tx);
+    const who = whoOf(e);
+    const out = e.type === 'withdrawal';
+    return {
+      ...KIND_LOOK[e.type],
+      sign: e.type === 'contribution' ? 1 : -1,
+      title: e.purpose || (out || !who ? t(`shared.names.${e.type}`) : who.name),
+      via: out && who ? t('shared.toName', { name: who.name }) : t(`shared.names.${e.type}`),
+      ...(!out && who ? { mark: <PersonAvatar person={who} size={40} /> } : {}),
+    };
+  };
+  const common = { items, hidden, look, onPress: (tx: Transaction) => onPress(entryOf(tx)) };
+  return days ? (
+    <TransactionDays {...common} more={false} trail />
+  ) : (
+    <TransactionThread {...common} />
   );
 }
 
 /** Receipt of an entry being reviewed, just recorded or opened from history (design receipt()). */
 export function SharedReceipt({
   kind,
-  fundName,
+  fund,
   amount,
   currency,
   who,
@@ -254,19 +439,21 @@ export function SharedReceipt({
   purpose,
   accountName,
   date,
+  labels,
   note,
   mode,
   children,
 }: {
   kind: EntryKind;
-  fundName: string;
+  fund: Pick<SharedFund, 'name' | 'icon' | 'color'>;
   amount: number;
   currency: string;
-  who?: string;
+  who?: Pick<Who, 'name' | 'image'> | null;
   handoff?: boolean;
   purpose?: string | null;
   accountName?: string;
   date: string;
+  labels: Labels;
   note?: string | null;
   mode: 'review' | 'done' | 'details';
   /** More lines at the end (still refundable, balance after). */
@@ -274,51 +461,41 @@ export function SharedReceipt({
 }) {
   const { t, lang } = useI18n();
   const done = mode === 'done';
-  const whoLabel =
-    kind === 'contribution'
-      ? t('shared.contributor')
-      : kind === 'withdrawal'
-        ? t(handoff ? 'shared.beneficiary' : 'shared.givenTo')
-        : t(mode === 'review' ? 'shared.refundTo' : 'shared.refundedTo');
+  const incoming = kind === 'contribution';
+  const whoLabel = incoming
+    ? t('shared.contributor')
+    : kind === 'withdrawal'
+      ? t(handoff ? 'shared.beneficiary' : 'shared.givenTo')
+      : t(mode === 'review' ? 'shared.refundTo' : 'shared.refundedTo');
+  const lines: ComponentProps<typeof Line>[] = [
+    ...(done ? [{ label: t('shared.sharedFund'), value: fund.name }] : []),
+    ...(who
+      ? [{ label: whoLabel, value: who.name, mark: <PersonAvatar person={who} size={30} /> }]
+      : []),
+    ...(purpose ? [{ label: t('shared.purpose'), value: purpose }] : []),
+    ...(accountName
+      ? [
+          {
+            label: t(incoming ? 'shared.receivingAccount' : 'shared.sourceAccount'),
+            value: accountName,
+          },
+        ]
+      : []),
+    { label: t('accounts.date'), value: formatDate(date, lang, 'medium') },
+  ];
   return (
     <>
-      <View style={{ alignItems: 'center', paddingTop: done ? 40 : 18, paddingBottom: 18 }}>
-        {done ? (
-          <Token icon="check" tint="mint" size={84} iconSize={40} round />
-        ) : (
-          <Token {...KIND_LOOK[kind]} size={56} iconSize={27} />
-        )}
-        <AppText variant="heading" center style={{ fontSize: 21, marginTop: 14 }}>
-          {done ? t(`shared.done.${kind}`) : fundName}
-        </AppText>
-        <AppText
-          variant="display"
-          center
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          style={{ fontSize: 34, lineHeight: 44, marginTop: 12 }}
-        >
-          {formatMoney(amount, currency, lang)}
-        </AppText>
-      </View>
-      <Panel style={{ paddingHorizontal: 15, borderRadius: 22 }}>
-        {done ? <Line first label={t('shared.sharedFund')} value={fundName} /> : null}
-        {who ? <Line first={!done} label={whoLabel} value={who} /> : null}
-        {purpose ? (
-          <Line first={!done && !who} label={t('shared.purpose')} value={purpose} />
-        ) : null}
-        {accountName ? (
-          <Line
-            first={!done && !who && !purpose}
-            label={t(kind === 'contribution' ? 'shared.receivingAccount' : 'shared.sourceAccount')}
-            value={accountName}
-          />
-        ) : null}
-        <Line
-          first={!done && !who && !purpose && !accountName}
-          label={t('accounts.date')}
-          value={formatDate(date, lang, 'medium')}
-        />
+      <Receipt
+        {...KIND_LOOK[kind]}
+        art={done ? <FundScene fund={markOf(fund)} glyph={incoming ? 'in' : 'out'} /> : undefined}
+        title={done ? t(`shared.done.${kind}`) : fund.name}
+        amount={formatMoney(amount, currency, lang)}
+      />
+      <Panel style={{ paddingHorizontal: 16, borderRadius: 22 }}>
+        {lines.map((l, i) => (
+          <Line key={l.label} first={!i} {...l} />
+        ))}
+        <LabelLines value={labels} />
         {note ? <Line label={t('accounts.note')} value={note} /> : null}
         {children}
       </Panel>
