@@ -46,7 +46,6 @@ export default function PlaceSummaryScreen() {
         value={period}
         label={(k) => t(`accounts.periods.${k}`)}
         onChange={setPeriod}
-        spread
       />
       <Stats
         items={[

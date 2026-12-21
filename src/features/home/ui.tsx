@@ -577,6 +577,32 @@ export function TransactionDays({
   });
 }
 
+const FLOW_ICON = { in: 'incoming', out: 'outgoing', both: 'swap' } as const;
+
+/** Small arrow at the corner of a 40px mark: money in, out, or both ways (design .entryFlow). */
+export function FlowBadge({ flow }: { flow: keyof typeof FLOW_ICON }) {
+  const { colors } = useTheme();
+  return (
+    <View
+      style={{
+        position: 'absolute',
+        left: 25,
+        top: 23,
+        width: 21,
+        height: 21,
+        borderRadius: 11,
+        borderWidth: 2,
+        borderColor: colors.paper,
+        backgroundColor: colors.flow[flow],
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Icon name={FLOW_ICON[flow]} color="#ffffff" size={10} strokeWidth={3} />
+    </View>
+  );
+}
+
 /** One transaction on the thread (design .day .entry). */
 function Entry({
   tx,
@@ -649,34 +675,11 @@ function Entry({
       )}
       <View>
         {mark ? (
-          <LabelMark item={mark} size={40} iconSize={20} round />
+          <LabelMark item={mark} size={40} iconSize={20} />
         ) : (
           <Token icon={look.icon} tint={look.tint} size={40} round iconSize={20} />
         )}
-        {look.sign && !arrow ? (
-          <View
-            style={{
-              position: 'absolute',
-              left: 25,
-              top: 23,
-              width: 21,
-              height: 21,
-              borderRadius: 11,
-              borderWidth: 2,
-              borderColor: colors.paper,
-              backgroundColor: look.sign > 0 ? colors.flow.in : colors.flow.out,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Icon
-              name={look.sign > 0 ? 'incoming' : 'outgoing'}
-              color="#ffffff"
-              size={10}
-              strokeWidth={3}
-            />
-          </View>
-        ) : null}
+        {look.sign && !arrow ? <FlowBadge flow={look.sign > 0 ? 'in' : 'out'} /> : null}
       </View>
       <View style={{ flex: 1 }}>
         <AppText variant="bodyStrong" numberOfLines={1} style={{ fontSize: 15 }}>

@@ -295,7 +295,6 @@ function Editor({ c }: { c?: Collection }) {
             }`
           }
           onChange={(side) => setRange({ ...range, side })}
-          spread
         />
         <View style={{ marginTop: 12 }}>
           <Calendar

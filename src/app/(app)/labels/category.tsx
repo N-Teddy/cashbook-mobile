@@ -18,6 +18,7 @@ import {
 } from '@/features/labels';
 import { ColorChoice, DuplicateChoice, Preview } from '@/features/labels/editor';
 import { Mark, Palette, Segment } from '@/features/labels/ui';
+import { Ring } from '@/features/profiles/ui';
 import { errorCode, useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme';
@@ -136,17 +137,19 @@ export default function CategoryEditor() {
         style={({ pressed }) => ({
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 12,
+          gap: 15,
           marginVertical: 20,
           paddingVertical: 11,
-          paddingHorizontal: 14,
-          borderRadius: 16,
+          paddingHorizontal: 17,
+          borderRadius: 18,
           borderWidth: 1,
           borderColor: pressed ? colors.pressedBorder : colors.line,
           backgroundColor: pressed ? colors.pressedBg : colors.paper,
         })}
       >
-        <Mark icon={draft.icon} color={draft.color} size={37} iconSize={20} />
+        <Ring color={`${draft.color}73`}>
+          <Mark icon={draft.icon} color={draft.color} size={37} iconSize={20} />
+        </Ring>
         <AppText variant="bodyStrong" style={{ flex: 1, fontSize: 15 }}>
           {t('labels.icon')}
         </AppText>

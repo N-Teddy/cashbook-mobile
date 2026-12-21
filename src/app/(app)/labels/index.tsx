@@ -7,7 +7,7 @@ import { AppText, BottomSheet, Button, EmptyState, rowTint, SearchField } from '
 import { useStepBack } from '@/features/accounts';
 import { Fab } from '@/features/accounts/ui';
 import { Desk } from '@/features/home/desk';
-import { Panel, RoundButton, Token } from '@/features/home/ui';
+import { FlowBadge, Panel, RoundButton, Token } from '@/features/home/ui';
 import {
   frequent,
   isActive,
@@ -22,6 +22,7 @@ import {
 import { TagEditor } from '@/features/labels/editor';
 import { Cloud, GroupTitle, LabelMark, Segment, TagChip } from '@/features/labels/ui';
 import { PersonOption } from '@/features/people/ui';
+import { DashedLine } from '@/features/profiles/ui';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme';
 
@@ -37,7 +38,7 @@ export default function Labels() {
   const kind = kindOf(params.kind);
   const view = params.view === 'archived' || params.view === 'hidden' ? params.view : null;
   const { t } = useI18n();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const { items, failed, reload } = useLabels(kind);
   const [searching, setSearching] = useState(false);
   const [q, setQ] = useState('');
@@ -72,11 +73,19 @@ export default function Labels() {
             ))}
           </Panel>
         ) : (
-          <Cloud>
-            {list.map((x) => (
-              <TagChip key={x.slug} tag={x} name={x.name} onPress={() => open(x)} />
-            ))}
-          </Cloud>
+          <View style={{ marginTop: 3, marginBottom: 7 }}>
+            <Cloud>
+              {list.map((x) => (
+                <TagChip
+                  key={x.slug}
+                  tag={x}
+                  name={x.name}
+                  count={uses(x)}
+                  onPress={() => open(x)}
+                />
+              ))}
+            </Cloud>
+          </View>
         )}
       </View>
     ) : null;
@@ -97,7 +106,7 @@ export default function Labels() {
       return (
         group(t(view === 'hidden' ? 'labels.hiddenDefaults' : 'labels.status.archived'), set) ?? (
           <EmptyState
-            icon={view === 'hidden' ? 'hide' : 'archive'}
+            art="crate"
             title={t(view === 'hidden' ? 'labels.nothingHidden' : 'labels.nothingArchived')}
             text={t('labels.setAsideText')}
           />
@@ -113,7 +122,7 @@ export default function Labels() {
     if (!shown.length)
       return (
         <EmptyState
-          icon="search"
+          art="lens"
           title={t('labels.noMatches')}
           text={t(`labels.${kind}.noMatchText`)}
           action={
@@ -129,6 +138,10 @@ export default function Labels() {
     const mine = shown.filter((x) => !isDefault(x));
     const defaults = shown.filter(isDefault);
     const intro = !q && !items.some((x) => !isDefault(x) && isActive(x));
+    const card =
+      scheme === 'dark'
+        ? { bg: colors.notice.bg, fg: colors.notice.fg, soft: colors.notice.fg }
+        : { bg: '#ffedcf', fg: '#75411e', soft: '#785b37' };
     return (
       <>
         {intro ? (
@@ -139,16 +152,30 @@ export default function Labels() {
               gap: 13,
               marginTop: 20,
               padding: 15,
-              borderRadius: 20,
-              backgroundColor: '#ffedcf',
+              borderRadius: 22,
+              backgroundColor: card.bg,
             }}
           >
-            <Token icon={kind === 'category' ? 'grid' : 'tag'} tint="gold" size={42} />
+            <View
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                top: 5,
+                bottom: 5,
+                left: 5,
+                right: 5,
+                borderWidth: 1.4,
+                borderStyle: 'dashed',
+                borderColor: `${card.fg}33`,
+                borderRadius: 18,
+              }}
+            />
+            <Token icon={kind === 'category' ? 'grid' : 'tag'} tint="gold" size={42} round />
             <View style={{ flex: 1 }}>
-              <AppText variant="bodyStrong" style={{ color: '#75411e' }}>
+              <AppText variant="bodyStrong" style={{ color: card.fg }}>
                 {t('labels.introTitle')}
               </AppText>
-              <AppText variant="small" style={{ color: '#785b37', marginTop: 3 }}>
+              <AppText variant="small" style={{ color: card.soft, marginTop: 3 }}>
                 {t(`labels.${kind}.introText`)}
               </AppText>
             </View>
@@ -265,7 +292,9 @@ export default function Labels() {
   );
 }
 
-/** A category in the library: mark, name over its purpose, how often it is used (design .oGroup .pRow). */
+const FLOW = { income: 'in', expense: 'out', both: 'both' } as const;
+
+/** A category in the library: mark with its direction, name over its purpose, how often it is used (design .oGroup .pRow). */
 function CategoryRow({
   category,
   first,
@@ -288,12 +317,14 @@ function CategoryRow({
         gap: 11,
         minHeight: 71,
         paddingVertical: 10,
-        borderTopWidth: first ? 0 : 1,
-        borderColor: colors.line,
         ...rowTint(pressed),
       })}
     >
-      <LabelMark item={category} size={41} />
+      {first ? null : <DashedLine color={colors.line} />}
+      <View>
+        <LabelMark item={category} size={41} />
+        <FlowBadge flow={FLOW[category.purpose]} />
+      </View>
       <View style={{ flex: 1 }}>
         <AppText variant="bodyStrong" numberOfLines={1} style={{ fontSize: 14 }}>
           {category.name}
@@ -302,9 +333,29 @@ function CategoryRow({
           {t(`labels.purpose.${category.purpose}`)}
         </AppText>
       </View>
-      <AppText style={{ fontSize: 12, fontWeight: '500', color: colors.muted }}>
-        {n ? t(n === 1 ? 'tx.oneEntry' : 'tx.entries', { n }) : t('labels.unused')}
-      </AppText>
+      <View
+        style={
+          n
+            ? {
+                paddingHorizontal: 9,
+                paddingVertical: 3,
+                borderRadius: 11,
+                backgroundColor: `${colors.green}17`,
+              }
+            : undefined
+        }
+      >
+        <AppText
+          style={{
+            fontSize: n ? 11.5 : 12,
+            lineHeight: 16,
+            fontWeight: n ? '700' : '500',
+            color: n ? colors.green : colors.muted,
+          }}
+        >
+          {n ? t(n === 1 ? 'tx.oneEntry' : 'tx.entries', { n }) : t('labels.unused')}
+        </AppText>
+      </View>
       <Icon name="next" color={colors.muted} size={16} />
     </Pressable>
   );

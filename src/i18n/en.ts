@@ -840,6 +840,8 @@ export const en = {
     noIcons: 'No icons found',
     chooseColour: 'Choose a colour',
     moreColours: 'More colours',
+    customColour: 'Custom colour',
+    pickColour: 'Pick a colour',
     hex: 'Hex colour',
     useColour: 'Use colour',
     createAndSelect: 'Create and select',
@@ -873,7 +875,10 @@ export const en = {
     archiveDesc: 'Keep existing entries',
     copyHistory: 'Copy history',
     copyHistoryDesc: 'View previous destinations',
-    deleteDesc: 'Remove from this profile',
+    deleteDesc: 'Never used, so it can be removed',
+    deleteUsed: 'Used by {{entries}}. Archive it instead',
+    deleteKept: 'Used by {{entries}}, so it must be kept',
+    deleteLinked: 'Used by the “{{name}}” template',
     confirm: {
       archiveTitle: 'Archive {{name}}?',
       archiveText:
@@ -884,6 +889,11 @@ export const en = {
       inUseText:
         'Past entries still reference {{name}}. You can keep their history by archiving it.',
       archiveInstead: 'Archive instead',
+      templateTitle: 'Used by a template',
+      templateText: '“{{name}}” uses this category. Remove it from the template before continuing.',
+      templatesText: '{{n}} templates use this category. Remove it from them before continuing.',
+      templateRemove: 'Remove from template',
+      templatesRemove: 'Remove from templates',
       hideTitle: 'Hide {{name}}?',
       hideText:
         'This default will stay in your history. You can show it again from Hidden defaults.',
@@ -945,8 +955,8 @@ export const en = {
       copyMany: 'Copy to {{n}} profiles',
       unlock: 'Unlock {{name}}',
       verifyText: 'Verify before copying {{name}} into this protected profile.',
-      copiedOne: 'Copied to 1 profile',
-      copiedMany: 'Copied to {{n}} profiles',
+      copiedOne: 'Copied to *1 profile*',
+      copiedMany: 'Copied to *{{n}} profiles*',
       copiedText: 'Each profile now has its own copy of {{name}}.',
       created: 'Copy created',
       viewHistory: 'View copy history',

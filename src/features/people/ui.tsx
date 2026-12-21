@@ -1,13 +1,12 @@
 import type { ReactNode } from 'react';
 import { Image, Pressable, View } from 'react-native';
-import Svg, { Line as SvgLine } from 'react-native-svg';
 import type { Person } from '@/api';
 import { PortraitArt, SparkArt } from '@/art';
 import { Icon, type IconName } from '@/components/icon';
 import { AppText, BottomSheet, Button, Input, rowTint, sink } from '@/components/ui';
 import type { Tint } from '@/features/home';
 import { Amount, type EntryLook, STITCH, Token } from '@/features/home/ui';
-import { DashedLine, HeroPanel } from '@/features/profiles/ui';
+import { DashedLine, HeroPanel, Ring } from '@/features/profiles/ui';
 import { type TKey, useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
 import { useTheme } from '@/theme';
@@ -232,6 +231,18 @@ export function PersonOption({
   );
 }
 
+/** Large ringed token on top of a sheet (design .pTray > .token). */
+export function SheetToken({ icon, tint }: { icon: IconName; tint: Tint }) {
+  const { colors } = useTheme();
+  return (
+    <View style={{ alignSelf: 'center', marginTop: 5, marginBottom: 20 }}>
+      <Ring color={`${colors.tints[tint].fg}57`} gap={4}>
+        <Token icon={icon} tint={tint} size={60} iconSize={28} round />
+      </Ring>
+    </View>
+  );
+}
+
 /** Sheet with a big token, a title, a text and the action (design management() trays). */
 export function PersonConfirm({
   visible,
@@ -260,22 +271,9 @@ export function PersonConfirm({
   other?: { label: string; onPress: () => void };
 }) {
   const { t } = useI18n();
-  const { colors } = useTheme();
   return (
     <BottomSheet visible={visible} onClose={onClose}>
-      <View
-        style={{
-          alignSelf: 'center',
-          marginBottom: 15,
-          padding: 4,
-          borderRadius: 40,
-          borderWidth: 1.4,
-          borderStyle: 'dashed',
-          borderColor: `${colors.tints[tint].fg}57`,
-        }}
-      >
-        <Token icon={icon} tint={tint} size={60} iconSize={28} round />
-      </View>
+      <SheetToken icon={icon} tint={tint} />
       <AppText variant="heading" center style={{ fontSize: 23, marginBottom: 12 }}>
         {title}
       </AppText>
@@ -422,17 +420,9 @@ export function Totals({
     <HeroPanel round={25} stitch={STITCH} style={{ paddingTop: 21, paddingBottom: 19 }}>
       <View style={{ flexDirection: 'row' }}>
         {half(-1)}
-        <Svg width={1.4} height="100%" style={{ position: 'absolute', left: '50%' }}>
-          <SvgLine
-            x1="0.7"
-            x2="0.7"
-            y1="0"
-            y2="100%"
-            stroke="#ffffff45"
-            strokeWidth={1.4}
-            strokeDasharray="4 4"
-          />
-        </Svg>
+        <View style={{ position: 'absolute', top: 0, bottom: 0, left: '50%' }}>
+          <DashedLine vertical color="#ffffff45" />
+        </View>
         {half(1)}
       </View>
     </HeroPanel>

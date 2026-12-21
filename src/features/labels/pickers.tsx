@@ -190,7 +190,7 @@ export function CategoryPicker({
       {grid(t(name ? 'labels.picker.matching' : 'labels.picker.moreCategories'), rest)}
       {available.length ? null : (
         <EmptyState
-          icon="search"
+          art="lens"
           title={t('labels.noMatches')}
           text={t(match || !onCreate ? 'labels.picker.tryAnother' : 'labels.picker.createForEntry')}
         />

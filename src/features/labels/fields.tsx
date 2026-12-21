@@ -251,7 +251,7 @@ export function LabelFields({
           <DetailRow
             first={!!collectionSlot}
             icon="grid"
-            mark={chosen ? <LabelMark item={chosen} size={32} iconSize={18} round /> : null}
+            mark={chosen ? <LabelMark item={chosen} size={32} iconSize={18} /> : null}
             label={
               chosen?.name ?? t(filtering ? 'labels.fields.allCategories' : 'labels.fields.choose')
             }

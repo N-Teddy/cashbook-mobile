@@ -65,6 +65,7 @@ export function TemplateMark({ d, size = 42 }: { d: Kinded; size?: number }) {
       tint={isIncoming(d) ? 'mint' : d.kind === 'transfer' ? 'sky' : 'lilac'}
       size={size}
       iconSize={size * 0.48}
+      round
     />
   );
 }
@@ -323,7 +324,6 @@ export function TemplateFields({
                 labels: { ...d.labels, category: null },
               })
             }
-            spread
           />
         </View>
       ) : null}

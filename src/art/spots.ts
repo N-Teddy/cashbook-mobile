@@ -71,6 +71,17 @@ const SPOTS = {
   <rect x="92" y="74" width="16" height="76" fill="#f4a83f"/><rect x="101" y="74" width="7" height="76" fill="#db8226"/>
   <path d="M100 74Q76 38 60 56Q58 74 100 74" fill="#ffca62"/><path d="M100 74Q124 38 140 56Q142 74 100 74" fill="#f4a83f"/>
   <circle cx="100" cy="74" r="7.5" fill="#c37227"/><circle cx="100" cy="72.500" r="7.500" fill="#ffca62"/>${coin(154, 140, 0.42, 14)}${coin(46, 142, 0.34, -14)}`,
+  label: `<path d="M129 86Q152 70 147 50Q140 34 125 43" fill="none" stroke="#c37227" stroke-width="3" stroke-linecap="round"/>
+  <g transform="rotate(-18 100 96)"><path d="M52 75H126L156 101L126 127H52Q42 127 42 117V85Q42 75 52 75Z" fill="#0d392e"/>
+  <path d="M52 70H126L156 96L126 122H52Q42 122 42 112V80Q42 70 52 70Z" fill="url(#jade)"/>
+  <path d="M55 78H123L144 96L123 114H55Q50 114 50 109V83Q50 78 55 78Z" ${stitch}/>
+  <circle class="stage" cx="130" cy="96" r="7"/><path d="M62 90h40M62 103h26" stroke="#bcd6a7" stroke-width="5" stroke-linecap="round"/></g>
+  ${coin(58, 140, 0.42, -12)}${sparkle(158, 112, 0.5)}`,
+  calendar: `<rect x="52" y="54" width="96" height="98" rx="13" fill="#0d392e"/><rect x="52" y="49" width="96" height="98" rx="13" fill="#fff7dc"/>
+  <path d="M52 62Q52 49 65 49H135Q148 49 148 62V78H52Z" fill="url(#jade)"/>
+  <rect x="72" y="40" width="8" height="20" rx="4" fill="#f4a83f"/><rect x="120" y="40" width="8" height="20" rx="4" fill="#f4a83f"/>
+  <g fill="#ecd39b">${[0, 1, 2].map((r) => [0, 1, 2, 3].map((c) => `<circle cx="${68 + 21.5 * c}" cy="${94 + 18 * r}" r="5"/>`).join('')).join('')}</g>
+  <circle cx="111" cy="112" r="9" fill="none" stroke="#e7824f" stroke-width="3"/>${coin(158, 138, 0.4, 14)}`,
 };
 export type SpotName = keyof typeof SPOTS;
 

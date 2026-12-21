@@ -856,6 +856,8 @@ export const fr: Dictionary = {
     noIcons: 'Aucune icône trouvée',
     chooseColour: 'Choisir une couleur',
     moreColours: 'Plus de couleurs',
+    customColour: 'Couleur personnalisée',
+    pickColour: 'Choisir une couleur',
     hex: 'Couleur hexadécimale',
     useColour: 'Utiliser la couleur',
     createAndSelect: 'Créer et sélectionner',
@@ -889,7 +891,10 @@ export const fr: Dictionary = {
     archiveDesc: 'Garder les écritures existantes',
     copyHistory: 'Historique des copies',
     copyHistoryDesc: 'Voir les destinations précédentes',
-    deleteDesc: 'Retirer de ce profil',
+    deleteDesc: 'Jamais utilisée, elle peut être supprimée',
+    deleteUsed: 'Utilisée par {{entries}}. Archivez-la plutôt',
+    deleteKept: 'Utilisée par {{entries}}, elle doit être gardée',
+    deleteLinked: 'Utilisée par le modèle « {{name}} »',
     confirm: {
       archiveTitle: 'Archiver {{name}} ?',
       archiveText:
@@ -900,6 +905,13 @@ export const fr: Dictionary = {
       inUseText:
         'Des écritures passées utilisent encore {{name}}. Archivez-la pour garder leur historique.',
       archiveInstead: 'Archiver plutôt',
+      templateTitle: 'Utilisée par un modèle',
+      templateText:
+        '« {{name}} » utilise cette catégorie. Retirez-la du modèle avant de continuer.',
+      templatesText:
+        '{{n}} modèles utilisent cette catégorie. Retirez-la de ces modèles avant de continuer.',
+      templateRemove: 'Retirer du modèle',
+      templatesRemove: 'Retirer des modèles',
       hideTitle: 'Masquer {{name}} ?',
       hideText:
         'Cet élément par défaut reste dans votre historique. Vous pourrez le réafficher depuis les éléments masqués.',
@@ -962,8 +974,8 @@ export const fr: Dictionary = {
       copyMany: 'Copier vers {{n}} profils',
       unlock: 'Déverrouiller {{name}}',
       verifyText: 'Vérifiez avant de copier {{name}} dans ce profil protégé.',
-      copiedOne: 'Copiée vers 1 profil',
-      copiedMany: 'Copiée vers {{n}} profils',
+      copiedOne: 'Copiée vers *1 profil*',
+      copiedMany: 'Copiée vers *{{n}} profils*',
       copiedText: 'Chaque profil a maintenant sa propre copie de {{name}}.',
       created: 'Copie créée',
       viewHistory: 'Voir l’historique des copies',

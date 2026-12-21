@@ -34,7 +34,6 @@ export default function SearchPeople() {
       {owing ? (
         <View style={{ marginTop: 14 }}>
           <Chips
-            spread
             items={FILTERS}
             value={filter}
             label={(k) => t(FILTER_KEY[k])}

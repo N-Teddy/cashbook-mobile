@@ -2,15 +2,16 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { api, type LabelShare, type Profile } from '@/api';
+import { StageArt } from '@/art';
 import { Icon } from '@/components/icon';
-import { AppText, Button, EmptyState, Notice, rowTint, Screen } from '@/components/ui';
+import { AppText, Button, EmptyState, Notice, rowTint, Screen, Title } from '@/components/ui';
 import { useStepBack } from '@/features/accounts';
 import { Desk } from '@/features/home/desk';
 import { Panel, Token } from '@/features/home/ui';
-import { kindOf, pathOf, useLabels } from '@/features/labels';
+import { colorOf, kindOf, pathOf, useLabels } from '@/features/labels';
 import { LabelMark } from '@/features/labels/ui';
 import { fetchProfiles, knownPinLength, useLoad } from '@/features/profiles';
-import { PinScreen } from '@/features/profiles/ui';
+import { DashedLine, PinScreen, Ring } from '@/features/profiles/ui';
 import { errorCode, report, useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
 import { recallPin } from '@/lib/device';
@@ -177,15 +178,15 @@ export default function CopyLabel() {
           gap: 12,
           minHeight: 67,
           paddingVertical: 10,
-          borderTopWidth: i ? 1 : 0,
-          borderColor: colors.line,
           ...rowTint(pressed),
         })}
       >
+        {i ? <DashedLine color={colors.line} /> : null}
         <Token
           icon={p.isLockEnabled ? 'bag' : 'user'}
           tint={p.isLockEnabled ? 'gold' : 'sky'}
           size={42}
+          round
         />
         <View style={{ flex: 1 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
@@ -207,10 +208,10 @@ export default function CopyLabel() {
         ) : (
           <View
             style={{
-              width: 22,
-              height: 22,
-              borderRadius: 7,
-              borderWidth: picked ? 0 : 1,
+              width: 23,
+              height: 23,
+              borderRadius: 12,
+              borderWidth: picked ? 0 : 1.5,
               borderColor: colors.line,
               backgroundColor: picked ? colors.green : 'transparent',
               alignItems: 'center',
@@ -246,12 +247,12 @@ export default function CopyLabel() {
           </View>
         }
       >
-        <View style={{ alignItems: 'center', marginTop: 74, marginBottom: 26 }}>
-          <Token icon="check" tint="mint" size={84} iconSize={40} round />
+        <View style={{ marginTop: 52, marginBottom: 10 }}>
+          <StageArt size={86} glyph="check">
+            <LabelMark item={item} size={86} iconSize={36} />
+          </StageArt>
         </View>
-        <AppText variant="title" center>
-          {count('copiedOne', 'copiedMany')}
-        </AppText>
+        <Title center text={count('copiedOne', 'copiedMany')} />
         <AppText center style={{ marginTop: 12, marginHorizontal: 16, marginBottom: 32 }}>
           {t('labels.copyFlow.copiedText', { name: item.name })}
         </AppText>
@@ -264,14 +265,17 @@ export default function CopyLabel() {
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 13,
+        gap: 17,
         marginTop: 16,
         padding: 15,
+        paddingLeft: 19,
         borderRadius: 20,
         backgroundColor: colors.paper,
       }}
     >
-      <LabelMark item={item} />
+      <Ring color={`${colorOf(item)}73`}>
+        <LabelMark item={item} size={41} />
+      </Ring>
       <View style={{ flex: 1 }}>
         <AppText variant="bodyStrong">{item.name}</AppText>
         <AppText variant="small" style={{ marginTop: 3 }}>
@@ -304,7 +308,7 @@ export default function CopyLabel() {
             ),
           )
         ) : (
-          <EmptyState icon="repeatCopy" title={t('labels.copyFlow.noneTitle')} />
+          <EmptyState art="crate" title={t('labels.copyFlow.noneTitle')} />
         )}
       </Desk>
     );
@@ -379,7 +383,7 @@ export default function CopyLabel() {
         </>
       ) : (
         <EmptyState
-          icon="user"
+          art="user"
           title={t('labels.copyFlow.noProfilesTitle')}
           text={t('labels.copyFlow.noProfilesText')}
         />

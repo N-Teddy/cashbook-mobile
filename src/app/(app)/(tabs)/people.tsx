@@ -154,7 +154,6 @@ export default function People() {
                 <Totals people={people} currency={currency} money={money} onPress={setFilter} />
                 <View style={{ marginTop: 18, marginBottom: 15 }}>
                   <Chips
-                    spread
                     items={FILTERS}
                     value={filter}
                     label={(k) => t(FILTER_KEY[k])}

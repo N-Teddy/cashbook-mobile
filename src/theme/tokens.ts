@@ -48,7 +48,7 @@ export const light = {
   compose: '#ffbc56', // the round + in the tab bar
   // Focus Mode button on Home: dashed while off, amber while a focus runs.
   dial: { line: '#c9a25a', fg: '#8a5410', on: '#ffca62', onFg: '#4a2b05' },
-  flow: { in: '#1f7a55', out: '#e7824f' }, // small arrow badge on a transaction
+  flow: { in: '#1f7a55', out: '#e7824f', both: '#2a6486' }, // small arrow badge on a transaction
   pin: { bg: '#fff2cd', fg: '#8a5410' }, // "On Home" in All tools
   balance: ['#123f33', '#226347'] as const, // total balance card gradient
   // Account card of setup (design .acctHero), same in both themes.

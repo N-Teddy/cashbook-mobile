@@ -63,8 +63,24 @@ export function Steps({
   );
 }
 
-/** Dashed rule along the top of its parent. Drawn: Android ignores a dashed style on a single side. */
-export function DashedLine({ color }: { color: string }) {
+/** Dashed rule along the top (or left) of its parent. Drawn: Android ignores a dashed style on a single side. */
+export function DashedLine({ color, vertical }: { color: string; vertical?: boolean }) {
+  if (vertical)
+    return (
+      <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0 }}>
+        <Svg width={1.4} height="100%">
+          <Line
+            x1="0.7"
+            x2="0.7"
+            y1="0"
+            y2="100%"
+            stroke={color}
+            strokeWidth={1.4}
+            strokeDasharray="4 4"
+          />
+        </Svg>
+      </View>
+    );
   return (
     <View style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
       <Svg width="100%" height={1.4}>
@@ -78,6 +94,32 @@ export function DashedLine({ color }: { color: string }) {
           strokeDasharray="4 4"
         />
       </Svg>
+    </View>
+  );
+}
+
+/** Dashed ring around a round mark; like a CSS outline it takes no room (design outline: dashed). */
+export function Ring({
+  color,
+  gap = 3,
+  children,
+}: {
+  color: string;
+  gap?: number;
+  children: ReactNode;
+}) {
+  return (
+    <View
+      style={{
+        margin: -(gap + 1.4),
+        padding: gap,
+        borderRadius: 999,
+        borderWidth: 1.4,
+        borderStyle: 'dashed',
+        borderColor: color,
+      }}
+    >
+      {children}
     </View>
   );
 }

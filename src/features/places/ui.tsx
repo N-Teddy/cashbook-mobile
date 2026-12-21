@@ -27,7 +27,7 @@ export function PlaceMark({ place, size = 42 }: { place: Look; size?: number }) 
     return (
       <Image
         source={{ uri: place.image }}
-        style={{ width: size, height: size, borderRadius: Math.round(size * 0.345) }}
+        style={{ width: size, height: size, borderRadius: size / 2 }}
       />
     );
   return <Mark icon={TYPE_ICON[typeOf(place)]} color={colorOf(place)} size={size} />;

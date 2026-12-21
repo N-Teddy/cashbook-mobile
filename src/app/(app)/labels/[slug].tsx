@@ -1,16 +1,24 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { type ApiResult, api, type LabelShare, type Tag, type TransactionSummary } from '@/api';
+import {
+  type ApiResult,
+  api,
+  type LabelShare,
+  type Tag,
+  type Template,
+  type TransactionSummary,
+} from '@/api';
+import { StageArt } from '@/art';
 import { Icon, type IconName } from '@/components/icon';
 import { AppText, BottomSheet, Button, EmptyState, ListRow, Notice } from '@/components/ui';
 import { useStepBack } from '@/features/accounts';
-import { MoneyCard, onCard } from '@/features/accounts/ui';
 import type { Tint } from '@/features/home';
 import { useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
-import { RoundButton, SectionLine } from '@/features/home/ui';
+import { Amount, RoundButton, SectionLine, STITCH, TransactionDays } from '@/features/home/ui';
 import {
+  colorOf,
   isActive,
   isCategory,
   isDefault,
@@ -26,14 +34,14 @@ import { TagEditor } from '@/features/labels/editor';
 import { LabelMark } from '@/features/labels/ui';
 import { PersonConfirm, PersonOption } from '@/features/people/ui';
 import { useActiveProfile } from '@/features/profiles';
+import { DashedLine, HeroPanel, Ring } from '@/features/profiles/ui';
 import { type TxQuery, useTransactions } from '@/features/transactions';
-import { EntryRows } from '@/features/transactions/ui';
 import { errorCode, report, useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
 import { formatDate, formatMoney } from '@/lib/format';
 import { useTheme } from '@/theme';
 
-type Ask = 'archive' | 'restore' | 'delete' | 'used' | 'hide';
+type Ask = 'archive' | 'restore' | 'delete' | 'used' | 'hide' | 'template';
 type Confirm = {
   icon: IconName;
   tint: Tint;
@@ -68,6 +76,8 @@ export default function LabelDetail() {
   const [editing, setEditing] = useState(false);
   const [summary, setSummary] = useState<TransactionSummary>();
   const [copies, setCopies] = useState<LabelShare[]>([]);
+  // Saved templates that fill in this category: it stays until they let go of it.
+  const [linked, setLinked] = useState<Template[]>([]);
   const leaveHistory = useCallback(() => setHistory(false), []);
   useStepBack(history, leaveHistory);
 
@@ -79,6 +89,7 @@ export default function LabelDetail() {
     };
   }, [kind, slug, period]);
   const entries = useTransactions(query);
+  const recent = useMemo(() => entries.items?.slice(0, 3), [entries.items]);
   const item = items?.find((x) => x.slug === slug);
   const custom = !!item && !isDefault(item);
 
@@ -96,6 +107,11 @@ export default function LabelDetail() {
       api
         .get(`${pathOf(kind)}/{slug}/shares`, { params: { slug } })
         .then((r) => setCopies(r.data))
+        .catch(report);
+      if (kind !== 'category') return;
+      api
+        .get('/templates')
+        .then((r) => setLinked(r.data.filter((x) => x.categorySlug === slug)))
         .catch(report);
     }, [custom, kind, slug]),
   );
@@ -138,6 +154,21 @@ export default function LabelDetail() {
     if (after === 'back') router.back();
     else reload();
   };
+  const unlink = async () => {
+    for (const x of linked) {
+      const r = await submit(
+        () =>
+          api.patch('/templates/{id}', {
+            params: { id: x.id },
+            body: { categorySlug: null } as never,
+          }),
+        { quiet: true },
+      );
+      if (!r.ok) return;
+      setLinked((all) => all.filter((l) => l.id !== x.id));
+    }
+    setAsk('archive');
+  };
   const show = () => run(() => setState(kind, slug, 'unhide'), 'reload');
 
   const confirms: Record<Ask, Confirm> = {
@@ -179,6 +210,19 @@ export default function LabelDetail() {
         setHistory(true);
       },
     },
+    template: {
+      icon: 'list',
+      tint: 'gold',
+      title: t('labels.confirm.templateTitle'),
+      text:
+        linked.length === 1
+          ? t('labels.confirm.templateText', { name: linked[0].name })
+          : t('labels.confirm.templatesText', { n: linked.length }),
+      action: t(
+        linked.length === 1 ? 'labels.confirm.templateRemove' : 'labels.confirm.templatesRemove',
+      ),
+      onConfirm: unlink,
+    },
     hide: {
       icon: 'hide',
       tint: 'gold',
@@ -216,22 +260,24 @@ export default function LabelDetail() {
       </Pressable>
     </View>
   ) : null;
-  const list = (shown: typeof rows) =>
+  const list = (shown: typeof rows, more: boolean) =>
     !entries.items ? null : shown.length ? (
-      <EntryRows
+      <TransactionDays
         items={shown}
         hidden={hidden}
+        more={more}
+        query={query}
         onPress={(tx) => router.push({ pathname: '/transactions/[id]', params: { id: tx.id } })}
       />
     ) : used ? (
       <EmptyState
-        icon="calendar"
+        art="calendar"
         title={t('labels.noEntriesPeriod')}
         text={t('labels.noEntriesPeriodText')}
       />
     ) : (
       <EmptyState
-        icon="ledger"
+        art="label"
         title={t('labels.noEntries')}
         text={t(`labels.${kind}.noEntriesText`)}
       />
@@ -259,8 +305,18 @@ export default function LabelDetail() {
   if (history)
     return (
       <Desk title={t('labels.history')} onBack={leaveHistory}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 }}>
-          <LabelMark item={item} size={50} iconSize={23} />
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 16,
+            paddingVertical: 8,
+            paddingLeft: 5,
+          }}
+        >
+          <Ring color={`${colorOf(item)}73`}>
+            <LabelMark item={item} size={50} iconSize={23} />
+          </Ring>
           <View style={{ flex: 1 }}>
             <AppText
               variant="title"
@@ -275,7 +331,7 @@ export default function LabelDetail() {
           </View>
         </View>
         {periodLine}
-        {list(rows)}
+        {list(rows, entries.hasMore)}
         {entries.hasMore ? (
           <View style={{ marginTop: 12 }}>
             <Button
@@ -319,8 +375,10 @@ export default function LabelDetail() {
       }
     >
       <View style={{ alignItems: 'center', paddingTop: 3, paddingBottom: 11 }}>
-        <LabelMark item={item} size={79} iconSize={34} />
-        <AppText variant="title" center style={{ fontSize: 25, letterSpacing: -1, marginTop: 14 }}>
+        <StageArt size={86}>
+          <LabelMark item={item} size={86} iconSize={36} />
+        </StageArt>
+        <AppText variant="title" center style={{ fontSize: 25, letterSpacing: -1 }}>
           {shownName}
         </AppText>
         <AppText variant="small" center style={{ fontSize: 13, marginTop: 6 }}>
@@ -332,39 +390,27 @@ export default function LabelDetail() {
       )}
       {periodLine}
       {rows.length && columns.length ? (
-        <MoneyCard>
-          <View style={{ flexDirection: 'row', marginHorizontal: -20 }}>
+        <HeroPanel round={24} stitch={STITCH} style={{ paddingTop: 20, paddingBottom: 19 }}>
+          <View style={{ flexDirection: 'row' }}>
             {columns.map((c, i) => (
-              <View
-                key={c.label}
-                style={{
-                  flex: 1,
-                  paddingHorizontal: 19,
-                  borderLeftWidth: i ? 1 : 0,
-                  borderColor: '#ffffff42',
-                }}
-              >
-                <AppText style={{ fontSize: 13, fontWeight: '500', color: onCard.soft }}>
+              <View key={c.label} style={{ flex: 1, minWidth: 0, paddingHorizontal: 19 }}>
+                {i ? <DashedLine vertical color="#ffffff45" /> : null}
+                <AppText
+                  style={{ fontSize: 13, fontWeight: '500', color: '#e2f2dd', marginBottom: 5 }}
+                >
                   {c.label}
                 </AppText>
-                <AppText
-                  variant="display"
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  style={{
-                    fontSize: columns.length === 1 ? 29 : 22,
-                    lineHeight: 36,
-                    marginTop: 5,
-                    color: onCard.strong,
-                    fontVariant: ['tabular-nums'],
-                  }}
-                >
-                  {money(c.value)}
-                </AppText>
+                <Amount
+                  text={money(c.value)}
+                  currency={profile?.currency ?? ''}
+                  size={columns.length === 1 ? 29 : 24}
+                  unit={12.7}
+                  color="#ffffff"
+                />
               </View>
             ))}
           </View>
-        </MoneyCard>
+        </HeroPanel>
       ) : null}
       {used ? (
         <SectionLine
@@ -373,7 +419,7 @@ export default function LabelDetail() {
           onLink={() => setHistory(true)}
         />
       ) : null}
-      {list(rows.slice(0, 3))}
+      {list(recent ?? [], entries.total > 3)}
 
       <BottomSheet visible={sheet === 'menu'} onClose={() => setSheet(null)}>
         <AppText variant="heading" style={{ fontSize: 23, marginBottom: 8 }}>
@@ -437,7 +483,7 @@ export default function LabelDetail() {
                   tint="gold"
                   label={t(`labels.${kind}.archive`)}
                   desc={t('labels.archiveDesc')}
-                  onPress={() => fromMenu(() => setAsk('archive'))}
+                  onPress={() => fromMenu(() => setAsk(linked.length ? 'template' : 'archive'))}
                 />
               </>
             )}
@@ -454,9 +500,20 @@ export default function LabelDetail() {
               icon="bin"
               tint="rose"
               danger
+              locked={used || !!linked.length}
               label={t(`labels.${kind}.delete`)}
-              desc={t('labels.deleteDesc')}
-              onPress={() => fromMenu(() => setAsk(used ? 'used' : 'delete'))}
+              desc={
+                used
+                  ? t(item.archivedAt ? 'labels.deleteKept' : 'labels.deleteUsed', {
+                      entries: t(uses(item) === 1 ? 'tx.oneEntry' : 'tx.entries', {
+                        n: uses(item),
+                      }),
+                    })
+                  : linked.length
+                    ? t('labels.deleteLinked', { name: linked[0].name })
+                    : t('labels.deleteDesc')
+              }
+              onPress={() => fromMenu(() => setAsk('delete'))}
             />
           </>
         )}

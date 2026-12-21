@@ -100,7 +100,6 @@ export default function Collections() {
                 setStatus(k);
                 setActivity('all');
               }}
-              spread
             />
           )}
           {activity !== 'all' ? (

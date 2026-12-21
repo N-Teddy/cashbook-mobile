@@ -40,6 +40,20 @@ describe('labels', () => {
     expect(L.colorOf(tag())).toBe(picked);
   });
 
+  it('finds a colour of the spectrum back where it was picked', () => {
+    for (const [x, y] of [
+      [0, 0.5],
+      [0.25, 0],
+      [0.6, 1],
+      [0.99, 0.3],
+    ]) {
+      const spot = L.spectrumSpot(L.spectrumColor(x, y));
+      expect(spot.x).toBeCloseTo(x, 1);
+      expect(spot.y).toBeCloseTo(y, 1);
+    }
+    expect(L.spectrumSpot('#ffffff')).toEqual({ x: 0, y: 0 });
+  });
+
   it('maps the seeded icon names and falls back to the grid', () => {
     expect(L.iconOf({ icon: 'utensils' })).toBe('cutlery');
     expect(L.iconOf({ icon: 'basket' })).toBe('basket');

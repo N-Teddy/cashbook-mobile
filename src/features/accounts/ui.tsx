@@ -296,13 +296,13 @@ export function Fab({
         position: 'absolute',
         right: 20,
         bottom: insets.bottom + (low ? 40 : 96),
-        width: 58,
-        height: 58,
-        borderRadius: 19,
+        width: 56,
+        height: 56,
+        borderRadius: 20,
         backgroundColor: pressed ? colors.greenPressed : colors.green,
         alignItems: 'center',
         justifyContent: 'center',
-        elevation: 4,
+        boxShadow: `0 4px 14px #0d332b38, 0 0 0 4px ${colors.bg}`,
         ...sink(pressed, 0.93),
       })}
     >
@@ -355,31 +355,21 @@ export function AllocationBar({
   );
 }
 
-/** One-choice pill group (design oSegment chips). */
+/** One-choice pills, side by side from the left (design .pChips). */
 export function Chips<K extends string>({
   items,
   value,
   label,
   onChange,
-  spread,
 }: {
   items: readonly K[];
   value: K;
   label: (k: K) => string;
   onChange: (k: K) => void;
-  /** One line across the width (design .pChips). */
-  spread?: boolean;
 }) {
   const { colors } = useTheme();
   return (
-    <View
-      style={{
-        flexDirection: 'row',
-        flexWrap: spread ? 'nowrap' : 'wrap',
-        justifyContent: spread ? 'space-between' : 'flex-start',
-        gap: spread ? 7 : 8,
-      }}
-    >
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
       {items.map((k) => {
         const on = k === value;
         return (
@@ -390,7 +380,7 @@ export function Chips<K extends string>({
             onPress={() => onChange(k)}
             style={{
               paddingHorizontal: 14,
-              height: spread ? 35 : 38,
+              height: 35,
               borderRadius: 19,
               justifyContent: 'center',
               borderWidth: 1,
@@ -401,7 +391,7 @@ export function Chips<K extends string>({
             <AppText
               variant="label"
               numberOfLines={1}
-              style={{ fontSize: spread ? 12.5 : 13, color: on ? colors.onGreen : colors.ink }}
+              style={{ fontSize: 12.5, color: on ? colors.onGreen : colors.ink }}
             >
               {label(k)}
             </AppText>

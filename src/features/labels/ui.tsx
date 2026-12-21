@@ -12,19 +12,17 @@ export function useMarkColors(accent: string) {
   return markColors(accent, scheme === 'dark', colors.paper);
 }
 
-/** Tinted square with an icon in the label's colour (design .oIcon). */
+/** Tinted disc with an icon in the label's colour (design .oIcon). */
 export function Mark({
   icon,
   color,
   size = 45,
   iconSize,
-  round,
 }: {
   icon: IconName;
   color: string;
   size?: number;
   iconSize?: number;
-  round?: boolean;
 }) {
   const c = useMarkColors(color);
   return (
@@ -32,7 +30,7 @@ export function Mark({
       style={{
         width: size,
         height: size,
-        borderRadius: round ? size / 2 : Math.round(size * 0.345),
+        borderRadius: size / 2,
         backgroundColor: c.bg,
         alignItems: 'center',
         justifyContent: 'center',
@@ -50,12 +48,10 @@ export function LabelMark({
   item,
   size,
   iconSize,
-  round,
 }: {
   item: Marked;
   size?: number;
   iconSize?: number;
-  round?: boolean;
 }) {
   return (
     <Mark
@@ -63,39 +59,43 @@ export function LabelMark({
       color={colorOf(item)}
       size={size}
       iconSize={iconSize}
-      round={round}
     />
   );
 }
 
+// `stitch`: how far inside the edge the dashed line runs.
 const CHIP = {
   /** History rows (design .txMini). */
-  mini: { height: 23, padX: 7, font: 11, icon: 12 },
+  mini: { height: 23, padX: 9, font: 11, icon: 12, round: 9, stitch: 2 },
   /** Review and details lines (design .txSummary). */
-  small: { height: 30, padX: 9, font: 12, icon: 13 },
+  small: { height: 30, padX: 11, font: 12, icon: 13, round: 15, stitch: 3 },
   /** Entry form (design .txFields). */
-  field: { height: 32, padX: 11, font: 13, icon: 14 },
+  field: { height: 32, padX: 12, font: 13, icon: 14, round: 16, stitch: 3 },
   /** Lists and pickers (design .oChip). */
-  regular: { height: 41, padX: 14, font: 14, icon: 15 },
+  regular: { height: 41, padX: 16, font: 14, icon: 15, round: 25, stitch: 3.6 },
   /** Editor preview (design .oPreview). */
-  large: { height: 49, padX: 20, font: 18, icon: 19 },
+  large: { height: 49, padX: 20, font: 18, icon: 19, round: 25, stitch: 3.6 },
 } as const;
 
-/** #tag pill in the tag's colour (design .oChip); `removable` adds the small ×. */
+/** Stitched #tag pill in the tag's colour (design .oChip); `count` says how often it is used, `removable` adds the small ×. */
 export function TagChip({
   tag,
   name,
   size = 'regular',
+  count,
   removable,
   onPress,
 }: {
   tag: Pick<Tag, 'slug' | 'color'>;
   name: string;
   size?: keyof typeof CHIP;
+  count?: number;
   removable?: boolean;
   onPress?: () => void;
 }) {
-  const c = useMarkColors(colorOf(tag));
+  const { colors } = useTheme();
+  const accent = colorOf(tag);
+  const c = useMarkColors(accent);
   const m = CHIP[size];
   const body = (
     <View
@@ -106,21 +106,53 @@ export function TagChip({
         minHeight: m.height,
         paddingHorizontal: m.padX,
         paddingVertical: 4,
-        borderRadius: 25,
+        borderRadius: m.round,
         backgroundColor: c.bg,
         maxWidth: '100%',
       }}
     >
-      <Icon name="hashtag" color={c.fg} size={m.icon} />
+      <View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          top: m.stitch,
+          bottom: m.stitch,
+          left: m.stitch,
+          right: m.stitch,
+          borderWidth: size === 'mini' ? 1 : 1.4,
+          borderStyle: 'dashed',
+          borderColor: `${accent}57`,
+          borderRadius: m.round - m.stitch,
+        }}
+      />
+      <Icon name="hashtag" color={c.fg} size={m.icon} strokeWidth={2.2} />
       <AppText
         style={{ color: c.fg, fontSize: m.font, fontWeight: '700', flexShrink: 1 }}
         numberOfLines={size === 'mini' ? 1 : 2}
       >
         {name}
       </AppText>
+      {count ? (
+        <View
+          style={{
+            minWidth: 19,
+            height: 19,
+            marginLeft: 3,
+            paddingHorizontal: 5,
+            borderRadius: 10,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: mix(accent, colors.paper, 0.2),
+          }}
+        >
+          <AppText style={{ color: c.fg, fontSize: 11, lineHeight: 14, fontWeight: '800' }}>
+            {count}
+          </AppText>
+        </View>
+      ) : null}
       {removable ? (
         <View style={{ marginLeft: 6 }}>
-          <Icon name="close" color={c.fg} size={14} />
+          <Icon name="close" color={c.fg} size={14} strokeWidth={2.2} />
         </View>
       ) : null}
     </View>
@@ -190,10 +222,11 @@ export function Segment<K extends string>({
             style={{
               flex: 1,
               minHeight: 38,
-              borderRadius: 13,
+              borderRadius: 14,
               alignItems: 'center',
               justifyContent: 'center',
               backgroundColor: on ? colors.green : 'transparent',
+              boxShadow: on ? '0 2px 6px #13372615' : undefined,
             }}
           >
             <AppText

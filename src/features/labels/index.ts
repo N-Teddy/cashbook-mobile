@@ -99,6 +99,41 @@ export function mix(a: string, b: string, share: number): string {
     .join('')}`;
 }
 
+// The spectrum of "Custom colour": hues from left to right, light to dark from top to bottom.
+const SATURATION = 0.65;
+const [LIGHT, DARK] = [0.85, 0.15];
+
+/** The colour at a point of the spectrum, both from 0 to 1. */
+export function spectrumColor(x: number, y: number): string {
+  const l = LIGHT - (LIGHT - DARK) * y;
+  const a = SATURATION * Math.min(l, 1 - l);
+  return `#${[0, 8, 4]
+    .map((n) => {
+      const k = (n + x * 12) % 12;
+      const v = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+      return Math.round(v * 255)
+        .toString(16)
+        .padStart(2, '0');
+    })
+    .join('')}`;
+}
+
+/** Where a colour sits on the spectrum. */
+export function spectrumSpot(hex: string): { x: number; y: number } {
+  const [r, g, b] = channels(hex).map((v) => v / 255);
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
+  const hue = !d
+    ? 0
+    : max === r
+      ? ((g - b) / d + 6) % 6
+      : max === g
+        ? (b - r) / d + 2
+        : (r - g) / d + 4;
+  const y = (LIGHT - (max - d / 2)) / (LIGHT - DARK);
+  return { x: hue / 6, y: Math.min(1, Math.max(0, y)) };
+}
+
 /** Background and ink of a mark or chip from its accent (design .oIcon / .oChip, light and night). */
 export const markColors = (accent: string, dark: boolean, paper: string) =>
   dark
