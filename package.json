@@ -49,9 +49,9 @@
   },
   "scripts": {
     "start": "expo start",
-    "android": "(pnpm -s reverse || true) && expo run:android",
+    "android": "export APP_VARIANT=development && (pnpm -s reverse || true) && expo run:android",
     "reverse": "adb reverse tcp:8081 tcp:8081 && adb reverse tcp:4000 tcp:4000",
-    "ios": "expo run:ios",
+    "ios": "export APP_VARIANT=development && expo run:ios",
     "web": "expo start --web",
     "format": "biome format --write .",
     "lint": "biome check .",

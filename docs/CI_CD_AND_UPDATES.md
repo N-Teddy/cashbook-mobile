@@ -45,3 +45,17 @@ The project ID is in `app.json` (`extra.eas.projectId`, updates URL).
 Profiles in `eas.json`: `development` (dev client), `preview` (internal APK,
 channel `preview`), `production` (app bundle) and `production-apk`. Local
 commands: `pnpm build:android`, `pnpm build:ios`, `pnpm update:preview`.
+
+## Dev vs production identity
+
+`app.config.js` wraps `app.json` and switches on `APP_VARIANT`. With
+`APP_VARIANT=development` the app becomes **CashBook Dev**
+(`com.nteddy.cashbook.dev`, scheme `cashbook-dev`, update channel
+`development`); without it, the production identity (`com.nteddy.cashbook`)
+is used. The `development` EAS profile and the local `pnpm android` /
+`pnpm ios` scripts set the variable automatically.
+
+Because Android keys app data by package, the two builds install side by
+side and never share SecureStore prefs, biometric PINs, or sign-in state —
+use the dev build for testing and the release build for real data. Preview
+and production profiles keep the production identity.
