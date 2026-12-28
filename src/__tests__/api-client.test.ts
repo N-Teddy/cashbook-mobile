@@ -15,7 +15,12 @@ const {
 } = await import('@/api/client');
 
 const withCredentials = (c: Record<string, string>) =>
-  setSessionHooks({ credentials: () => c, refresh: async () => false, onLocked: () => {} });
+  setSessionHooks({
+    credentials: () => c,
+    refresh: async () => false,
+    onLocked: () => {},
+    unlockAgain: async () => false,
+  });
 
 function reply(status: number, json: unknown) {
   const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(json), { status }));

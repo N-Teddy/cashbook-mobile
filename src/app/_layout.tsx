@@ -1,11 +1,13 @@
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { type ErrorBoundaryProps, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
+import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { SheetStage } from '@/components/ui';
+import { Button, EmptyState, Screen, SheetStage } from '@/components/ui';
 import { OfflineBar, OfflineRoom, ToastHost } from '@/feedback';
-import { I18nProvider } from '@/i18n';
+import { I18nProvider, useI18n } from '@/i18n';
+import { keepCrash } from '@/lib/crash';
 // Registers the on-device copy of the last answers (offline reading).
 import '@/lib/offline';
 import { useSession } from '@/session';
@@ -37,6 +39,33 @@ function RootStack() {
         <Stack.Screen name="kit" />
       </Stack.Protected>
     </Stack>
+  );
+}
+
+function CrashScreen({ retry }: { retry: () => void }) {
+  const { t } = useI18n();
+  return (
+    <Screen>
+      <View style={{ flex: 1, justifyContent: 'center' }}>
+        <EmptyState
+          icon="warn"
+          title={t('errors.unknown')}
+          action={<Button kind="secondary" label={t('common.retry')} onPress={retry} />}
+        />
+      </View>
+    </Screen>
+  );
+}
+
+/** A screen failed while drawing. expo-router shows this in place of the whole layout, so it brings its own providers. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => keepCrash(error, 'screen', false), [error]);
+  return (
+    <I18nProvider>
+      <ThemeProvider>
+        <CrashScreen retry={retry} />
+      </ThemeProvider>
+    </I18nProvider>
   );
 }
 

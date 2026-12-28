@@ -16,6 +16,7 @@
 | 10 | Help, tour and feedback | done, tested on the phone 21 Dec |
 | 11 | Design review pass | fixes applied 23 Dec, tried on the phone 23 and 28 Dec (Meizu Note 21), see section 11 for what is left |
 | 12 | Refactor and structure | todo |
+| 13 | Release blockers | fixed and tried 28 Dec, see section 13 for what is left |
 
 ## 1. Transactions and Ledger
 
@@ -480,7 +481,7 @@ in dark mode:
 - Reading without a connection: Home and Ledger show the last saved answers, the pill says
   "No connection · saved data", and it still works after closing and reopening the app. A screen
   never opened online has nothing saved and shows its error as before. Saving still needs a
-  connection. A profile with a PIN cannot be unlocked without a connection (the API checks the PIN).
+  connection. A profile with a PIN now unlocks without a connection (section 13).
 - Dark mode: Home account cards, shortcut circles and ticket stubs use deep tints; the pictures keep
   a pale disc.
 - Light mode after the colour changes (Appearance > Light): menu, Settings and its forms, Home,
@@ -501,5 +502,43 @@ Still to try:
 Not done:
 
 - Google sign-in: postponed in `decisions.md`.
-- Deleting an account leaves its uploaded pictures in storage (`shortcut:` note in the API's
-  `auth.service.ts`).
+
+## 13. Release blockers (28 Dec)
+
+Six things stood between the app and a release. All six are fixed; this is what was tried and what
+is left. Phone: Meizu Note 21, API on the computer.
+
+Tried:
+
+- **Database migrations (API).** The first migration was generated on an empty database and creates
+  all 22 tables. On the development database, which `synchronize` built, it does nothing, and the
+  check "entities and database agree" passes on both. The API starts and runs pending migrations.
+- **Request limits (API).** Twelve wrong sign-ins for one email: ten "wrong password", then "too
+  many requests" in French. Another email was not affected.
+- **Crash reports.** A screen made to fail on purpose, on the production JavaScript bundle: the app
+  shows "Something went wrong" with "Try again", the API logs the error with its stack, and the mail
+  "Cashbook problem: app error ..." reaches the support mailbox (read in a local mail catcher).
+- **PIN without a connection.** After one unlock online: cold start without a connection shows the
+  unlock screen; a wrong PIN says "Incorrect PIN"; the right one opens Home on saved data. When the
+  connection returns, the next screen loads live data without asking for the PIN again. After five
+  wrong PINs without a connection even the right one is refused ("Too many wrong PINs. Connect to
+  the internet to unlock."); with the connection back, the right PIN opens the profile again.
+- **Account deletion (API).** An account with a profile, a person and pictures, and an account with
+  no profile: both are deleted with all their rows.
+- **Production bundle with the API reachable** (dev app, developer mode off, minified): unlock,
+  record an expense, Home, Reports, Ledger, Accounts, People, Settings.
+- **The release APK itself** (`./gradlew assembleRelease`, 118 MB with all four processor types):
+  installs over the dev build, starts, restores the session, unlocks with the PIN, shows Home,
+  Ledger, Accounts, People, Reports and the menu from saved data with fonts and pictures in place,
+  and refuses to save an expense with "No connection". It cannot reach an API on the computer: a
+  release build only talks HTTPS.
+
+Still to try:
+
+- A release build against a real HTTPS API, signed with the store key (this one used the debug key),
+  and the store's smaller per-processor package.
+- The mail for a server error (same sender as the crash mail; checked by a test only).
+- Deleting pictures from storage: no storage account is set on the computer, so only the rows were
+  checked. Pictures stored outside our own storage are left alone on purpose.
+- The crash report of a native crash: not caught, only JavaScript errors are.
+- French on the crash screen and the new PIN message.

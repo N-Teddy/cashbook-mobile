@@ -209,6 +209,7 @@ export const en = {
     unlockTitle: 'Unlock {{name}}',
     unlockLead: 'Enter your profile PIN.',
     incorrectPin: 'Incorrect PIN. Try again.',
+    offlineBlocked: 'Too many wrong PINs. Connect to the internet to unlock.',
     forgotPin: 'Forgot PIN?',
     switchProfile: 'Choose another profile',
     lockedTitle: '{{name}} is locked',

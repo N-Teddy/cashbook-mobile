@@ -215,6 +215,7 @@ export const fr: Dictionary = {
     unlockTitle: 'Déverrouiller {{name}}',
     unlockLead: 'Saisissez le code PIN du profil.',
     incorrectPin: 'Code PIN incorrect. Réessayez.',
+    offlineBlocked: 'Trop de codes PIN incorrects. Connectez-vous à Internet pour déverrouiller.',
     forgotPin: 'Code PIN oublié ?',
     switchProfile: 'Choisir un autre profil',
     lockedTitle: '{{name}} est verrouillé',

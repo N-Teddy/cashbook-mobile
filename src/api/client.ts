@@ -47,12 +47,15 @@ export type SessionHooks = {
   refresh: () => Promise<boolean>;
   /** The API answered 423: the active profile needs its PIN. */
   onLocked: () => void;
+  /** The profile was opened without a connection: get its unlock token now; false when the PIN must be asked. */
+  unlockAgain: () => Promise<boolean>;
 };
 
 let hooks: SessionHooks = {
   credentials: () => ({}),
   refresh: async () => false,
   onLocked: () => {},
+  unlockAgain: async () => false,
 };
 export function setSessionHooks(next: SessionHooks) {
   hooks = next;
@@ -115,6 +118,8 @@ export type RequestOptions = {
   headers?: Record<string, string>;
   /** Internal: set on the single retry after a token refresh. */
   retried?: boolean;
+  /** Internal: set on the single retry after an offline unlock got its token. */
+  reunlocked?: boolean;
 };
 
 export function buildUrl(path: string, query?: Query): string {
@@ -210,6 +215,10 @@ export async function request<T>(
     (await hooks.refresh())
   ) {
     return request<T>(path, { ...options, retried: true });
+  }
+  // A profile opened without a connection has no unlock token yet: get it, then replay.
+  if (res.status === 423 && auth && !options.reunlocked && (await hooks.unlockAgain())) {
+    return request<T>(path, { ...options, reunlocked: true });
   }
   if (res.status === 423) hooks.onLocked();
 

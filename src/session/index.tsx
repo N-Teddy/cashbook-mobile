@@ -63,11 +63,52 @@ function load(): Session {
 let state: Session = load();
 const listeners = new Set<() => void>();
 
+/* ---------- The PIN this phone last saw, per profile ---------- */
+
+/**
+ * Kept in the system keystore (SecureStore). It tells the unlock screen the PIN's length (the API
+ * does not say) and opens a locked profile's saved copy while the API cannot be reached.
+ * shortcut: the PIN itself, not a hash: four to six digits are found at once from any hash, so the
+ * keystore is the protection either way; hash it if PINs ever get longer.
+ */
+const PINS_KEY = 'cashbook_pins';
+/** Wrong tries allowed without a connection; past that only the API can unlock. */
+const OFFLINE_TRIES = 5;
+type SeenPin = { pin: string; fails: number };
+
+function readPins(): Record<string, SeenPin | null> {
+  try {
+    return JSON.parse(SecureStore.getItem(PINS_KEY) ?? '{}');
+  } catch {
+    return {};
+  }
+}
+function writePin(profileId: string, seen: SeenPin | null) {
+  try {
+    SecureStore.setItem(PINS_KEY, JSON.stringify({ ...readPins(), [profileId]: seen }));
+  } catch {
+    // A convenience: without it the unlock screen asks for the length and needs a connection.
+  }
+}
+
+export const knownPinLength = (profileId: string): number | undefined =>
+  readPins()[profileId]?.pin.length;
+
+/** After the API accepted a PIN (unlock, new PIN). null: the profile has no PIN any more. */
+export function learnPin(profileId: string, pin: string | null) {
+  writePin(profileId, pin ? { pin, fails: 0 } : null);
+}
+
+/** PIN that opened the profile without a connection, traded for an unlock token at the API's first 423. Memory only. */
+let offlinePin: string | null = null;
+
 export function getSession(): Session {
   return state;
 }
 
 function setSession(patch: Partial<Session>) {
+  // Another profile, or none: the PIN typed for the last one is no longer of use.
+  if ('profileId' in patch) offlinePin = null;
   state = { ...state, ...patch };
   const { accessToken, refreshToken, email, profileId, needsAccount, profileLocked } = state;
   try {
@@ -85,6 +126,7 @@ function setSession(patch: Partial<Session>) {
       );
     else {
       SecureStore.deleteItemAsync(KEY);
+      SecureStore.deleteItemAsync(PINS_KEY);
       // Signed out: the answers saved for offline reading leave with the session.
       clearAnswers();
     }
@@ -142,6 +184,25 @@ export function unlock(unlockToken: string, needsAccount = state.needsAccount) {
   setSession({ unlockToken, locked: false, needsAccount });
 }
 
+/**
+ * The API cannot be reached: check the PIN against the one this phone saw last and open the saved copy.
+ * 'unknown': this phone never unlocked the profile. 'blocked': too many wrong tries, only the API unlocks now.
+ */
+export function unlockOffline(pin: string): 'open' | 'wrong' | 'blocked' | 'unknown' {
+  const id = state.profileId ?? '';
+  const seen = readPins()[id];
+  if (!seen) return 'unknown';
+  if (seen.fails >= OFFLINE_TRIES) return 'blocked';
+  if (seen.pin !== pin) {
+    writePin(id, { ...seen, fails: seen.fails + 1 });
+    return 'wrong';
+  }
+  writePin(id, { pin, fails: 0 });
+  setSession({ unlockToken: null, locked: false });
+  offlinePin = pin;
+  return 'open';
+}
+
 /** Forget the session locally; `remote` also revokes the refresh token on the API (best effort). */
 export async function signOut(remote = true) {
   if (remote && state.refreshToken) {
@@ -170,8 +231,40 @@ async function refreshTokens(): Promise<boolean> {
   }
 }
 
+let reunlocking: Promise<boolean> | null = null;
+
+async function tradePin(): Promise<boolean> {
+  const pin = offlinePin;
+  const id = state.profileId;
+  if (!pin || !id) return false;
+  try {
+    const { data } = await request<{ unlockToken?: string | null }>(`/profiles/${id}/verify-pin`, {
+      method: 'POST',
+      body: { pin },
+      reunlocked: true,
+    });
+    offlinePin = null;
+    if (!data.unlockToken) return false;
+    learnPin(id, pin);
+    setSession({ unlockToken: data.unlockToken });
+    return true;
+  } catch (e) {
+    // Refused (the PIN changed elsewhere): ask for it. No answer: keep it for the next try.
+    if (e instanceof ApiError && e.status !== 0) offlinePin = null;
+    return false;
+  }
+}
+
 setSessionHooks({
   credentials: () => state,
+  // Several calls answered 423 at once share one exchange.
+  unlockAgain: () => {
+    if (!reunlocking)
+      reunlocking = tradePin().finally(() => {
+        reunlocking = null;
+      });
+    return reunlocking;
+  },
   // Several calls failing with 401 at once share one refresh.
   refresh: () => {
     if (!refreshing)

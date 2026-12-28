@@ -2098,6 +2098,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/feedback/crash': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Report a failure of the app to the team */
+    post: operations['FeedbackController_crash'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3626,6 +3643,28 @@ export interface components {
        * @example true
        */
       canReply: boolean;
+    };
+    ReportCrashDto: {
+      /** @example undefined is not an object (evaluating 'a.b') */
+      message: string;
+      stack?: string;
+      /**
+       * @description Where it was caught
+       * @example screen
+       */
+      where: string;
+      /**
+       * @description App version and system
+       * @example 0.0.4 android 14
+       */
+      app: string;
+      /**
+       * @description Whether the app closed
+       * @example true
+       */
+      fatal: boolean;
+      /** @example 2026-12-28T10:00:00.000Z */
+      at?: string;
     };
   };
   responses: never;
@@ -7574,6 +7613,28 @@ export interface operations {
     responses: {
       /** @description Feedback sent. */
       201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  FeedbackController_crash: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ReportCrashDto'];
+      };
+    };
+    responses: {
+      /** @description Report received. */
+      200: {
         headers: {
           [name: string]: unknown;
         };

@@ -14,7 +14,8 @@ vi.mock('expo-secure-store', () => ({
 }));
 vi.mock('@/i18n', () => ({ currentLang: () => 'en' }));
 
-const { getSession, signIn, selectProfile, signOut, statusOf, unlock } = await import('@/session');
+const { getSession, learnPin, signIn, selectProfile, signOut, statusOf, unlock, unlockOffline } =
+  await import('@/session');
 const { request } = await import('@/api/client');
 
 const ok = (data: unknown) =>
@@ -96,6 +97,34 @@ describe('session', () => {
     await expect(request('/accounts')).rejects.toMatchObject({ status: 401 });
     expect(statusOf(getSession())).toBe('signedOut');
     expect(store.has('cashbook_session')).toBe(false);
+  });
+
+  it('opens a locked profile without a connection, then gets its token at the first answer', async () => {
+    signIn({ accessToken: 'A', refreshToken: 'R' }, 'a@b.c');
+    selectProfile('P', true);
+    expect(unlockOffline('2580')).toBe('unknown'); // this phone never saw the PIN
+    learnPin('P', '2580');
+    expect(unlockOffline('0000')).toBe('wrong');
+    expect(statusOf(getSession())).toBe('locked');
+    expect(unlockOffline('2580')).toBe('open');
+    expect(statusOf(getSession())).toBe('ready');
+
+    // Back online: the first call is answered 423, the PIN is traded for a token, the call replayed.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init: RequestInit) => {
+        if (String(url).endsWith('/verify-pin')) return ok({ unlockToken: 'U9' });
+        const sent = (init.headers as Record<string, string>)['X-Profile-Unlock'];
+        return sent === 'U9' ? ok([]) : fail(423, 'ERR_PROFILE_LOCKED');
+      }),
+    );
+    await expect(request('/accounts')).resolves.toMatchObject({ data: [] });
+    expect(getSession()).toMatchObject({ unlockToken: 'U9', locked: false });
+
+    // Five wrong tries: after that only the API can unlock, even with the right PIN.
+    selectProfile('P', true);
+    for (let i = 0; i < 5; i++) expect(unlockOffline('0000')).toBe('wrong');
+    expect(unlockOffline('2580')).toBe('blocked');
   });
 
   it('signOut revokes on the API and clears storage', async () => {

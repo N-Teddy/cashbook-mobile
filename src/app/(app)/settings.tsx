@@ -7,12 +7,7 @@ import { AppText, Button, ListRow, Notice, TextField, Tile, ToggleRow } from '@/
 import { useStepBack } from '@/features/accounts';
 import { isValidPassword } from '@/features/auth';
 import { Desk, DeskSection } from '@/features/home/desk';
-import {
-  enableBiometrics,
-  knownPinLength,
-  rememberPinLength,
-  useActiveProfile,
-} from '@/features/profiles';
+import { enableBiometrics, knownPinLength, learnPin, useActiveProfile } from '@/features/profiles';
 import { PinSetup } from '@/features/profiles/pin-setup';
 import { PinScreen } from '@/features/profiles/ui';
 import { errorCode, report, showToast, useSubmit } from '@/feedback';
@@ -75,6 +70,7 @@ export default function Settings() {
               await api.post('/profiles/{id}/remove-pin', { params, body: { pin } });
               // The fingerprint copy holds the removed PIN, and the session no longer needs an unlock.
               await forgetPin(profile.id);
+              learnPin(profile.id, null);
               selectProfile(profile.id, false);
               showToast(t('settings.pinRemoved'));
             } else if (!(await enableBiometrics(profile.id, pin)))
@@ -100,7 +96,7 @@ export default function Settings() {
               params,
               body: { newPin: pin, ...(oldPin ? { oldPin } : {}) },
             });
-            rememberPinLength(profile.id, pin.length);
+            learnPin(profile.id, pin);
             // Fingerprint unlock sends the stored PIN: keep it in step, or the next scan fails.
             if (profile.isBiometricEnabled) await rememberPin(profile.id, pin);
             // The profile is locked from now on: open it with the new PIN so this session goes on.

@@ -1,12 +1,29 @@
 import { router } from 'expo-router';
-import * as SecureStore from 'expo-secure-store';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { type AccountType, api, type Country, type Currency, type Profile } from '@/api';
+import {
+  type AccountType,
+  ApiError,
+  type ApiResult,
+  api,
+  type Country,
+  type Currency,
+  type Profile,
+} from '@/api';
 import type { AccountArtName } from '@/art';
 import { report } from '@/feedback';
 import { currentLang } from '@/i18n';
+import { translate } from '@/i18n/translate';
 import { type PickedPhoto, photoForm, rememberPin } from '@/lib/device';
-import { selectProfile, setNeedsAccount, unlock, useSession } from '@/session';
+import {
+  learnPin,
+  selectProfile,
+  setNeedsAccount,
+  unlock,
+  unlockOffline,
+  useSession,
+} from '@/session';
+
+export { knownPinLength, learnPin } from '@/session';
 
 /** Account types in the design's order, with their artwork. */
 export const ACCOUNT_KINDS: { type: AccountType; art: AccountArtName }[] = [
@@ -52,25 +69,6 @@ export function useDraft(): Draft {
   );
 }
 
-/* ---------- PIN length per profile (the API does not say; 4 unless learned on this device) ---------- */
-
-const LENGTHS_KEY = 'cashbook_pin_lengths';
-function readLengths(): Record<string, number> {
-  try {
-    return JSON.parse(SecureStore.getItem(LENGTHS_KEY) ?? '{}');
-  } catch {
-    return {};
-  }
-}
-export const knownPinLength = (profileId: string): number | undefined => readLengths()[profileId];
-export function rememberPinLength(profileId: string, length: number) {
-  try {
-    SecureStore.setItem(LENGTHS_KEY, JSON.stringify({ ...readLengths(), [profileId]: length }));
-  } catch {
-    // Only a convenience: the unlock screen falls back to 4 digits with a "Use 6 digits" link.
-  }
-}
-
 /* ---------- Opening profiles ---------- */
 
 /** Does the profile have an account yet? Asked before the profile becomes active, so headers are explicit. */
@@ -88,16 +86,29 @@ export async function openProfile(profile: Profile) {
 }
 
 /** Check the PIN and unlock. Returns the API result so the screen can show errors. */
-export async function unlockWithPin(profileId: string, pin: string) {
-  const r = await api.post('/profiles/{id}/verify-pin', {
-    params: { id: profileId },
-    body: { pin },
-  });
-  if (r.data.unlockToken) {
-    rememberPinLength(profileId, pin.length);
-    unlock(r.data.unlockToken, !(await hasAccounts(profileId, r.data.unlockToken)));
+export async function unlockWithPin(profileId: string, pin: string): Promise<ApiResult<unknown>> {
+  try {
+    const r = await api.post('/profiles/{id}/verify-pin', {
+      params: { id: profileId },
+      body: { pin },
+    });
+    if (r.data.unlockToken) {
+      learnPin(profileId, pin);
+      unlock(r.data.unlockToken, !(await hasAccounts(profileId, r.data.unlockToken)));
+    }
+    return r;
+  } catch (e) {
+    if (!(e instanceof ApiError) || e.code !== 'ERR_NETWORK') throw e;
+    // No answer from the API: the PIN this phone saw last opens the profile's saved copy.
+    const verdict = unlockOffline(pin);
+    if (verdict === 'open') return { data: null, silent: true };
+    // This phone never unlocked the profile: only the API can, so the network error stands.
+    if (verdict === 'unknown') throw e;
+    const lang = currentLang();
+    throw verdict === 'wrong'
+      ? new ApiError(401, 'ERR_PROFILE_PIN_INCORRECT', translate(lang, 'profiles.incorrectPin'))
+      : new ApiError(0, 'ERR_PIN_OFFLINE_BLOCKED', translate(lang, 'profiles.offlineBlocked'));
   }
-  return r;
 }
 
 /**
@@ -119,7 +130,7 @@ export async function createProfileFromDraft(pin?: string) {
   let token: string | null = null;
   if (pin) {
     // Unlock before selecting, so the guard never flashes the PIN screen in the middle of setup.
-    rememberPinLength(profile.id, pin.length);
+    learnPin(profile.id, pin);
     const v = await api.post('/profiles/{id}/verify-pin', {
       params: { id: profile.id },
       body: { pin },
