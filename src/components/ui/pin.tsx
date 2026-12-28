@@ -54,11 +54,14 @@ export function PinPad({
   length,
   onChange,
   onBiometric,
+  compact,
 }: {
   value: string;
   length: number;
   onChange: (v: string) => void;
   onBiometric?: () => void;
+  /** Lower keys, for a short phone where the full pad would not fit on screen. */
+  compact?: boolean;
 }) {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -71,7 +74,7 @@ export function PinPad({
       onPress={onPress}
       style={({ pressed }) => ({
         flex: 1,
-        height: 62,
+        height: compact ? 52 : 62,
         borderRadius: radius.key,
         alignItems: 'center',
         justifyContent: 'center',

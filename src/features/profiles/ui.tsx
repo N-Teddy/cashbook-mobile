@@ -1,5 +1,13 @@
 import { type ReactNode, useState } from 'react';
-import { Image, Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
+import {
+  Image,
+  Pressable,
+  type StyleProp,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type ViewStyle,
+} from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { AccountType, Profile } from '@/api';
 import { AccountArt, FaceArt } from '@/art';
@@ -362,17 +370,25 @@ export function PinScreen({
   onBiometric?: () => void;
   footer: ReactNode;
 }) {
+  // A short phone (16:9, iPhone SE): without the picture and with lower keys the pad fits, no scrolling to reach "0".
+  const short = useWindowDimensions().height < 760;
   return (
     <Screen footer={footer}>
       <TopBar back={back} right={right} />
       {/* Centred in the room above the keypad: on a tall phone the gap is shared, not left as one hole. */}
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-        {top}
+        {short ? null : top}
         <Heading title={title} lead={lead} center />
         <PinDots length={length} filled={error ? length : value.length} error={error} />
         <View style={{ minHeight: 26, alignItems: 'center' }}>{below}</View>
       </View>
-      <PinPad value={value} length={length} onChange={onChange} onBiometric={onBiometric} />
+      <PinPad
+        compact={short}
+        value={value}
+        length={length}
+        onChange={onChange}
+        onBiometric={onBiometric}
+      />
     </Screen>
   );
 }

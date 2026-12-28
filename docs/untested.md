@@ -17,7 +17,7 @@
 | 11 | Design review pass | fixes applied 23 Dec, tried on the phone 23 and 28 Dec (Meizu Note 21), see section 11 for what is left |
 | 12 | Refactor and structure | todo |
 | 13 | Release blockers | fixed and tried 28 Dec, see section 13 for what is left |
-| 14 | Design fixes before launch | seven fixes, tried on the phone 28 Dec, see section 14 |
+| 14 | Design fixes before launch | seven fixes, tried on the phone 28 Dec in dark and light, small phone approximated, see section 14 |
 
 ## 1. Transactions and Ledger
 
@@ -568,12 +568,37 @@ Tried:
 - **Empty middle.** The unlock screen centres its picture, title and dots above the keypad; Welcome
   keeps the logo on top and centres the picture and title above the buttons.
 
+Second pass, same day (light mode, English):
+
+- **Light mode for all seven.** Add buttons (accounts, funds, people), Ledger rows and totals, the
+  loading outline, the offline "Couldn't load" with its pill and no toast, the fade on the new
+  account form, the unlock screen and Welcome: all read well.
+- **Money set aside in a fund** still showed its arriving half as a green "+500" under
+  "Income 0". Fixed: any arriving half of a move inside the user's own money keeps its sign and
+  loses the green (it was done for account transfers only).
+- **The fade on other pages:** shared fund form (three steps), Places, Templates, Collections,
+  record expense, transfer, Suggestions, a help topic (its last row fades and scrolls clear), a
+  person, an entry's details. While the keyboard is open the button sits under the page (as before),
+  so there is no fade then.
+- **Labelled button elsewhere:** "Create category", "Create tag" and "New shared fund" (a shared
+  fund "Test shared" was created on the test profile for this). On a long list the wider button
+  covers the right end of one row until the list is scrolled; the last row scrolls clear.
+- **Change PIN and create PIN:** enter, set and confirm steps are centred (the PIN was removed and
+  set again to the same one).
+- **A small phone**, approximated by drawing the app in a 360 by 640 box for the test (no small
+  phone or emulator here). Two faults found and fixed for screens shorter than about 760:
+  the PIN pad's last row ("0", delete) needed a scroll, so a short screen now drops the profile
+  picture and uses lower keys and the whole pad fits; and the Welcome tagline fell below the
+  buttons' edge, so a short screen gets a smaller picture. The labelled buttons fit at 360 wide.
+
 Still to try:
 
-- Light mode for all seven.
-- The fade under the floating button on the other pages that have one (55 pages share it).
-- The labelled button on the categories and tags page, and the "New shared fund" one (no shared
-  fund on the test profile, so the button is not shown).
-- Change PIN and create PIN screens (they share the unlock layout).
-- A small phone: the centred screens and the wider add button.
-
+- A real small phone (or an emulator): the box cannot show the side menu or the tab bar truly,
+  they size themselves from the real screen. Check the menu scrolls to "Sign out", and the PIN
+  screens and Welcome between 640 and 760 tall, also with a large font size.
+- The first account row on a short screen: the "Add account" button covers its right end until
+  the list is scrolled.
+- Stepping to another month keeps the previous month's entries on screen under the new title
+  until the answer comes (a fraction of a second here, longer on a slow connection). Decide whether
+  the outline should show instead; search-as-you-type uses the same loader and should not flicker.
+- Dark mode for the short-screen PIN pad and Welcome (they were tried in light only).
