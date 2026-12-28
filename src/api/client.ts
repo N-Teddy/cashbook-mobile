@@ -1,5 +1,5 @@
 import { currentLang } from '@/i18n';
-import { translate } from '@/i18n/translate';
+import { type Lang, type TKey, translate } from '@/i18n/translate';
 
 /** Base URL including /api/v1, from .env (EXPO_PUBLIC_API_URL). */
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1').replace(
@@ -58,6 +58,42 @@ export function setSessionHooks(next: SessionHooks) {
   hooks = next;
 }
 
+/**
+ * Last answers of GET calls, kept on the device so the app can still be read while the API is out
+ * of reach (docs/decisions.md row 1; src/lib/offline.ts registers the store). Writes stay online only.
+ */
+export type AnswerCache = {
+  get: (key: string) => string | null;
+  set: (key: string, value: string) => void;
+  clear: () => void;
+};
+let cache: AnswerCache | null = null;
+export function setAnswerCache(next: AnswerCache | null) {
+  cache = next;
+}
+/** At sign-out: the saved answers belong to the user who leaves. */
+export const clearAnswers = () => cache?.clear();
+
+/**
+ * Whether the last request got an answer, and whether a saved answer was shown since it did not:
+ * the app says so instead of leaving old or empty numbers to pass for the truth.
+ */
+let reachable = true;
+let stale = false;
+const reachListeners = new Set<() => void>();
+export const isReachable = () => reachable;
+export const isStale = () => stale;
+export function watchReachable(listener: () => void) {
+  reachListeners.add(listener);
+  return () => reachListeners.delete(listener);
+}
+function setReachable(value: boolean, saved = false) {
+  if (reachable === value && stale === saved) return;
+  reachable = value;
+  stale = saved;
+  for (const l of reachListeners) l();
+}
+
 /** 401 codes that mean the access token itself is bad (JwtAuthGuard), so a refresh can help. */
 const TOKEN_ERRORS = new Set([
   'ERR_UNAUTHORIZED',
@@ -103,6 +139,29 @@ export function groupFields(messages: unknown): Record<string, string[]> {
   return out;
 }
 
+/**
+ * Built-in categories and tags (no owner) are stored by the API under their English names:
+ * show them in the app's language wherever an answer carries one.
+ */
+function localizeDefaults(value: unknown, lang: Lang) {
+  if (!value || typeof value !== 'object') return;
+  const o = value as Record<string, unknown>;
+  if (typeof o.slug === 'string' && typeof o.name === 'string' && !o.profileId) {
+    const key = `labels.builtIn.${o.slug}` as TKey;
+    // Only an untouched default: translate() answers the key itself when there is no such default.
+    if (translate('en', key) === o.name) o.name = translate(lang, key);
+  }
+  for (const child of Object.values(o)) localizeDefaults(child, lang);
+}
+
+function savedAnswer<T>(key: string): ApiResult<T> | null {
+  try {
+    return JSON.parse(cache?.get(key) ?? 'null');
+  } catch {
+    return null; // an unreadable entry counts as none
+  }
+}
+
 export async function request<T>(
   path: string,
   options: RequestOptions = {},
@@ -120,9 +179,12 @@ export async function request<T>(
   const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
   if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json';
 
+  const url = buildUrl(path, query);
+  // A saved answer is per profile and language: the same URL answers differently for each.
+  const saveAs = method === 'GET' ? `${headers['X-Profile-Id'] ?? ''}|${lang}|${url}` : null;
   let res: Response;
   try {
-    res = await fetch(buildUrl(path, query), {
+    res = await fetch(url, {
       method,
       headers,
       body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
@@ -130,8 +192,12 @@ export async function request<T>(
     });
   } catch (e) {
     if ((e as Error)?.name === 'AbortError') throw e;
+    const saved = saveAs ? savedAnswer<T>(saveAs) : null;
+    setReachable(false, stale || !!saved);
+    if (saved) return saved;
     throw new ApiError(0, 'ERR_NETWORK', translate(lang, 'errors.network'));
   }
+  setReachable(true);
 
   const json = await res.json().catch(() => null);
 
@@ -158,11 +224,14 @@ export async function request<T>(
       groupFields(json.details?.fields),
     );
   }
-  return {
+  if (lang !== 'en') localizeDefaults(json.data, lang);
+  const result: ApiResult<T> = {
     data: json.data as T,
     message: json.message,
     silent: json.silent ?? true,
     successCode: json.successCode,
     meta: json.meta,
   };
+  if (saveAs) cache?.set(saveAs, JSON.stringify(result));
+  return result;
 }

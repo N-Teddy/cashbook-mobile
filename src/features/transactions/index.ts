@@ -1,7 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { api, type PageMeta, type Transaction, type TransactionSummary } from '@/api';
-import { report } from '@/feedback';
+import { report, useRetryOnline } from '@/feedback';
 import { toDate, toIsoDate } from '@/lib/format';
 
 /** What the record screen can create (POST /transactions); other types have their own flows. */
@@ -113,6 +113,7 @@ export function useTransactions(query: TxQuery = {}) {
       load(1);
     }, [load]),
   );
+  useRetryOnline(() => load(1));
 
   return {
     items,
@@ -144,6 +145,7 @@ export function useTotals(query: TxQuery) {
       load();
     }, [load]),
   );
+  useRetryOnline(load);
   // Another period's totals are never shown under this one's name.
   return { totals: state?.key === key ? state.data : undefined, reload: load };
 }

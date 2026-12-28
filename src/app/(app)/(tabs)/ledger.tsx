@@ -86,8 +86,8 @@ export default function Ledger() {
             <MonthStepper value={month} onChange={setMonth} />
             <FlowTotals
               ledger
-              spent={totals?.expense ?? 0}
-              received={totals?.income ?? 0}
+              spent={totals?.expense}
+              received={totals?.income}
               currency={profile?.currency ?? ''}
               hidden={hidden}
             />

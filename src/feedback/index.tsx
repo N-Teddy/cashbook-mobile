@@ -1,12 +1,26 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { Animated, Pressable, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ApiError, type ApiResult } from '@/api/client';
+import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  ApiError,
+  type ApiResult,
+  isReachable,
+  isStale,
+  request,
+  watchReachable,
+} from '@/api/client';
 import { Icon } from '@/components/icon';
 import { AppText } from '@/components/ui';
 import { currentLang, useI18n } from '@/i18n';
 import { translate } from '@/i18n/translate';
-import { useKeyboardHeight } from '@/lib/keyboard';
 import { useTheme } from '@/theme';
 
 export type Toast = { id: number; text: string; kind: 'info' | 'error' };
@@ -103,11 +117,83 @@ function subscribe(l: () => void) {
   return () => listeners.delete(l);
 }
 
+/** False while the API is out of reach (the last request got no answer). */
+export const useOnline = () => useSyncExternalStore(watchReachable, isReachable);
+
+/** Load again as soon as the API answers: meanwhile the screen showed an error or a saved answer. */
+export function useRetryOnline(retry: () => void) {
+  const online = useOnline();
+  const was = useRef(online);
+  useEffect(() => {
+    if (online && !was.current) retry();
+    was.current = online;
+  }, [online, retry]);
+}
+
+/** Room the "No connection" pill takes (6 above it, its 24 of height). */
+const OFFLINE_ROW = 30;
+
+/**
+ * While the API is out of reach, the screens inside read a taller top inset: the pill gets a row of
+ * its own instead of lying on long titles. Always the same provider, so going offline remounts nothing.
+ */
+export function OfflineRoom({ children }: { children: ReactNode }) {
+  const online = useOnline();
+  const insets = useSafeAreaInsets();
+  const value = useMemo(
+    () => (online ? insets : { ...insets, top: insets.top + OFFLINE_ROW }),
+    [online, insets],
+  );
+  return <SafeAreaInsetsContext.Provider value={value}>{children}</SafeAreaInsetsContext.Provider>;
+}
+
+/** "No connection" over every screen while the API is out of reach; it asks again every few seconds. */
+export function OfflineBar() {
+  const online = useOnline();
+  // A saved answer is on screen: say the numbers may be old.
+  const stale = useSyncExternalStore(watchReachable, isStale);
+  const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
+  const { t } = useI18n();
+
+  useEffect(() => {
+    if (online) return;
+    // Any answer, even a refusal, shows the API is back.
+    const timer = setInterval(() => request('/profiles').catch(() => undefined), 5000);
+    return () => clearInterval(timer);
+  }, [online]);
+
+  if (online) return null;
+  return (
+    <View
+      pointerEvents="none"
+      style={{ position: 'absolute', top: insets.top + 6, left: 0, right: 0, alignItems: 'center' }}
+    >
+      <View
+        accessibilityRole="alert"
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 7,
+          paddingVertical: 6,
+          paddingHorizontal: 13,
+          borderRadius: 16,
+          backgroundColor: colors.toastError.bg,
+        }}
+      >
+        <Icon name="warn" color={colors.toastError.fg} size={14} />
+        <AppText variant="label" style={{ color: colors.toastError.fg, fontSize: 12.5 }}>
+          {t(stale ? 'errors.offlineSaved' : 'errors.offline')}
+        </AppText>
+      </View>
+    </View>
+  );
+}
+
 /** Rendered once in the root layout, above every screen. */
 export function ToastHost() {
   const current = useSyncExternalStore(subscribe, currentToast);
   const insets = useSafeAreaInsets();
-  const keyboard = useKeyboardHeight();
   const { colors } = useTheme();
   const { t } = useI18n();
 
@@ -128,14 +214,15 @@ export function ToastHost() {
       pointerEvents="box-none"
       style={{
         position: 'absolute',
-        // Above the tab bar and a screen's main button, and above the keyboard that lifts that button.
-        bottom: insets.bottom + 96 + keyboard,
+        // Under the header (screenTop 9 + its 44 buttons): at the bottom it covered the main button,
+        // the tab bar or the keyboard's field, and higher up it covered the title and Back.
+        top: insets.top + 60,
         left: 20,
         right: 20,
         alignItems: 'center',
         opacity: shown,
         transform: [
-          { translateY: shown.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) },
+          { translateY: shown.interpolate({ inputRange: [0, 1], outputRange: [-18, 0] }) },
           { scale: shown.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) },
         ],
       }}

@@ -46,6 +46,7 @@
       ],
       "./plugins/with-ndk-enforcement",
       "expo-localization",
+      "expo-sqlite",
       [
         "expo-image-picker",
         {

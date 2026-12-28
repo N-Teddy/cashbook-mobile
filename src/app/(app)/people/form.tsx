@@ -135,7 +135,7 @@ export default function PersonForm() {
       <View style={{ alignItems: 'center', marginTop: importing ? 4 : 24, marginBottom: 6 }}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t('people.changePhoto')}
+          accessibilityLabel={t(shown ? 'people.changePhoto' : 'people.addPhoto')}
           onPress={() => setChoosing(true)}
         >
           <PersonAvatar person={{ name, image: shown }} size={94} />
@@ -191,7 +191,7 @@ export default function PersonForm() {
       <BottomSheet
         visible={choosing}
         onClose={() => setChoosing(false)}
-        title={t('people.changePhoto')}
+        title={t(shown ? 'people.changePhoto' : 'people.addPhoto')}
       >
         <SheetOption
           icon="folder"

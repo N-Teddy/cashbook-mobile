@@ -167,13 +167,19 @@ export function groupByDay<T extends { date: string }>(items: T[], now = new Dat
   return days;
 }
 
-/** Net of a day's entries; null when there are none or they are in several currencies. */
+/**
+ * Net of a day's money movements; null when there are none or they are in several currencies.
+ * An opening balance and an undone entry (with the entry that undid it) moved nothing that day.
+ */
 export function dayTotal(
   items: Transaction[],
   look: (tx: Transaction) => { sign: number } = (tx) => txLook(tx, (k) => k),
 ): number | null {
-  if (!items.length || items.some((tx) => tx.currency !== items[0].currency)) return null;
-  return items.reduce((n, tx) => n + Math.abs(Number(tx.amount)) * look(tx).sign, 0);
+  const moved = items.filter(
+    (tx) => !tx.isReversed && !tx.reversesTransactionId && tx.description !== OPENING,
+  );
+  if (!moved.length || moved.some((tx) => tx.currency !== moved[0].currency)) return null;
+  return moved.reduce((n, tx) => n + Math.abs(Number(tx.amount)) * look(tx).sign, 0);
 }
 
 /* ---------- Home prefs (hide balances, shortcuts), shared by Home and the menu ---------- */

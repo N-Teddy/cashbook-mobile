@@ -29,7 +29,7 @@ import {
 } from '@/features/home/ui';
 import { useActiveProfile } from '@/features/profiles';
 import { Avatar } from '@/features/profiles/ui';
-import { report } from '@/feedback';
+import { report, useRetryOnline } from '@/feedback';
 import { useI18n } from '@/i18n';
 import { formatDate } from '@/lib/format';
 import { useTheme } from '@/theme';
@@ -68,6 +68,8 @@ export default function Home() {
       load();
     }, [load]),
   );
+
+  useRetryOnline(load);
 
   const page = useRef<ScrollView>(null);
   useFirstVisit('tour', !!data, () => page.current?.scrollTo({ y: 0, animated: false }));
@@ -113,11 +115,8 @@ export default function Home() {
             {focus ? (
               <FocusHome c={focus} currency={profile?.currency ?? ''} hidden={hidden} />
             ) : null}
-            <SectionLine
-              title={t('home.myAccounts')}
-              link={t('home.add')}
-              onLink={() => router.push('/accounts/new')}
-            />
+            {/* One way to add from here: the dashed card that ends the rail. */}
+            <SectionLine title={t('home.myAccounts')} />
             <View {...guideSpot('accounts')} style={{ marginHorizontal: -20 }}>
               <ScrollView
                 horizontal

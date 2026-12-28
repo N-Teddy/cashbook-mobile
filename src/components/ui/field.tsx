@@ -38,7 +38,7 @@ export const TextField = forwardRef<TextInput, Props>(function TextField(
   const { t } = useI18n();
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(true);
-  const border = error || invalid ? colors.warn : focused ? colors.pressedBorder : colors.line;
+  const border = error || invalid ? colors.warn : focused ? colors.green : colors.fieldLine;
   return (
     <View style={{ marginTop: space.fieldGap }}>
       {label && <AppText variant="label">{label}</AppText>}
@@ -109,7 +109,7 @@ export function SearchField(props: TextInputProps) {
         height: 50,
         borderRadius: radius.field,
         borderWidth: 1,
-        borderColor: colors.line,
+        borderColor: colors.fieldLine,
         backgroundColor: colors.paper,
         flexDirection: 'row',
         alignItems: 'center',
@@ -165,7 +165,7 @@ export function SelectField({
           height: 57,
           borderRadius: radius.field,
           borderWidth: 1,
-          borderColor: pressed ? colors.pressedBorder : colors.line,
+          borderColor: pressed ? colors.pressedBorder : colors.fieldLine,
           backgroundColor: locked ? `${colors.ink}0a` : pressed ? colors.pressedBg : colors.paper,
           paddingHorizontal: down || locked ? 12 : 16,
           flexDirection: 'row',
@@ -225,7 +225,7 @@ export function ChoiceField({
           paddingHorizontal: 13,
           borderRadius: 18,
           borderWidth: 1,
-          borderColor: pressed ? colors.pressedBorder : colors.line,
+          borderColor: pressed ? colors.pressedBorder : colors.fieldLine,
           backgroundColor: pressed ? colors.pressedBg : colors.paper,
           flexDirection: 'row',
           alignItems: 'center',

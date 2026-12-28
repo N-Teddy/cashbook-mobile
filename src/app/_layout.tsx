@@ -4,8 +4,10 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SheetStage } from '@/components/ui';
-import { ToastHost } from '@/feedback';
+import { OfflineBar, OfflineRoom, ToastHost } from '@/feedback';
 import { I18nProvider } from '@/i18n';
+// Registers the on-device copy of the last answers (offline reading).
+import '@/lib/offline';
 import { useSession } from '@/session';
 import { ThemeProvider, useTheme } from '@/theme';
 import { FONT_ASSETS } from '@/theme/font-assets';
@@ -52,10 +54,13 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <I18nProvider>
         <ThemeProvider>
-          <SheetStage>
-            <RootStack />
-          </SheetStage>
-          <ToastHost />
+          <OfflineRoom>
+            <SheetStage>
+              <RootStack />
+            </SheetStage>
+            <ToastHost />
+          </OfflineRoom>
+          <OfflineBar />
         </ThemeProvider>
       </I18nProvider>
     </GestureHandlerRootView>

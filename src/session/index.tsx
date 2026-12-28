@@ -1,6 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
 import { useSyncExternalStore } from 'react';
-import { ApiError, request, setSessionHooks } from '@/api/client';
+import { ApiError, clearAnswers, request, setSessionHooks } from '@/api/client';
 
 /** Signed-in state. Everything but the unlock fields survives restarts in SecureStore. */
 export type Session = {
@@ -20,6 +20,8 @@ export type Session = {
   locked: boolean;
   /** The API rejected the refresh token (session revoked or expired): show "Sign in again". Memory only. */
   ended: boolean;
+  /** Just signed in: a single profile opens without the picker. Memory only. */
+  fresh: boolean;
 };
 
 export type SessionStatus = 'signedOut' | 'setup' | 'locked' | 'ready';
@@ -37,6 +39,7 @@ const EMPTY: Session = {
   unlockToken: null,
   locked: false,
   ended: false,
+  fresh: false,
 };
 
 export function statusOf(s: Session): SessionStatus {
@@ -80,7 +83,11 @@ function setSession(patch: Partial<Session>) {
           profileLocked,
         }),
       );
-    else SecureStore.deleteItemAsync(KEY);
+    else {
+      SecureStore.deleteItemAsync(KEY);
+      // Signed out: the answers saved for offline reading leave with the session.
+      clearAnswers();
+    }
   } catch {
     // Keep working in memory; the user signs in again next launch.
   }
@@ -89,7 +96,7 @@ function setSession(patch: Partial<Session>) {
 
 /** After login, register, Google or email verification. */
 export function signIn(tokens: Tokens, email: string) {
-  setSession({ ...EMPTY, ...tokens, email });
+  setSession({ ...EMPTY, ...tokens, email, fresh: true });
 }
 
 /** After creating or picking a profile. A PIN-protected one starts locked, unless already unlocked. */
@@ -116,6 +123,7 @@ export function clearProfile() {
     needsAccount: false,
     unlockToken: null,
     locked: false,
+    fresh: false,
   });
 }
 

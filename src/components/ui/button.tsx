@@ -37,7 +37,8 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={children ? label : undefined}
+      // Always set: without a label Android keeps reading "busy" after loading ends.
+      accessibilityLabel={label}
       accessibilityState={{ disabled: !!off, busy: !!loading }}
       disabled={off}
       hitSlop={kind === 'link' ? 8 : undefined}

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { currencyDecimals, formatDate, formatMoney, toAmount, toIsoDate } from '@/lib/format';
+import {
+  currencyDecimals,
+  formatDate,
+  formatMoney,
+  setClock,
+  toAmount,
+  toEntryDate,
+  toIsoDate,
+} from '@/lib/format';
 
 // ICU uses (narrow) no-break spaces in French; compare with plain spaces.
 const plain = (s: string) => s.replace(/[\u00a0\u202f]/g, ' ');
@@ -36,5 +44,22 @@ describe('dates', () => {
     expect(formatDate('2026-12-17', 'fr', 'full')).toBe('jeudi 17 décembre');
     expect(formatDate('not a date', 'en')).toBe('');
     expect(toIsoDate(new Date(2026, 0, 5))).toBe('2026-01-05');
+  });
+
+  it('dates an entry on its day at the current time, never at midnight UTC', () => {
+    const at = new Date(toEntryDate('2026-12-22', new Date(2026, 11, 23, 15, 20, 5)));
+    expect([at.getFullYear(), at.getMonth(), at.getDate(), at.getHours(), at.getMinutes()]).toEqual(
+      [2026, 11, 22, 15, 20],
+    );
+  });
+
+  it('shows times the way the phone is set', () => {
+    const at = new Date(2026, 11, 23, 15, 5);
+    expect(formatDate(at, 'en', 'time')).toBe('15:05');
+    setClock(false);
+    expect(plain(formatDate(at, 'en', 'time'))).toMatch(/^3:05 pm$/i);
+    expect(formatDate(at, 'fr', 'time')).toBe('15:05');
+    setClock(true);
+    expect(formatDate(at, 'en', 'time')).toBe('15:05');
   });
 });

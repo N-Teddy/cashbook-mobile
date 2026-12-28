@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { api, type Collection, type CollectionSummary } from '@/api';
 import { COVERS, type Cover } from '@/art/collection';
 import { type Period, periodRange } from '@/features/accounts';
-import { report } from '@/feedback';
+import { report, useRetryOnline } from '@/feedback';
 import type { Lang, TKey } from '@/i18n';
 import { formatDate, toIsoDate } from '@/lib/format';
 
@@ -97,11 +97,14 @@ export function focusUntil(d: Duration, endDate: string | null, day: string, now
 
 export function useCollections(includeArchived = false) {
   const [collections, setCollections] = useState<Collection[]>();
+  const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {
     try {
       setCollections((await api.get('/collections', { query: { includeArchived } })).data);
+      setFailed(false);
     } catch (e) {
       report(e);
+      setFailed(true);
     }
   }, [includeArchived]);
   useFocusEffect(
@@ -109,16 +112,20 @@ export function useCollections(includeArchived = false) {
       load();
     }, [load]),
   );
-  return { collections, reload: load };
+  useRetryOnline(load);
+  return { collections, failed, reload: load };
 }
 
 export function useCollection(id: string) {
   const [collection, setCollection] = useState<Collection>();
+  const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {
     try {
       setCollection((await api.get('/collections/{id}', { params: { id } })).data);
+      setFailed(false);
     } catch (e) {
       report(e);
+      setFailed(true);
     }
   }, [id]);
   useFocusEffect(
@@ -126,7 +133,8 @@ export function useCollection(id: string) {
       load();
     }, [load]),
   );
-  return { collection, reload: load };
+  useRetryOnline(load);
+  return { collection, failed, reload: load };
 }
 
 /** The collection in focus, or null; undefined while loading. */

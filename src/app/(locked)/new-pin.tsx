@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { api } from '@/api';
 import { CODE_ERRORS } from '@/features/auth';
+import { rejectCode } from '@/features/auth/otp-screen';
 import { unlockWithPin } from '@/features/profiles';
 import { PinSetup } from '@/features/profiles/pin-setup';
 import { errorCode, report } from '@/feedback';
@@ -31,10 +32,12 @@ export default function NewPin() {
           await unlockWithPin(id, pin);
           return true;
         } catch (e) {
-          report(e);
-          // A bad or expired code: back to the code screen to type or request another.
+          // A bad or expired code: back to the code screen, which clears its boxes and says why.
           const failure = errorCode(e);
-          if (failure && CODE_ERRORS.includes(failure)) router.back();
+          if (failure && CODE_ERRORS.includes(failure)) {
+            rejectCode((e as Error).message);
+            router.back();
+          } else report(e);
           return false;
         }
       }}

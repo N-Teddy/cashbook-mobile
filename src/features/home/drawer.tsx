@@ -26,7 +26,7 @@ import { fetchProfiles, loadCountries, openProfile, useLoad } from '@/features/p
 import { Avatar } from '@/features/profiles/ui';
 import { report } from '@/feedback';
 import { useI18n } from '@/i18n';
-import { LANGS, type TKey } from '@/i18n/translate';
+import { LANGS } from '@/i18n/translate';
 import { clearProfile, getSession, selectProfile, signOut, useSession } from '@/session';
 import { useTheme } from '@/theme';
 import { setHomePrefs, useHomePrefs } from './index';
@@ -379,7 +379,11 @@ function PanelHead({ title, onBack }: { title: string; onBack: () => void }) {
 function useProfiles() {
   const { session } = useSession();
   const { data: profiles, reload } = useLoad(fetchProfiles);
-  const { data: countries } = useLoad(loadCountries);
+  const { data: countries, reload: reloadCountries } = useLoad(loadCountries);
+  const { lang } = useI18n();
+  // The drawer stays mounted through a language switch: fetch the names again (cached per language).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: lang is the trigger
+  useEffect(reloadCountries, [lang, reloadCountries]);
   const active = profiles?.find((p) => p.id === session.profileId);
   const place = (p?: Profile) =>
     p ? `${countries?.find((c) => c.code === p.country)?.name ?? p.country} · ${p.currency}` : '';
@@ -406,8 +410,6 @@ function MainPanel({
   useEffect(() => {
     if (open) api.get('/collections/focus').then((r) => setFocusName(r.data?.name ?? null), report);
   }, [open]);
-  const soon = (title: TKey) =>
-    leaveTo(() => router.push({ pathname: '/soon', params: { title } }));
   const lock = () => {
     closeMenu();
     const id = getSession().profileId;
@@ -477,7 +479,11 @@ function MainPanel({
       {active?.isLockEnabled && (
         <Choice icon="lock" label={t('menu.lockProfile')} onPress={lock} tail={null} />
       )}
-      <Choice icon="gear" label={t('menu.settings')} onPress={() => soon('menu.settings')} />
+      <Choice
+        icon="gear"
+        label={t('menu.settings')}
+        onPress={() => leaveTo(() => router.push('/settings'))}
+      />
       <Choice
         icon="help"
         label={t('menu.help')}
@@ -588,9 +594,7 @@ function SwitchPanel({
         <Button
           kind="link"
           label={t('menu.manageProfiles')}
-          onPress={() =>
-            leaveTo(() => router.push({ pathname: '/soon', params: { title: 'menu.settings' } }))
-          }
+          onPress={() => leaveTo(() => router.push('/settings'))}
         />
       </View>
     </>

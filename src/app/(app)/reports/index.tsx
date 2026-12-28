@@ -79,7 +79,11 @@ export default function Reports() {
         <>
           <MoneyCard>
             <HeroTop
-              label={t(kept ? 'reports.kept' : 'reports.over')}
+              // With no income at all (a new profile living on its opening balance), "spent more
+              // than received" reads as a reproach: just say what was spent.
+              label={t(
+                kept ? 'reports.kept' : flow.totalIncome ? 'reports.over' : 'reports.spentOnly',
+              )}
               hidden={hidden}
               right={entries(report.count)}
             />
@@ -108,7 +112,9 @@ export default function Reports() {
                   variant="small"
                   style={{ color: '#ecf9ed', fontSize: 12.5, fontWeight: '600' }}
                 >
-                  {kept ? t('reports.keptOf', { pct }) : t('reports.nothingKept')}
+                  {kept
+                    ? t('reports.keptOf', { pct })
+                    : t(flow.totalIncome ? 'reports.nothingKept' : 'reports.noIncome')}
                 </AppText>
               </View>
             )}

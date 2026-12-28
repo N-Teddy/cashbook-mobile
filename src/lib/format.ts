@@ -79,7 +79,28 @@ export function formatDate(
 ): string {
   const date = toDate(value);
   if (Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat(LOCALE[lang], DATE_STYLES[style]).format(date);
+  const options =
+    // French reads the 24-hour clock whatever the phone is set to ("8:41 PM" is not French).
+    style === 'time' && twelveHours && lang !== 'fr'
+      ? ({ hour: 'numeric', minute: '2-digit', hour12: true } as const)
+      : DATE_STYLES[style];
+  return new Intl.DateTimeFormat(LOCALE[lang], options).format(date);
+}
+
+let twelveHours = false;
+/** The phone's 12 or 24-hour setting, which a locale does not tell: set by the i18n provider. */
+export function setClock(uses24hours: boolean | null | undefined) {
+  twelveHours = uses24hours === false;
+}
+
+/**
+ * The moment to store for an entry dated `day` ("2026-12-17"): that day at the current local time.
+ * A bare day is read as midnight UTC by the API, which showed back-dated entries at 01:00 in UTC+1.
+ */
+export function toEntryDate(day: string, now = new Date()): string {
+  const at = toDate(day);
+  at.setHours(now.getHours(), now.getMinutes(), now.getSeconds(), now.getMilliseconds());
+  return at.toISOString();
 }
 
 /** "2026-12-17" in local time, the shape the API takes for date-only fields. */

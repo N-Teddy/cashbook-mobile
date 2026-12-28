@@ -1,10 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { api, type Transaction } from '@/api';
 import { StageArt } from '@/art';
 import { Button, EmptyState, Notice, Screen } from '@/components/ui';
-import { useAccounts, useStepBack } from '@/features/accounts';
+import { useAccounts } from '@/features/accounts';
 import { AccountPicker, MoneySlip, SlipAccount } from '@/features/accounts/ui';
 import { useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
@@ -17,20 +17,22 @@ import {
   useEntryLabels,
 } from '@/features/labels/fields';
 import { LabelMark } from '@/features/labels/ui';
-import { Line } from '@/features/people/ui';
+import { Line, useDiscard } from '@/features/people/ui';
 import { loadCurrencies, useActiveProfile, useLoad } from '@/features/profiles';
 import { entryKind } from '@/features/transactions';
 import { Receipt } from '@/features/transactions/ui';
 import { useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
-import { formatDate, formatMoney, toAmount, toIsoDate } from '@/lib/format';
+import { formatDate, formatMoney, toAmount, toEntryDate, toIsoDate } from '@/lib/format';
 import { sanitizeAmount } from '@/lib/money';
 
-type Step = 'form' | 'review' | 'saved';
+type Step = 'form' | 'saved';
 
 /**
- * Record an income or an expense (design txIncome / txExpense, "Choose account", txReview,
- * txSaved). Opened from the + sheet, or from an account with that account chosen.
+ * Record an income or an expense (design txIncome / txExpense, "Choose account", txSaved). Opened
+ * from the + sheet, or from an account with that account chosen. The form saves at once: the
+ * receipt that follows shows what was recorded, and the design's review page was one tap too many
+ * for the entry people make several times a day.
  */
 export default function RecordTransaction() {
   const params = useLocalSearchParams<{
@@ -38,26 +40,30 @@ export default function RecordTransaction() {
     accountId?: string;
     placeId?: string;
     collectionId?: string;
+    /** From "Correct entry": what the reversed entry held. */
+    amount?: string;
+    note?: string;
+    day?: string;
   }>();
   const kind = entryKind(params.kind);
   const incoming = kind === 'income';
   const { t, lang } = useI18n();
-  const { accounts } = useAccounts();
+  const { accounts, failed, reload } = useAccounts();
   const { profile } = useActiveProfile();
   const { data: currencies } = useLoad(loadCurrencies);
   const { submit, busy } = useSubmit();
   const { hidden } = useHomePrefs();
-  const [amount, setAmount] = useState('');
+  const [amount, setAmount] = useState(params.amount ?? '');
   const [accountId, setAccountId] = useState(params.accountId);
-  const [day, setDay] = useState(toIsoDate(new Date()));
-  const [note, setNote] = useState('');
+  const [day, setDay] = useState(params.day ?? toIsoDate(new Date()));
+  const [note, setNote] = useState(params.note ?? '');
   const { labels, setLabels, focus } = useEntryLabels(params);
   const [picking, setPicking] = useState(false);
   const [step, setStep] = useState<Step>('form');
   const [error, setError] = useState<string>();
   const [saved, setSaved] = useState<Transaction>();
-  const toForm = useCallback(() => setStep('form'), []);
-  useStepBack(step === 'review', toForm);
+  // A stray Back must not throw away what was typed.
+  const discard = useDiscard(step === 'form' && (!!amount || !!note.trim()));
 
   useEffect(() => {
     if (!accounts?.length || accounts.some((a) => a.id === accountId)) return;
@@ -69,10 +75,7 @@ export default function RecordTransaction() {
   const decimals = currencies?.find((c) => c.code === currency)?.decimals ?? 2;
   const value = toAmount(amount || '0');
   const money = (v: number) => formatMoney(v, currency, lang);
-  const label = t(incoming ? 'quickAdd.income' : 'quickAdd.expense');
   const title = t(incoming ? 'tx.recordIncome' : 'tx.recordExpense');
-  const reviewLabel = t(incoming ? 'tx.reviewIncome' : 'tx.reviewExpense');
-  const today = toIsoDate(new Date());
   // What the user types is always shown; balances follow "hide balances".
   const balance = Number(account?.currentBalance ?? 0);
   const held = (v: number) => formatMoney(v, currency, lang, { hidden });
@@ -95,16 +98,24 @@ export default function RecordTransaction() {
       </Desk>
     );
 
-  const check = () => {
-    if (value <= 0) return setError(t('tx.errors.amount'));
-    if (!incoming && value > balance)
-      return setError(t('tx.errors.low', { name: account?.name ?? '', amount: held(balance) }));
-    setError(undefined);
-    setStep('review');
-  };
+  // Nothing loaded and nothing to choose from: say so, instead of a form that cannot be sent.
+  if (!accounts && failed)
+    return (
+      <Desk title={title} onBack={() => router.back()}>
+        <EmptyState
+          icon="warn"
+          title={t('home.loadFailed')}
+          action={<Button kind="secondary" label={t('common.retry')} onPress={reload} />}
+        />
+      </Desk>
+    );
 
   const save = async () => {
     if (!account) return;
+    if (value <= 0) return setError(t('tx.errors.amount'));
+    if (!incoming && value > balance)
+      return setError(t('tx.errors.low', { name: account.name, amount: held(balance) }));
+    setError(undefined);
     const r = await submit(
       () =>
         api.post('/transactions', {
@@ -112,8 +123,7 @@ export default function RecordTransaction() {
             type: kind,
             amount: value,
             currency,
-            // Today keeps the time of day so entries stay in the order they were made.
-            date: day === today ? new Date().toISOString() : day,
+            date: toEntryDate(day),
             accountId: account.id,
             ...(note.trim() ? { description: note.trim() } : {}),
             ...(labels.category ? { categorySlug: labels.category.slug } : {}),
@@ -130,7 +140,6 @@ export default function RecordTransaction() {
     }
   };
 
-  const done = step === 'saved';
   const mark = (size: number) =>
     labels.category ? (
       <LabelMark item={labels.category} size={size} iconSize={27} />
@@ -143,95 +152,86 @@ export default function RecordTransaction() {
         round
       />
     );
-  const summary = (
-    <>
-      <Receipt
-        art={
-          done ? (
-            <StageArt size={80} glyph={incoming ? 'in' : 'out'}>
-              {mark(80)}
-            </StageArt>
-          ) : undefined
-        }
-        mark={mark(68)}
-        title={
-          done
-            ? t(incoming ? 'tx.incomeSaved' : 'tx.expenseSaved')
-            : note.trim() || labels.category?.name || label
-        }
-        amount={money(value)}
-      />
-      <Panel style={{ paddingHorizontal: 15, borderRadius: 22 }}>
-        <Line first label={t('accounts.account')} value={account?.name ?? '—'} />
-        <Line label={t('accounts.date')} value={formatDate(day, lang, 'medium')} />
-        {done && note.trim() ? <Line label={t('accounts.note')} value={note.trim()} /> : null}
-        <LabelLines value={labels} />
-      </Panel>
-    </>
-  );
-  const open = saved && {
-    pathname: '/transactions/[id]' as const,
-    params: { id: saved.id },
-  };
-
-  if (done)
+  if (step === 'saved')
     return (
       <Screen
         footer={
-          <View style={{ gap: 6 }}>
-            <Button label={t('tx.viewDetails')} onPress={() => open && router.replace(open)} />
+          <View style={{ gap: 8 }}>
+            {/* Back to where the entry was started from: Home, an account, a collection, a place. */}
+            <Button label={t('common.done')} onPress={() => router.back()} />
             <Button
-              kind="link"
-              icon="list"
-              label={t('templates.saveAs')}
-              onPress={() =>
-                saved && router.push({ pathname: '/templates/form', params: { from: saved.id } })
-              }
+              kind="secondary"
+              icon="plus"
+              label={t('tx.addAnother')}
+              onPress={() => {
+                // A fresh entry: not the amount, note and day a correction came with.
+                const { amount: _a, note: _n, day: _d, ...start } = params;
+                router.replace({ pathname: '/transactions/record', params: start });
+              }}
             />
-            {params.collectionId || params.placeId ? (
+            <View
+              style={{
+                flexDirection: 'row',
+                flexWrap: 'wrap',
+                justifyContent: 'center',
+                columnGap: 22,
+              }}
+            >
               <Button
                 kind="link"
-                label={t(params.collectionId ? 'tx.backToCollection' : 'tx.backToPlace')}
-                onPress={() => router.back()}
+                label={t('tx.viewDetails')}
+                onPress={() =>
+                  saved &&
+                  router.replace({ pathname: '/transactions/[id]', params: { id: saved.id } })
+                }
               />
-            ) : (
-              <Button kind="link" label={t('nav.home')} onPress={() => router.dismissTo('/')} />
-            )}
+              <Button
+                kind="link"
+                icon="list"
+                label={t('templates.saveAs')}
+                onPress={() =>
+                  saved && router.push({ pathname: '/templates/form', params: { from: saved.id } })
+                }
+              />
+            </View>
           </View>
         }
       >
-        {summary}
+        <Receipt
+          art={
+            <StageArt size={80} glyph={incoming ? 'in' : 'out'}>
+              {mark(80)}
+            </StageArt>
+          }
+          mark={mark(68)}
+          title={t(incoming ? 'tx.incomeSaved' : 'tx.expenseSaved')}
+          amount={money(value)}
+        />
+        <Panel style={{ paddingHorizontal: 15, borderRadius: 22 }}>
+          <Line first label={t('accounts.account')} value={account?.name ?? '—'} />
+          <Line label={t('accounts.date')} value={formatDate(day, lang, 'medium')} />
+          {note.trim() ? <Line label={t('accounts.note')} value={note.trim()} /> : null}
+          <LabelLines value={labels} />
+        </Panel>
       </Screen>
-    );
-
-  if (step === 'review')
-    return (
-      <Desk
-        title={reviewLabel}
-        onBack={toForm}
-        float
-        footer={
-          <Button
-            label={t(incoming ? 'tx.saveIncome' : 'tx.saveExpense')}
-            loading={busy}
-            onPress={save}
-          />
-        }
-        link={{ label: t(incoming ? 'tx.editIncome' : 'tx.editExpense'), onPress: toForm }}
-      >
-        {summary}
-      </Desk>
     );
 
   return (
     <Desk
       title={title}
-      onBack={() => router.back()}
+      onBack={discard.back}
       right={
         <Button kind="link" label={t('tx.useTemplate')} onPress={() => router.push('/templates')} />
       }
       float
-      footer={<Button label={reviewLabel} disabled={!account} onPress={check} />}
+      footer={
+        <Button
+          label={t(incoming ? 'tx.saveIncome' : 'tx.saveExpense')}
+          loading={busy}
+          disabled={!account}
+          onPress={save}
+        />
+      }
     >
       <MoneySlip
         flow={incoming ? 'in' : 'out'}
@@ -279,6 +279,7 @@ export default function RecordTransaction() {
         }}
         onClose={() => setPicking(false)}
       />
+      {discard.sheet}
     </Desk>
   );
 }

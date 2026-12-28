@@ -5,7 +5,7 @@ import { FundArt, isFundArt } from '@/art';
 import { Icon, type IconName } from '@/components/icon';
 import { AppText, DashedLine, EmptyState, rowTint, sink } from '@/components/ui';
 import { onCard } from '@/features/accounts/hero';
-import { AccountStamp, Ticket } from '@/features/accounts/ui';
+import { AccountStamp, ArtGround, Ticket } from '@/features/accounts/ui';
 import { goalPercent, lookOf } from '@/features/funds';
 import { FundDisc, FundScene } from '@/features/funds/ui';
 import type { Tint } from '@/features/home';
@@ -365,7 +365,9 @@ export function SharedCard({
       tint={tint}
       stub={
         isFundArt(icon) ? (
-          <FundArt name={icon} size={48} />
+          <ArtGround tint={tint}>
+            <FundArt name={icon} size={48} />
+          </ArtGround>
         ) : (
           <Icon name={icon} color={colors.tints[tint].fg} size={27} />
         )

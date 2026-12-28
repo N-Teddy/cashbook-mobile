@@ -4,6 +4,7 @@ import type { AuthResponse } from '@/api';
 import { AppText, Button } from '@/components/ui';
 import { useI18n } from '@/i18n';
 import type { TKey } from '@/i18n/translate';
+import { writePrefs } from '@/lib/prefs';
 import { signIn } from '@/session';
 
 export { cleanEmail, isValidEmail, isValidPassword } from './rules';
@@ -19,6 +20,7 @@ export const CODE_ERRORS = [
 /** Store the session from an auth response; the route guard then leaves the auth screens. */
 export function finishSignIn(data: AuthResponse): boolean {
   if (!data.tokens) return false;
+  writePrefs({ lastEmail: data.user.email });
   signIn(data.tokens, data.user.email);
   return true;
 }

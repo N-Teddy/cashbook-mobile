@@ -50,12 +50,13 @@ import {
   PersonAvatar,
   PersonOption,
   Toggle2,
+  useDiscard,
 } from '@/features/people/ui';
 import { loadCurrencies, useActiveProfile, useLoad } from '@/features/profiles';
 import { DashedLine } from '@/features/profiles/ui';
 import { errorCode, useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
-import { formatDate, formatMoney, toAmount, toIsoDate } from '@/lib/format';
+import { formatDate, formatMoney, toAmount, toEntryDate, toIsoDate } from '@/lib/format';
 import { sanitizeAmount } from '@/lib/money';
 import { useTheme } from '@/theme';
 
@@ -97,6 +98,8 @@ export default function RecordEntry() {
   const today = toIsoDate(new Date());
   const toForm = useCallback(() => setStep('form'), []);
   useStepBack(step === 'review', toForm);
+  // A stray Back must not throw away what was typed.
+  const discard = useDiscard(step === 'form' && (!!amount || !!note.trim()));
 
   const net = startNet ?? person?.netBalance ?? 0;
   const write = kind === 'write';
@@ -191,7 +194,7 @@ export default function RecordEntry() {
   };
 
   const save = async () => {
-    const date = day === today ? {} : { date: day };
+    const date = day === today ? {} : { date: toEntryDate(day) };
     const notes = note.trim() ? { notes: note.trim() } : {};
     const params = { id };
     const base = {
@@ -387,7 +390,7 @@ export default function RecordEntry() {
   return (
     <Desk
       title={title}
-      onBack={() => router.back()}
+      onBack={discard.back}
       help={write ? 'writeoff' : undefined}
       float
       footer={
@@ -398,6 +401,7 @@ export default function RecordEntry() {
         />
       }
     >
+      {discard.sheet}
       <View style={{ marginTop: 8, marginBottom: 12, flexDirection: 'row' }}>
         <Identity person={person} />
       </View>
@@ -417,6 +421,8 @@ export default function RecordEntry() {
         <Line first label={t(DIRECTION_KEY[directionOf(net)])} value={held(net)} />
       ) : null}
       <AmountCard
+        // Repayments and write-offs open with the balance filled in: only an empty amount asks for typing.
+        autoFocus={kind !== 'repay' && !write}
         label={t('people.amountIn', { currency })}
         value={amount}
         onChange={(v) => {

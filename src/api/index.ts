@@ -23,6 +23,10 @@ export interface ApiResponses {
   'patch /profiles/{id}': Profile;
   'post /profiles/{id}/avatar': Profile;
   'post /profiles/{id}/verify-pin': { valid: boolean; unlockToken?: string };
+  'post /profiles/{id}/change-pin': null;
+  'post /auth/change-password': null;
+  'post /auth/delete-account': null;
+  'post /profiles/{id}/remove-pin': null;
   'post /profiles/{id}/forgot-pin': null;
   'post /profiles/{id}/reset-pin': null;
   'get /reference/countries': Country[];

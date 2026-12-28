@@ -37,6 +37,17 @@ describe('home', () => {
     expect(dayTotal([entry('income', '5000')])).toBe(5000);
     expect(dayTotal([])).toBeNull();
     expect(dayTotal([entry('income', '5'), entry('expense', '5', 'USD')])).toBeNull();
+    // An opening balance, an undone entry and the entry that undid it moved nothing that day.
+    const also = (patch: object) => ({ ...(entry('expense', '700') as object), ...patch }) as never;
+    expect(
+      dayTotal([
+        entry('expense', '1500'),
+        also({ type: 'adjustment', description: 'Starting Balance' }),
+        also({ isReversed: true }),
+        also({ type: 'adjustment', reversesTransactionId: 'x' }),
+      ]),
+    ).toBe(-1500);
+    expect(dayTotal([also({ isReversed: true })])).toBeNull();
   });
 
   it('signs income and expenses and names the opening balance', () => {

@@ -1,5 +1,6 @@
-import { getLocales, useLocales } from 'expo-localization';
+import { getLocales, useCalendars, useLocales } from 'expo-localization';
 import { createContext, type ReactNode, useContext, useState } from 'react';
+import { setClock } from '@/lib/format';
 import { type Prefs, readPrefs, writePrefs } from '@/lib/prefs';
 import { type Lang, type TKey, type TParams, toLang, translate } from './translate';
 
@@ -23,6 +24,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const device = toLang(useLocales()[0]?.languageCode);
   const lang = preference === 'system' ? device : preference;
   active = lang;
+  // Times follow the phone's 12 or 24-hour setting.
+  setClock(useCalendars()[0]?.uses24hourClock);
 
   const setPreference = (p: Prefs['language']) => {
     writePrefs({ language: p });

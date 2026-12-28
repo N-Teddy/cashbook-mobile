@@ -9,16 +9,20 @@ import { Segment } from '@/features/labels/ui';
 import { arrange, frequent, NO_FILTERS } from '@/features/templates';
 import { useTemplateSheet } from '@/features/templates/run';
 import { TemplateRows } from '@/features/templates/ui';
-import { report } from '@/feedback';
-import { useI18n } from '@/i18n';
-import type { TKey } from '@/i18n/translate';
+import { report, showToast } from '@/feedback';
+import { currentLang, useI18n } from '@/i18n';
+import { type TKey, translate } from '@/i18n/translate';
 import { type Tint, useHomePrefs } from './index';
 import { SectionLine, Shortcut } from './ui';
 
 const record = (kind: 'income' | 'expense') => () =>
   router.push({ pathname: '/transactions/record', params: { kind } });
 // Lending and borrowing start from the person they are with.
-const people = () => router.navigate('/people');
+const people = () => {
+  router.navigate('/people');
+  // Say why the People tab opened, most of all when it is still empty.
+  showToast(translate(currentLang(), 'quickAdd.pickPerson'));
+};
 
 const ENTRIES: { key: TKey; icon: IconName; tint: Tint; open: () => void }[] = [
   { key: 'quickAdd.income', icon: 'incoming', tint: 'mint', open: record('income') },

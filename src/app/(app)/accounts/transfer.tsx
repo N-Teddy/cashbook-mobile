@@ -24,11 +24,11 @@ import {
   LabelLines,
   NO_LABELS,
 } from '@/features/labels/fields';
-import { AmountCard, Line, PersonConfirm } from '@/features/people/ui';
+import { AmountCard, Line, PersonConfirm, useDiscard } from '@/features/people/ui';
 import { loadCurrencies, useLoad } from '@/features/profiles';
 import { useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
-import { formatDate, formatMoney, toAmount, toIsoDate } from '@/lib/format';
+import { formatDate, formatMoney, toAmount, toEntryDate, toIsoDate } from '@/lib/format';
 import { sanitizeAmount } from '@/lib/money';
 import { useTheme } from '@/theme';
 
@@ -64,6 +64,10 @@ export default function Transfer() {
   const today = toIsoDate(new Date());
   const toForm = useCallback(() => setStep('form'), []);
   useStepBack(step === 'review', toForm);
+  // A stray Back must not throw away what was typed.
+  const discard = useDiscard(
+    step === 'form' && (amount !== (amountParam ?? '') || !!fee || !!note.trim()),
+  );
 
   // Defaults once the list arrives: the given or default account, then the first other one.
   useEffect(() => {
@@ -117,7 +121,7 @@ export default function Transfer() {
             toAccountId: to.id,
             amount: value,
             ...(feeValue > 0 ? { fee: feeValue } : {}),
-            ...(day === today ? {} : { date: day }),
+            ...(day === today ? {} : { date: toEntryDate(day) }),
             ...(note.trim() ? { description: note.trim() } : {}),
             ...(labels.tags.length ? { tagSlugs: labels.tags.map((x) => x.slug) } : {}),
             ...(labels.place ? { placeId: labels.place.id } : {}),
@@ -199,7 +203,7 @@ export default function Transfer() {
   return (
     <Desk
       title={t('accounts.transfer')}
-      onBack={() => router.back()}
+      onBack={discard.back}
       float
       footer={
         <Button
@@ -213,6 +217,7 @@ export default function Transfer() {
         />
       }
     >
+      {discard.sheet}
       <MoneySlip
         flow="both"
         label={t('accounts.between')}

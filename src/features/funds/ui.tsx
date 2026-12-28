@@ -7,7 +7,7 @@ import { Icon } from '@/components/icon';
 import { AppText } from '@/components/ui';
 import { lookOf as accountLook } from '@/features/accounts';
 import { HeroMore, HeroShare, HeroTop, HeroWho, MoneyCard, onCard } from '@/features/accounts/hero';
-import { DefaultBadge, artOf as pictureOf, Ticket } from '@/features/accounts/ui';
+import { ArtGround, DefaultBadge, artOf as pictureOf, Ticket } from '@/features/accounts/ui';
 import { txLook } from '@/features/home';
 import { Amount, type EntryLook, Token } from '@/features/home/ui';
 import { PersonAvatar } from '@/features/people/ui';
@@ -39,7 +39,7 @@ export function FundMark({
         width: size,
         height: size,
         borderRadius: square ? size * 0.35 : size / 2,
-        backgroundColor: colors.tints[tint].bg,
+        backgroundColor: colors.art[tint],
         alignItems: 'center',
         justifyContent: 'center',
       }}
@@ -192,7 +192,9 @@ export function FundCard({
       tint={tint}
       stub={
         isFundArt(icon) ? (
-          <FundArt name={icon} size={48} />
+          <ArtGround tint={tint}>
+            <FundArt name={icon} size={48} />
+          </ArtGround>
         ) : (
           <Icon name={icon} color={colors.tints[tint].fg} size={27} />
         )

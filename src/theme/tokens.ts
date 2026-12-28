@@ -7,36 +7,38 @@ export const light = {
   muted: '#616e67', // secondary text
   fieldText: '#28463b',
   placeholder: '#8a988f',
-  line: '#dfe4da', // borders, dividers
+  line: '#dfe4da', // card edges, dividers
+  // Edge of a control (field, code box, white button): 3:1 on the page, so its shape shows without the fill.
+  fieldLine: '#7f9488',
   green: '#174c3c', // brand, primary button
   onGreen: '#ffffff',
   greenPressed: '#26604e',
   link: '#1e694e',
-  secondaryBorder: '#d7ded5',
+  secondaryBorder: '#7f9488',
   pressedBg: '#f2f8f2',
   pressedBorder: '#7ba08a',
   amber: '#e69942', // brand accent (coin)
   focus: '#d89946',
   credit: '#187351', // money in
   debit: '#ab512e', // money out
-  warn: '#af482f',
+  warn: '#b3261e', // errors: a red apart from the money-out rust
   tile: { bg: '#e1eee0', fg: '#24674e' },
   tileWarm: { bg: '#ffebcf', fg: '#9d542a' },
   tilePlain: { bg: '#f0f0ec', fg: '#5a685d' },
   tileBlue: { bg: '#e6ecf0', fg: '#506881' },
   notice: { bg: '#e5f1e4', fg: '#24533e' },
   error: { bg: '#fbe5d8', fg: '#953522' },
-  toggleOff: '#d6dcd6',
+  toggleOff: '#7f9488', // same as fieldLine: an off switch must still read as a control on cream
   dotOff: '#d1dcd1',
   // One-time code boxes: resting, the one being typed (and its caret), wrong code.
-  code: { line: '#d3ded6', current: '#438765', caret: '#236949', error: '#c97256' },
+  code: { line: '#7f9488', current: '#438765', caret: '#236949', error: '#b3261e' },
   step: '#448166', // filled part of the setup progress bar
   stage: { mint: '#e1ebd9', sun: '#f8e8c9', mist: '#dce8ee', ground: '#d4deca' }, // backdrop of the auth illustrations
   scrim: 'rgba(10, 38, 30, 0.35)',
   shade: { color: '#0a261e', opacity: 0.35 }, // the scrim that spreads behind a sheet
   behind: '#c9d3c6', // shows around the page while a sheet is open
   handle: '#dbdfdc',
-  // Home tints (design .gold/.mint/…): token backgrounds and icons, same in both themes.
+  // Home tints (design .gold/.mint/…): token backgrounds and icons.
   tints: {
     gold: { bg: '#ffebc4', fg: '#95570f' },
     mint: { bg: '#d9efdf', fg: '#206248' },
@@ -44,6 +46,16 @@ export const light = {
     lilac: { bg: '#eae4fa', fg: '#654794' },
     rose: { bg: '#fbe1d5', fg: '#a24a31' },
     stone: { bg: '#e6eae5', fg: '#304f47' },
+  },
+  onTint: '#17392f', // text on a tint
+  // Ground of the colour pictures (accounts, funds): they are drawn for a pale one, in both themes.
+  art: {
+    gold: '#ffebc4',
+    mint: '#d9efdf',
+    sky: '#ddecf7',
+    lilac: '#eae4fa',
+    rose: '#fbe1d5',
+    stone: '#e6eae5',
   },
   compose: '#ffbc56', // the round + in the tab bar
   // Focus Mode button on Home: dashed while off, amber while a focus runs.
@@ -79,18 +91,19 @@ export const dark: Palette = {
   fieldText: '#f3f7ef',
   placeholder: '#91aa9c',
   line: '#3d5a4d',
+  fieldLine: '#6a8a7a',
   green: '#b5e8c5',
   onGreen: '#153d33',
   greenPressed: '#9fd8b1',
   link: '#9fe7bd',
-  secondaryBorder: '#3d5a4d',
+  secondaryBorder: '#6a8a7a',
   pressedBg: '#29483b',
   pressedBorder: '#6eaa88',
   amber: '#f0a94f',
   focus: '#d89946',
   credit: '#9fe7bd',
   debit: '#ffbb97',
-  warn: '#ffbb97',
+  warn: '#ff8f85',
   // Night tiles are not drawn in the design; these keep the same hue on the night paper.
   tile: { bg: '#29483b', fg: '#b5e8c5' },
   tileWarm: { bg: '#4a3a26', fg: '#ffc98f' },
@@ -100,18 +113,28 @@ export const dark: Palette = {
   error: { bg: '#55372f', fg: '#ffd5c6' },
   toggleOff: '#3d5a4d',
   dotOff: '#3d5a4d',
-  code: { line: '#3d5a4d', current: '#9fe7bd', caret: '#9fe7bd', error: '#ffbb97' },
+  code: { line: '#6a8a7a', current: '#9fe7bd', caret: '#9fe7bd', error: '#ff8f85' },
   step: '#9fe7bd',
   stage: { mint: '#2b4b3d', sun: '#4b4630', mist: '#2c4450', ground: '#1b352b' },
   scrim: 'rgba(6, 16, 12, 0.67)',
   shade: { color: '#06100c', opacity: 0.67 },
   behind: '#0b1a15',
   handle: '#3d5a4d',
-  tints: light.tints,
+  // Not drawn in the design: the same hues as deep surfaces, so they do not glare on the night page.
+  tints: {
+    gold: { bg: '#4a3d22', fg: '#ffd58a' },
+    mint: { bg: '#2f5a48', fg: '#b5e8c5' },
+    sky: { bg: '#294455', fg: '#b5d9f2' },
+    lilac: { bg: '#3d3757', fg: '#d6c8f7' },
+    rose: { bg: '#553730', fg: '#ffc3ad' },
+    stone: { bg: '#32463f', fg: '#cfdbd2' },
+  },
+  onTint: '#f3f7ef',
+  art: light.art,
   compose: '#ffbc56',
   dial: { line: '#d9b97a', fg: '#ffd98f', on: '#ffca62', onFg: '#4a2b05' },
   flow: light.flow,
-  pin: light.pin,
+  pin: { bg: '#4a3d22', fg: '#ffd58a' },
   balance: ['#123f33', '#226347'] as const,
   hero: light.hero,
   drawerCard: '#253f36',

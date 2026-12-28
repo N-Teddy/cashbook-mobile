@@ -39,7 +39,7 @@ export default function CollectionDetail() {
   const { colors } = useTheme();
   const { hidden } = useHomePrefs();
   const { profile } = useActiveProfile();
-  const { collection: c, reload } = useCollection(id);
+  const { collection: c, failed, reload } = useCollection(id);
   const { focus, reload: reloadFocus } = useFocusCollection();
   const summary = useCollectionSummary(id);
   const { items, total } = useTransactions({ collectionId: id });
@@ -54,7 +54,13 @@ export default function CollectionDetail() {
   if (!c)
     return (
       <Desk title={t('collections.one')} onBack={() => router.back()}>
-        {null}
+        {failed ? (
+          <EmptyState
+            icon="warn"
+            title={t('home.loadFailed')}
+            action={<Button kind="secondary" label={t('common.retry')} onPress={reload} />}
+          />
+        ) : null}
       </Desk>
     );
 
@@ -245,8 +251,8 @@ export default function CollectionDetail() {
             onLink={() => router.push({ pathname: '/collections/breakdown', params: { id } })}
           />
           <FlowTotals
-            spent={summary?.totalExpense ?? 0}
-            received={summary?.totalIncome ?? 0}
+            spent={summary?.totalExpense}
+            received={summary?.totalIncome}
             currency={currency}
             hidden={hidden}
           />

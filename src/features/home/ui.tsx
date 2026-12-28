@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Defs, Ellipse, Line, LinearGradient, Rect, Stop } from 'react-native-svg';
 import type { Dashboard, Transaction } from '@/api';
@@ -278,6 +278,8 @@ export function BalanceCard({
   const month = new Intl.DateTimeFormat(lang, { month: 'long', year: 'numeric' }).format(
     new Date(),
   );
+  // A % sized Svg keeps its first height: when the card grew, its fill stopped short of the frame.
+  const [size, setSize] = useState<{ width: number; height: number }>();
   const flow = (icon: IconName, label: string, value: number, fg: string, bg: string) => (
     <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 9 }}>
       <View
@@ -304,6 +306,7 @@ export function BalanceCard({
   );
   return (
     <View
+      onLayout={(e) => setSize(e.nativeEvent.layout)}
       style={{
         borderRadius: 24,
         overflow: 'hidden',
@@ -314,7 +317,7 @@ export function BalanceCard({
     >
       {/* Gradient and the faint rings in the corner (design .total and its ::after). */}
       <View style={StyleSheet.absoluteFill}>
-        <Svg width="100%" height="100%">
+        <Svg width={size?.width ?? '100%'} height={size?.height ?? '100%'}>
           <Defs>
             <LinearGradient id="total" x1="0" y1="0" x2="1" y2="0.45">
               <Stop offset="0" stopColor={colors.balance[0]} />
@@ -372,16 +375,11 @@ export function BalanceCard({
       <View style={{ marginBottom: 16 }}>
         <Amount text={total} currency={currency} size={35} unit={14} color="#ffffff" />
       </View>
-      {income || expense ? (
-        <View style={{ flexDirection: 'row', gap: 16 }}>
-          {flow('incoming', t('home.income'), income, '#b6efc8', 'rgba(178,250,195,0.13)')}
-          {flow('outgoing', t('home.expenses'), expense, '#ffd99e', 'rgba(255,206,145,0.13)')}
-        </View>
-      ) : (
-        <AppText variant="small" style={{ color: '#d7e8df' }}>
-          {t('home.openingBalance')}
-        </AppText>
-      )}
+      {/* Always the month's two figures, zeros included: "Opening balance" under a total explained nothing. */}
+      <View style={{ flexDirection: 'row', gap: 16 }}>
+        {flow('incoming', t('home.income'), income, '#b6efc8', 'rgba(178,250,195,0.13)')}
+        {flow('outgoing', t('home.expenses'), expense, '#ffd99e', 'rgba(255,206,145,0.13)')}
+      </View>
     </View>
   );
 }
@@ -435,12 +433,18 @@ export function AccountCard({
         >
           <AccountArt name={artFor(account.type)} size={28} />
         </View>
-        <AppText variant="label" style={{ color: '#17392f', flexShrink: 1 }} numberOfLines={1}>
+        <AppText variant="label" style={{ color: colors.onTint, flexShrink: 1 }} numberOfLines={1}>
           {account.name}
         </AppText>
       </View>
       <View style={{ marginTop: 10 }}>
-        <Amount text={amount} currency={account.currency} size={20} unit={11} color="#15382f" />
+        <Amount
+          text={amount}
+          currency={account.currency}
+          size={20}
+          unit={11}
+          color={colors.onTint}
+        />
       </View>
     </Pressable>
   );
@@ -761,6 +765,8 @@ function Entry({
   const time = formatDate(tx.date, lang, when);
   // The token is already the same arrow when the entry has no category.
   const arrow = !mark && !look.mark && (look.icon === 'incoming' || look.icon === 'outgoing');
+  // Measured: a % sized Svg keeps its first height, which broke the thread beside taller rows.
+  const [thread, setThread] = useState<number>();
   return (
     <Pressable
       accessibilityRole="button"
@@ -777,6 +783,7 @@ function Entry({
       {first && last ? null : (
         <View
           pointerEvents="none"
+          onLayout={(e) => setThread(e.nativeEvent.layout.height)}
           style={{
             position: 'absolute',
             left: 19,
@@ -785,7 +792,7 @@ function Entry({
             bottom: last ? '50%' : 0,
           }}
         >
-          <Svg width={1.4} height="100%">
+          <Svg width={1.4} height={thread ?? '100%'}>
             <Line
               x1="0.7"
               x2="0.7"

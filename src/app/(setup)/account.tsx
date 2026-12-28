@@ -10,12 +10,12 @@ import { AccountHero, Steps } from '@/features/profiles/ui';
 import { useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
 import { toAmount } from '@/lib/format';
-import { sanitizeAmount } from '@/lib/money';
+import { groupDigits, sanitizeAmount, ungroupDigits } from '@/lib/money';
 import { useTheme } from '@/theme';
 
 /** First account (design "account" / kind0–6), or one more (`more`, design "another"): type card, name, starting balance, phone or bank. */
 export default function AccountDetails() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { colors } = useTheme();
   const { type, more } = useLocalSearchParams<{ type: AccountType; more?: string }>();
   const { profile } = useActiveProfile();
@@ -91,8 +91,8 @@ export default function AccountDetails() {
       />
       <TextField
         label={t('setup.startingBalance')}
-        value={balance}
-        onChangeText={(v) => setBalance(sanitizeAmount(v, decimals ?? 2))}
+        value={groupDigits(balance, lang)}
+        onChangeText={(v) => setBalance(sanitizeAmount(ungroupDigits(v, lang), decimals ?? 2))}
         placeholder="0"
         keyboardType="decimal-pad"
         right={

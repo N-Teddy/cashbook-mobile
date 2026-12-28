@@ -169,8 +169,8 @@ export default function PlaceDetail() {
           />
           <FlowTotals
             bare
-            spent={summary?.totalExpense ?? 0}
-            received={summary?.totalIncome ?? 0}
+            spent={summary?.totalExpense}
+            received={summary?.totalIncome}
             currency={profile?.currency ?? ''}
             hidden={hidden}
           />

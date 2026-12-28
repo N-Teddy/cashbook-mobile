@@ -123,6 +123,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/auth/delete-account': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Delete the authenticated user and all their data, permanently */
+    post: operations['AuthController_deleteAccount'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/auth/refresh': {
     parameters: {
       query?: never;
@@ -358,6 +375,23 @@ export interface paths {
     put?: never;
     /** Change or set profile security PIN code */
     post: operations['ProfileSecurityController_changePin'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/profiles/{id}/remove-pin': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Remove the profile PIN lock (the current PIN is required) */
+    post: operations['ProfileSecurityController_removePin'];
     delete?: never;
     options?: never;
     head?: never;
@@ -2117,6 +2151,13 @@ export interface components {
        */
       type?: 'email_verification' | 'password_reset' | 'account_linking' | 'pin_reset';
     };
+    DeleteAccountDto: {
+      /**
+       * @description Current password. Required when the account has one.
+       * @example myPassword123
+       */
+      password?: string;
+    };
     RefreshTokenDto: {
       /** @description JWT Refresh Token string (optional if sent via HTTP-only cookie) */
       refreshToken?: string;
@@ -3740,6 +3781,28 @@ export interface operations {
       };
     };
   };
+  AuthController_deleteAccount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DeleteAccountDto'];
+      };
+    };
+    responses: {
+      /** @description Account deleted. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   AuthSessionsController_refreshToken: {
     parameters: {
       query?: never;
@@ -4105,6 +4168,30 @@ export interface operations {
     };
     responses: {
       /** @description PIN changed successfully. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ProfileSecurityController_removePin: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['VerifyPinDto'];
+      };
+    };
+    responses: {
+      /** @description PIN removed, lock and biometric unlock turned off. */
       200: {
         headers: {
           [name: string]: unknown;

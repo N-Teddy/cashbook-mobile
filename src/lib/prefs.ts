@@ -12,6 +12,8 @@ export type Prefs = {
   shortcuts: string[];
   /** The tour and the first-visit tips already shown. */
   seen: string[];
+  /** Last email that signed in here, to fill the Sign in form (the session itself is wiped at sign-out). */
+  lastEmail: string;
 };
 
 const KEY = 'cashbook_prefs';
@@ -22,6 +24,7 @@ const DEFAULTS: Prefs = {
   hideBalances: false,
   shortcuts: ['funds', 'collections', 'reports', 'templates', 'shared'],
   seen: [],
+  lastEmail: '',
 };
 
 export function readPrefs(): Prefs {

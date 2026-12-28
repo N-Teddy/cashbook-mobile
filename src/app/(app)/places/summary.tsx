@@ -53,8 +53,8 @@ export default function PlaceSummaryScreen() {
       <View style={{ marginTop: 18 }}>
         <FlowTotals
           bare
-          spent={summary?.totalExpense ?? 0}
-          received={summary?.totalIncome ?? 0}
+          spent={summary?.totalExpense}
+          received={summary?.totalIncome}
           currency={profile?.currency ?? ''}
           hidden={hidden}
         />

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { type AccountType, api, type Country, type Currency, type Profile } from '@/api';
 import type { AccountArtName } from '@/art';
 import { report } from '@/feedback';
+import { currentLang } from '@/i18n';
 import { type PickedPhoto, photoForm, rememberPin } from '@/lib/device';
 import { selectProfile, setNeedsAccount, unlock, useSession } from '@/session';
 
@@ -149,14 +150,22 @@ export async function enableBiometrics(profileId: string, pin: string): Promise<
 
 let countries: Promise<Country[]> | null = null;
 let currencies: Promise<Currency[]> | null = null;
+let countriesLang: string | undefined;
 export function loadCountries() {
+  // Country names come in the request's language: ask again after a language change.
+  if (countriesLang !== currentLang()) countries = null;
+  countriesLang = currentLang();
   countries ??= api.get('/reference/countries', { auth: false }).then((r) => r.data);
   countries.catch(() => {
     countries = null;
   });
   return countries;
 }
+let currenciesLang: string | undefined;
 export function loadCurrencies() {
+  // Names come in the request's language here too.
+  if (currenciesLang !== currentLang()) currencies = null;
+  currenciesLang = currentLang();
   currencies ??= api.get('/reference/currencies', { auth: false }).then((r) => r.data);
   currencies.catch(() => {
     currencies = null;

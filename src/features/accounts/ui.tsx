@@ -44,12 +44,31 @@ export function AccountStamp({ account, size = 36 }: { account: Look; size?: num
         width: size,
         height: size,
         borderRadius: size / 2,
-        backgroundColor: colors.tints[tint].bg,
+        backgroundColor: colors.art[tint],
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
       <AccountArt name={art} size={size * 0.84} />
+    </View>
+  );
+}
+
+/** A picture on a ticket stub: the night stubs are deep, so it keeps a pale disc of its own there. */
+export function ArtGround({ tint, children }: { tint: Tint; children: ReactNode }) {
+  const { colors } = useTheme();
+  return (
+    <View
+      style={{
+        width: 58,
+        height: 58,
+        borderRadius: 29,
+        backgroundColor: colors.art[tint],
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      {children}
     </View>
   );
 }
@@ -167,6 +186,8 @@ export function MoneySlip({
           selectionColor="#ffca62"
           keyboardType="decimal-pad"
           selectTextOnFocus
+          // The amount is what these screens are opened for.
+          autoFocus
           style={{
             marginTop: 4,
             marginBottom: 11,
@@ -330,7 +351,7 @@ export function TicketShell({
         {stub}
       </View>
       <View style={{ position: 'absolute', left: 75, top: 0, bottom: 0 }}>
-        <DashedLine vertical color="#17392f33" />
+        <DashedLine vertical color={`${colors.onTint}33`} />
       </View>
       <View style={[notch, { top: -7, backgroundColor: colors.bg }]} />
       <View style={[notch, { bottom: -7, backgroundColor: colors.bg }]} />
@@ -439,7 +460,9 @@ export function AccountCard({
       tint={tint}
       stub={
         art ? (
-          <AccountArt name={art} size={48} />
+          <ArtGround tint={tint}>
+            <AccountArt name={art} size={48} />
+          </ArtGround>
         ) : (
           <Icon name={icon} color={colors.tints[tint].fg} size={27} />
         )

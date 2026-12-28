@@ -2,7 +2,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/i18n', () => ({ currentLang: () => 'fr' }));
 
-const { ApiError, buildUrl, groupFields, request, setSessionHooks } = await import('@/api/client');
+const {
+  ApiError,
+  buildUrl,
+  clearAnswers,
+  groupFields,
+  isReachable,
+  isStale,
+  request,
+  setAnswerCache,
+  setSessionHooks,
+} = await import('@/api/client');
 
 const withCredentials = (c: Record<string, string>) =>
   setSessionHooks({ credentials: () => c, refresh: async () => false, onLocked: () => {} });
@@ -19,6 +29,61 @@ afterEach(() => {
 });
 
 describe('api client', () => {
+  it('shows built-in categories and tags in the app language, and leaves the user’s own alone', async () => {
+    reply(200, {
+      success: true,
+      data: [
+        { slug: 'food', name: 'Food & Dining', profileId: null },
+        { id: 't1', category: { slug: 'salary', name: 'Salary', profileId: null } },
+        { slug: 'food', name: 'Food & Dining', profileId: 'p1' },
+        { slug: 'food', name: 'Repas', profileId: null },
+      ],
+    });
+    const { data } = await request<unknown>('/categories', { auth: false });
+    expect(data).toEqual([
+      { slug: 'food', name: 'Alimentation', profileId: null },
+      { id: 't1', category: { slug: 'salary', name: 'Salaire', profileId: null } },
+      { slug: 'food', name: 'Food & Dining', profileId: 'p1' },
+      { slug: 'food', name: 'Repas', profileId: null },
+    ]);
+  });
+
+  it('remembers whether the last request got an answer', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Network request failed')));
+    await expect(request('/accounts')).rejects.toMatchObject({ code: 'ERR_NETWORK' });
+    expect(isReachable()).toBe(false);
+    // Any answer counts, a refusal included.
+    reply(401, { success: false, errorCode: 'ERR_NOPE', message: 'Non' });
+    await expect(request('/accounts', { auth: false })).rejects.toMatchObject({ status: 401 });
+    expect(isReachable()).toBe(true);
+  });
+
+  it('answers a GET from the saved copy while the API is out of reach, per profile', async () => {
+    const saved = new Map<string, string>();
+    setAnswerCache({
+      get: (k) => saved.get(k) ?? null,
+      set: (k, v) => saved.set(k, v),
+      clear: () => saved.clear(),
+    });
+    withCredentials({ accessToken: 'A', profileId: 'P1' });
+    reply(200, { success: true, data: [{ id: 'a1' }] });
+    await request('/accounts');
+
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Network request failed')));
+    await expect(request('/accounts')).resolves.toMatchObject({ data: [{ id: 'a1' }] });
+    expect([isReachable(), isStale()]).toEqual([false, true]);
+    // Writes are never answered from the device, and another profile has no copy of its own.
+    await expect(request('/accounts', { method: 'POST', body: {} })).rejects.toMatchObject({
+      code: 'ERR_NETWORK',
+    });
+    withCredentials({ accessToken: 'A', profileId: 'P2' });
+    await expect(request('/accounts')).rejects.toMatchObject({ code: 'ERR_NETWORK' });
+
+    clearAnswers();
+    expect(saved.size).toBe(0);
+    setAnswerCache(null);
+  });
+
   it('unwraps the success envelope and sends language and credentials', async () => {
     withCredentials({ accessToken: 'A', profileId: 'P', unlockToken: 'U' });
     const f = reply(200, {

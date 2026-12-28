@@ -185,8 +185,9 @@ export function FlowTotals({
   bare,
   ledger,
 }: {
-  spent: number;
-  received: number;
+  /** Undefined while not loaded: a dash is shown, never a zero that could pass for the truth. */
+  spent?: number;
+  received?: number;
   currency: string;
   hidden: boolean;
   /** Without the difference (design totals() of places). */
@@ -198,7 +199,9 @@ export function FlowTotals({
   const out = ['outgoing', t(ledger ? 'tx.moneyOut' : 'places.spent'), spent] as const;
   const into = ['incoming', t(ledger ? 'tx.moneyIn' : 'places.received'), received] as const;
   const [left, right] = ledger ? [into, out] : [out, into];
-  const half = (icon: IconName, color: string, label: string, v: number) => (
+  const money = (v: number | undefined, signed = false) =>
+    v === undefined ? '—' : formatMoney(v, currency, lang, { hidden, signed });
+  const half = (icon: IconName, color: string, label: string, v?: number) => (
     <View accessible style={{ flex: 1, minWidth: 0, paddingHorizontal: 18 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
         <Icon name={icon} color={color} size={15} />
@@ -207,13 +210,7 @@ export function FlowTotals({
         </AppText>
       </View>
       {ledger ? (
-        <Amount
-          text={formatMoney(v, currency, lang, { hidden })}
-          currency={currency}
-          size={22}
-          unit={12}
-          color="#ffffff"
-        />
+        <Amount text={money(v)} currency={currency} size={22} unit={12} color="#ffffff" />
       ) : (
         <AppText
           variant="bodyStrong"
@@ -221,7 +218,7 @@ export function FlowTotals({
           adjustsFontSizeToFit
           style={{ color: '#ffffff', fontSize: 18, fontVariant: ['tabular-nums'] }}
         >
-          {formatMoney(v, currency, lang, { hidden })}
+          {money(v)}
         </AppText>
       )}
     </View>
@@ -255,7 +252,10 @@ export function FlowTotals({
             variant="label"
             style={{ color: '#ffffff', fontSize: 13.5, fontVariant: ['tabular-nums'] }}
           >
-            {formatMoney(received - spent, currency, lang, { hidden, signed: received !== spent })}
+            {money(
+              spent === undefined || received === undefined ? undefined : received - spent,
+              received !== spent,
+            )}
           </AppText>
         </View>
       )}

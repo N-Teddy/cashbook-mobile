@@ -1,24 +1,29 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Keyboard, type TextInput, View } from 'react-native';
 import { api } from '@/api';
 import { AppText, Button, Heading, PromptLink, Screen, TextField, TopBar } from '@/components/ui';
 import { cleanEmail, isValidEmail, isValidPassword } from '@/features/auth';
 import { errorCode, useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
+import { useKeyboardHeight } from '@/lib/keyboard';
 
 /** Sign up with email (design "signup"). Next: verify the email, or link a password to a Google account. */
 export default function SignUp() {
   const { t } = useI18n();
+  // The sign-in prompt took the room above the keyboard and cut the primary button off.
+  const typing = useKeyboardHeight() > 0;
   const { submit, busy, fieldError } = useSubmit();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [checked, setChecked] = useState(false);
+  const passwordField = useRef<TextInput>(null);
 
   const emailOk = isValidEmail(email);
   const passwordOk = isValidPassword(password);
 
   const signUp = async () => {
+    Keyboard.dismiss(); // so the errors and the button are all in view
     setChecked(true);
     if (!emailOk || !passwordOk) return;
     const address = cleanEmail(email);
@@ -41,11 +46,13 @@ export default function SignUp() {
     <Screen
       corner
       footer={
-        <PromptLink
-          text={t('auth.alreadyRegistered')}
-          link={t('auth.signIn')}
-          onPress={() => router.replace('/sign-in')}
-        />
+        typing ? undefined : (
+          <PromptLink
+            text={t('auth.alreadyRegistered')}
+            link={t('auth.signIn')}
+            onPress={() => router.replace('/sign-in')}
+          />
+        )
       }
     >
       <TopBar back />
@@ -59,9 +66,18 @@ export default function SignUp() {
         autoCapitalize="none"
         autoComplete="email"
         textContentType="emailAddress"
-        error={(checked && !emailOk ? t('auth.invalidEmail') : undefined) ?? fieldError('email')}
+        error={
+          (checked && !emailOk
+            ? t(email.trim() ? 'auth.invalidEmail' : 'auth.emailRequired')
+            : undefined) ?? fieldError('email')
+        }
+        returnKeyType="next"
+        submitBehavior="submit"
+        onSubmitEditing={() => passwordField.current?.focus()}
       />
       <TextField
+        ref={passwordField}
+        invalid={checked && !passwordOk}
         label={t('auth.password')}
         icon="lock"
         password

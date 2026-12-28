@@ -1,24 +1,31 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Keyboard, type TextInput, View } from 'react-native';
 import { api } from '@/api';
 import { Button, Heading, PromptLink, Screen, TextField, TopBar } from '@/components/ui';
 import { cleanEmail, finishSignIn, isValidEmail } from '@/features/auth';
 import { errorCode, useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
+import { useKeyboardHeight } from '@/lib/keyboard';
+import { readPrefs } from '@/lib/prefs';
 
 /** Sign in (design "login" / "loginError"). Unverified emails go to the code screen, Google-only logins to "google". */
 export default function SignIn() {
   const { t } = useI18n();
+  // The sign-up prompt took the room above the keyboard and cut the Sign in button off.
+  const typing = useKeyboardHeight() > 0;
   const { submit, busy, fieldError } = useSubmit();
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => readPrefs().lastEmail);
   const [password, setPassword] = useState('');
   const [checked, setChecked] = useState(false);
   const [wrong, setWrong] = useState<string>();
+  const passwordField = useRef<TextInput>(null);
 
   const emailOk = isValidEmail(email);
 
   const signIn = async () => {
+    // With the keyboard up, an error line pushed the Sign in button out of view.
+    Keyboard.dismiss();
     setChecked(true);
     setWrong(undefined);
     if (!emailOk || !password) return;
@@ -44,11 +51,13 @@ export default function SignIn() {
     <Screen
       corner
       footer={
-        <PromptLink
-          text={t('auth.newHere')}
-          link={t('auth.signUp')}
-          onPress={() => router.replace('/sign-up')}
-        />
+        typing ? undefined : (
+          <PromptLink
+            text={t('auth.newHere')}
+            link={t('auth.signUp')}
+            onPress={() => router.replace('/sign-up')}
+          />
+        )
       }
     >
       <TopBar back />
@@ -62,9 +71,17 @@ export default function SignIn() {
         autoCapitalize="none"
         autoComplete="email"
         textContentType="emailAddress"
-        error={(checked && !emailOk ? t('auth.invalidEmail') : undefined) ?? fieldError('email')}
+        error={
+          (checked && !emailOk
+            ? t(email.trim() ? 'auth.invalidEmail' : 'auth.emailRequired')
+            : undefined) ?? fieldError('email')
+        }
+        returnKeyType="next"
+        submitBehavior="submit"
+        onSubmitEditing={() => passwordField.current?.focus()}
       />
       <TextField
+        ref={passwordField}
         label={t('auth.password')}
         icon="lock"
         password
@@ -75,7 +92,11 @@ export default function SignIn() {
         }}
         autoComplete="current-password"
         textContentType="password"
-        error={wrong ?? fieldError('password')}
+        error={
+          wrong ??
+          (checked && !password ? t('auth.passwordRequired') : undefined) ??
+          fieldError('password')
+        }
         onSubmitEditing={signIn}
       />
       <View style={{ alignItems: 'flex-end', marginTop: 6 }}>
@@ -86,12 +107,7 @@ export default function SignIn() {
         />
       </View>
       <View style={{ marginTop: 27 }}>
-        <Button
-          label={t('auth.signIn')}
-          loading={busy}
-          disabled={!email || !password}
-          onPress={signIn}
-        />
+        <Button label={t('auth.signIn')} loading={busy} onPress={signIn} />
       </View>
     </Screen>
   );

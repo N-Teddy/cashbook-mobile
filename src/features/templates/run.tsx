@@ -13,7 +13,7 @@ import { Line, PersonConfirm } from '@/features/people/ui';
 import { Ring } from '@/features/profiles/ui';
 import { report, useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
-import { formatMoney, toIsoDate } from '@/lib/format';
+import { formatMoney, toEntryDate, toIsoDate } from '@/lib/format';
 import {
   amountOf,
   type Draft,
@@ -91,7 +91,7 @@ export function useRecord(onDone: (tx: Transaction) => void) {
       });
     setAgain(undefined);
     // Today keeps the time of day so entries stay in the order they were made.
-    const date = day === toIsoDate(new Date()) ? new Date().toISOString() : day;
+    const date = toEntryDate(day);
     const r = await submit(
       () =>
         api.post('/templates/{id}/execute', {

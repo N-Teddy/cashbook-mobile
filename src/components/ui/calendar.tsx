@@ -142,7 +142,8 @@ export function Calendar({
                   borderRadius: 16,
                   alignItems: 'center',
                   justifyContent: 'center',
-                  backgroundColor: on ? colors.hero.to : pressed ? colors.pressedBg : 'transparent',
+                  // The brand pair, not the setup card's fixed green: that one sinks into the night sheet.
+                  backgroundColor: on ? colors.green : pressed ? colors.pressedBg : 'transparent',
                   opacity: off ? 0.32 : 1,
                 })}
               >
@@ -151,7 +152,7 @@ export function Calendar({
                   style={{
                     fontSize: 15,
                     textTransform: 'capitalize',
-                    color: on ? '#fff7dc' : colors.ink,
+                    color: on ? colors.onGreen : colors.ink,
                   }}
                 >
                   {new Intl.DateTimeFormat(locale, { month: 'short' }).format(
@@ -205,7 +206,7 @@ export function Calendar({
                       borderRadius: 19,
                       alignItems: 'center',
                       justifyContent: 'center',
-                      backgroundColor: on ? colors.hero.to : 'transparent',
+                      backgroundColor: on ? colors.green : 'transparent',
                       // Today is ringed (design .calDay.today).
                       borderWidth: d === today && !on ? 1.6 : 0,
                       borderStyle: 'dashed',
@@ -216,7 +217,7 @@ export function Calendar({
                       style={{
                         fontSize: 14.5,
                         fontWeight: on ? '800' : '600',
-                        color: on ? '#fff7dc' : colors.ink,
+                        color: on ? colors.onGreen : colors.ink,
                         opacity: off ? 0.32 : 1,
                       }}
                     >

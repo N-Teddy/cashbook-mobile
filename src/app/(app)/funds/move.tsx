@@ -32,7 +32,14 @@ import { AccountHero } from '@/features/profiles/ui';
 import { Receipt } from '@/features/transactions/ui';
 import { useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
-import { currencyDecimals, formatDate, formatMoney, toAmount, toIsoDate } from '@/lib/format';
+import {
+  currencyDecimals,
+  formatDate,
+  formatMoney,
+  toAmount,
+  toEntryDate,
+  toIsoDate,
+} from '@/lib/format';
 import { sanitizeAmount } from '@/lib/money';
 import { useTheme } from '@/theme';
 
@@ -205,7 +212,7 @@ function MoveForm({
   };
 
   // Today keeps the time of day so entries stay in the order they were made.
-  const date = day === today ? new Date().toISOString() : day;
+  const date = toEntryDate(day);
   // Without one the API names the entry, and the app shows that name in its own language.
   const description = note.trim() || undefined;
   const apply = async () => {

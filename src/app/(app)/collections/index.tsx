@@ -30,7 +30,7 @@ export default function Collections() {
   const { t } = useI18n();
   const { hidden } = useHomePrefs();
   const { profile } = useActiveProfile();
-  const { collections } = useCollections(archive);
+  const { collections, failed, reload } = useCollections(archive);
   const [status, setStatus] = useState<CollectionStatus>('active');
   const [activity, setActivity] = useState<Activity>('all');
   const [sort, setSort] = useState<Sort>('name');
@@ -155,6 +155,12 @@ export default function Collections() {
             </View>
           )}
         </>
+      ) : failed ? (
+        <EmptyState
+          icon="warn"
+          title={t('home.loadFailed')}
+          action={<Button kind="secondary" label={t('common.retry')} onPress={reload} />}
+        />
       ) : null}
 
       <BottomSheet

@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from 'react';
 import { SpotArt } from '@/art';
 import { AppText, Button } from '@/components/ui';
+import { isWeakPin } from '@/features/auth/rules';
 import { useI18n } from '@/i18n';
 import { PinScreen } from './ui';
 
@@ -36,14 +37,21 @@ export function PinSetup({
   const [first, setFirst] = useState<string>();
   const [value, setValue] = useState('');
   const [mismatch, setMismatch] = useState(false);
+  const [weak, setWeak] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const change = async (v: string) => {
     if (busy) return;
     setValue(v);
     setMismatch(false);
+    if (v) setWeak(false);
     if (v.length < length) return;
     if (!first) {
+      if (isWeakPin(v)) {
+        setWeak(true);
+        setValue('');
+        return;
+      }
       setFirst(v);
       setValue('');
       return;
@@ -73,11 +81,11 @@ export function PinSetup({
     <PinScreen
       back={back}
       right={right?.(!!first)}
-      top={art && <SpotArt name={art} size="tiny" sun={mismatch} />}
+      top={art && <SpotArt name={art} size="tiny" sun={mismatch || weak} />}
       title={first ? t('setup.confirmPin') : title}
       lead={
-        mismatch ? (
-          <AppText tone="warn">{t('setup.pinMismatch')}</AppText>
+        mismatch || weak ? (
+          <AppText tone="warn">{t(weak ? 'setup.pinWeak' : 'setup.pinMismatch')}</AppText>
         ) : first ? (
           confirmLead
         ) : length === 6 && lead6 ? (

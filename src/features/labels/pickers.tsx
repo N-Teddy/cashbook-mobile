@@ -176,18 +176,29 @@ export function CategoryPicker({
       onQuery={setQ}
       placeholder={t('labels.category.searchPlaceholder')}
       action={
-        <Button
-          kind="link"
-          label={t('labels.picker.removeCategory')}
-          onPress={() => {
-            onPick(null);
-            close();
-          }}
-        />
+        selected ? (
+          <Button
+            kind="link"
+            label={t('labels.picker.removeCategory')}
+            onPress={() => {
+              onPick(null);
+              close();
+            }}
+          />
+        ) : null
       }
     >
       {grid(t('labels.picker.recentlyUsed'), first)}
-      {grid(t(name ? 'labels.picker.matching' : 'labels.picker.moreCategories'), rest)}
+      {grid(
+        t(
+          name
+            ? 'labels.picker.matching'
+            : first.length
+              ? 'labels.picker.moreCategories'
+              : 'labels.picker.allCategories',
+        ),
+        rest,
+      )}
       {available.length ? null : (
         <EmptyState
           art="lens"

@@ -19,24 +19,14 @@ export default function Profiles() {
   const { session } = useSession();
   const { data: profiles, error, reload } = useLoad(fetchProfiles);
   const [opening, setOpening] = useState<string>();
+  // Just signed in: one profile opens by itself, so the list is not shown until that is ruled out.
+  const [auto, setAuto] = useState(() => getSession().fresh);
 
   useEffect(() => {
     // An open profile still without an account (app restarted mid-setup) resumes at step 3.
     const s = getSession();
     if (s.profileId && s.needsAccount) router.replace('/resume');
   }, []);
-
-  useEffect(() => {
-    if (profiles?.length === 0 && !getSession().profileId) {
-      resetDraft();
-      router.push('/profile');
-    }
-  }, [profiles]);
-
-  const create = () => {
-    resetDraft();
-    router.push('/profile');
-  };
 
   const open = async (p: Profile) => {
     setOpening(p.id);
@@ -48,8 +38,30 @@ export default function Profiles() {
       report(e);
     } finally {
       setOpening(undefined);
+      setAuto(false);
     }
   };
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs once, when the list arrives
+  useEffect(() => {
+    if (!profiles || getSession().profileId) return;
+    if (profiles.length === 0) {
+      resetDraft();
+      router.push('/profile');
+    } else if (auto && profiles.length === 1) open(profiles[0]);
+  }, [profiles]);
+
+  const create = () => {
+    resetDraft();
+    router.push('/profile');
+  };
+
+  if (auto && !error && (!profiles || profiles.length === 1))
+    return (
+      <Screen>
+        <ActivityIndicator color={colors.green} style={{ marginTop: 120 }} />
+      </Screen>
+    );
 
   const lockLabel = (p: Profile) =>
     t(

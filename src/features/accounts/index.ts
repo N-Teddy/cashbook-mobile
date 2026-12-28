@@ -6,7 +6,7 @@ import type { IconName } from '@/components/icon';
 import { ICON_PATHS } from '@/components/icon-paths';
 import { ACCOUNT_TINT, type Tint, txLook } from '@/features/home';
 import { artFor } from '@/features/profiles';
-import { report } from '@/feedback';
+import { report, useRetryOnline } from '@/feedback';
 import type { TKey } from '@/i18n/translate';
 import { toIsoDate } from '@/lib/format';
 
@@ -87,6 +87,7 @@ export function useAccounts(includeArchived = false) {
       load();
     }, [load]),
   );
+  useRetryOnline(load);
   return { accounts, failed, reload: load };
 }
 

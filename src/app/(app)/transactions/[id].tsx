@@ -14,7 +14,7 @@ import { canEdit, canReverse, entryKind } from '@/features/transactions';
 import { Receipt } from '@/features/transactions/ui';
 import { report, useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
-import { formatDate, formatMoney } from '@/lib/format';
+import { formatDate, formatMoney, toIsoDate } from '@/lib/format';
 import { useTheme } from '@/theme';
 
 /**
@@ -31,6 +31,7 @@ export default function TransactionDetails() {
   const [note, setNote] = useState('');
   const [labels, setLabels] = useState(NO_LABELS);
   const [asking, setAsking] = useState(false);
+  const [correcting, setCorrecting] = useState(false);
   const { submit, busy } = useSubmit();
   const stopEditing = useCallback(() => setEditing(false), []);
   useStepBack(editing, stopEditing);
@@ -84,6 +85,28 @@ export default function TransactionDetails() {
       api.post('/transactions/{id}/reverse', { params: { id }, body: {} }),
     );
     if (r.ok) router.back();
+  };
+  // A saved entry keeps its amount, account and date: undo it and open a copy to put right.
+  // Category and tags are not carried: the form takes them only from its pickers.
+  const correct = async () => {
+    const r = await submit(
+      () => api.post('/transactions/{id}/reverse', { params: { id }, body: {} }),
+      { quiet: true },
+    );
+    if (!r.ok || !tx) return;
+    const written = noteOf(tx);
+    router.replace({
+      pathname: '/transactions/record',
+      params: {
+        kind: tx.type,
+        amount: String(Number(tx.amount)),
+        day: toIsoDate(new Date(tx.date)),
+        ...(written ? { note: written } : {}),
+        ...(tx.accountId ? { accountId: tx.accountId } : {}),
+        ...(tx.collectionId ? { collectionId: tx.collectionId } : {}),
+        ...(tx.place ? { placeId: tx.place.id } : {}),
+      },
+    });
   };
 
   if (editing)
@@ -142,7 +165,7 @@ export default function TransactionDetails() {
       </Desk>
     );
 
-  const action = (icon: 'edit' | 'list', label: string, onPress: () => void) => (
+  const action = (icon: 'edit' | 'list' | 'restore', label: string, onPress: () => void) => (
     <View style={{ paddingVertical: 3 }}>
       <DashedLine color={colors.line} />
       <Button kind="link" icon={icon} label={label} onPress={onPress} />
@@ -203,6 +226,9 @@ export default function TransactionDetails() {
               setEditing(true);
             })
           : null}
+        {canReverse(tx) && !pair && (tx.type === 'income' || tx.type === 'expense')
+          ? action('restore', t('tx.correct'), () => setCorrecting(true))
+          : null}
         {['expense', 'income', 'gift', 'transfer'].includes(tx.type) && !tx.isReversed
           ? action('list', t('templates.saveAs'), () =>
               router.push({ pathname: '/templates/form', params: { from: tx.id } }),
@@ -219,6 +245,17 @@ export default function TransactionDetails() {
         text={t(pair ? 'accounts.confirm.reverseText' : 'tx.reverseText')}
         action={t(pair ? 'accounts.reverse' : 'tx.reverse')}
         onConfirm={reverse}
+      />
+      <PersonConfirm
+        icon="edit"
+        tint="gold"
+        visible={correcting}
+        onClose={() => setCorrecting(false)}
+        busy={busy}
+        title={t('tx.correctTitle')}
+        text={t('tx.correctText')}
+        action={t('tx.correctAction')}
+        onConfirm={correct}
       />
     </Desk>
   );

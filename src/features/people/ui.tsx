@@ -1,9 +1,11 @@
-import type { ReactNode } from 'react';
+import { router } from 'expo-router';
+import { type ReactNode, useCallback, useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import type { Person } from '@/api';
 import { PortraitArt, SparkArt } from '@/art';
 import { Icon, type IconName } from '@/components/icon';
 import { AppText, BottomSheet, Button, Input, rowTint, sink } from '@/components/ui';
+import { useStepBack } from '@/features/accounts';
 import type { Tint } from '@/features/home';
 import { Amount, type EntryLook, STITCH, Token } from '@/features/home/ui';
 import { DashedLine, HeroPanel, Ring } from '@/features/profiles/ui';
@@ -242,6 +244,34 @@ export function SheetToken({ icon, tint }: { icon: IconName; tint: Tint }) {
       </Ring>
     </View>
   );
+}
+
+/**
+ * Asks before a Back that would throw away what was typed in a money form: the handler for the
+ * back button, and the sheet to render. Android back asks too.
+ */
+export function useDiscard(dirty: boolean) {
+  const { t } = useI18n();
+  const [asking, setAsking] = useState(false);
+  const ask = useCallback(() => setAsking(true), []);
+  useStepBack(dirty && !asking, ask);
+  return {
+    back: () => (dirty ? ask() : router.back()),
+    sheet: (
+      <PersonConfirm
+        visible={asking}
+        icon="warn"
+        tint="gold"
+        title={t('tx.discardTitle')}
+        text={t('tx.discardText')}
+        action={t('tx.discard')}
+        danger
+        onConfirm={() => router.back()}
+        onClose={() => setAsking(false)}
+        other={{ label: t('tx.keepEditing'), onPress: () => setAsking(false) }}
+      />
+    ),
+  };
 }
 
 /** Sheet with a big token, a title, a text and the action (design management() trays). */
@@ -614,11 +644,13 @@ export function AmountCard({
   value,
   onChange,
   link,
+  autoFocus,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   link?: ReactNode;
+  autoFocus?: boolean;
 }) {
   const { lang } = useI18n();
   const { colors } = useTheme();
@@ -663,6 +695,7 @@ export function AmountCard({
         placeholderTextColor={colors.muted}
         keyboardType="decimal-pad"
         selectTextOnFocus
+        autoFocus={autoFocus}
         style={{
           width: '100%',
           textAlign: 'center',

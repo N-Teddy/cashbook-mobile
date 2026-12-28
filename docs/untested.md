@@ -14,7 +14,7 @@
 | 8 | Templates | done, new design tested on the phone 21 Dec |
 | 9 | Reports and review | done, tested on the phone 21 Dec |
 | 10 | Help, tour and feedback | done, tested on the phone 21 Dec |
-| 11 | Design review pass | todo |
+| 11 | Design review pass | fixes applied 23 Dec, tried on the phone 23 and 28 Dec (Meizu Note 21), see section 11 for what is left |
 | 12 | Refactor and structure | todo |
 
 ## 1. Transactions and Ledger
@@ -404,7 +404,102 @@ Choices to confirm:
 
 - "Lending" says a gift does not change a debt; the design says it counts in reports, but reports only
   count income and expenses.
-- "Profiles" does not mention Settings, which is not built: Settings and "Manage profiles" in the menu
-  still open "Coming soon".
+- "Profiles" does not mention Settings. Settings is built since 23 Dec (section 11); the help topic
+  still needs a line about it.
 - An entry set aside in a fund still shows a minus in the account's list, although the balance does not
   change: the API stores it as two entries that cancel out.
+
+## 11. Design review pass (23 Dec)
+
+Fixes from the review of 23 Dec. Tried on the phone on 23 and 28 Dec (Meizu Note 21, new native dev
+build, light and dark, English and French). The list below passed, except the points under "Still to
+try".
+
+The new native build is needed (`package.json` > `reanimated.staticFeatureFlags`) for the tab bar fix:
+it no longer shows Home under another tab after a reversal or a Back from Reconcile. Passed.
+
+Found on the phone and fixed during the test:
+
+- Sign in / Sign up with the keyboard open: the "New here? Sign up" line took the room above the
+  keyboard and cut the main button off. The line now hides while typing.
+- Buttons kept the screen-reader description "busy" after loading ended (Android). They now always
+  carry their label.
+- Menu: the country name stayed in English after a language switch until the next start.
+- French: the form title "Enregistrer une dépense" was cut beside "Utiliser un modèle". It is now
+  "Nouvelle dépense" / "Nouveau revenu".
+- Toasts covered the screen title and Back. They now sit just under the header.
+- The amount of a lend, borrow or gift entry is focused when the form opens (repayments and
+  write-offs open with the balance filled in, so they are not).
+- French always shows the 24-hour clock ("20:41"), whatever the phone is set to.
+- Collections (the list and one collection) opened without a connection showed a blank page. They
+  now say "Couldn't load your CashBook" with "Try again", and load by themselves when it is back.
+
+Tried:
+
+- Sign in with a wrong password with the keyboard open: the button stays in view. Empty fields say
+  "Enter your email address" / "Enter your password". Enter in the email field goes to the password.
+- Code screens with the keyboard open: the error and "Resend code" stay in view.
+- Turn the connection off: a "No connection" pill at the top, Ledger and Collection totals show "—"
+  and not 0, the expense form says it could not load and offers "Try again". Turn it back on: the pill
+  goes and Home, Ledger and the accounts load by themselves.
+- Record an expense: the amount is focused, the form's button saves at once, the saved page offers
+  "Done" and "Add another". Back with something typed asks "Discard this entry?" (also transfer and
+  lend/borrow).
+- Record on another day: the time shown is the time of saving, not 01:00 (expense, transfer, fund
+  move, template, lend/borrow).
+- An entry's details > "Correct amount, account or date": it reverses the entry and opens the form
+  with the same amount, account, day, note, collection and place. Category and tags are chosen again.
+- Home: the balance card and the timeline line keep their shape when the Income/Expenses row
+  appears; "Today" ignores opening balances and reversals; times follow the phone's 12/24-hour clock
+  in English and are always 24-hour in French.
+- Toasts appear under the header and cover neither the title nor the buttons.
+- Menu > Settings and "Manage profiles": rename the profile; set a PIN on a profile without one;
+  change the PIN (the current one is asked first); 1111 and 1234 are refused, also in setup and PIN
+  reset; fingerprint unlock on and off; change the password, which signs out everywhere.
+- French: built-in categories and tags, and country names (the API must run this branch), are in
+  French; the country list follows a language change without a restart.
+- Category sheet: no "Remove category" when none is chosen; "All categories" when there is no
+  "Recently used" group. Contact form: "Add photo" when there is none.
+- "Lend money" / "Borrow money" from +: a toast says to choose or add the person.
+- Reports with expenses and no income: "Spent this period" and "No income recorded".
+- Date sheet in dark mode: the chosen day is clearly filled.
+- Setup step 3: the opening balance groups its digits while typing.
+
+Second round, 28 Dec (the open points of the first round, plus sign-in routing). Tried on the phone
+in dark mode:
+
+- "No connection" has a row of its own: every screen starts below it while the API is out of reach,
+  so it no longer lies on the titles.
+- PIN reset with a wrong code: back on the code screen the boxes are empty and the error is under
+  them, with no toast.
+- Sign in with one profile: straight to its PIN screen when it has a PIN, straight to Home when it
+  has none. With two profiles the picker still shows.
+- Sign in remembers the last email (not after the account was deleted).
+- Settings > Remove PIN (asks for the PIN first) and Settings > Delete account (asks for the
+  password; a wrong one is refused). Both need the API of this branch.
+- Reading without a connection: Home and Ledger show the last saved answers, the pill says
+  "No connection · saved data", and it still works after closing and reopening the app. A screen
+  never opened online has nothing saved and shows its error as before. Saving still needs a
+  connection. A profile with a PIN cannot be unlocked without a connection (the API checks the PIN).
+- Dark mode: Home account cards, shortcut circles and ticket stubs use deep tints; the pictures keep
+  a pale disc.
+- Light mode after the colour changes (Appearance > Light): menu, Settings and its forms, Home,
+  Accounts and Funds tickets, Ledger, People, the expense and new account forms, profile picker,
+  unlock screen with a wrong PIN, Welcome, Sign in with a wrong password, and the "No connection"
+  row with its toast. One thing changed: an off switch was too pale on cream, it now uses the field
+  border grey.
+
+Still to try:
+
+- Fingerprint unlock on and off: no fingerprint is enrolled on the test phone.
+- Light mode: the one-time code screen, Reports, Collections and the date sheet were not opened.
+- French: currency names ("Franc CFA d'Afrique centrale") were checked on the API answer, not on a
+  screen.
+- A collection's totals without a connection: they now come from the saved answer when there is one.
+- Remove PIN while fingerprint unlock is on.
+
+Not done:
+
+- Google sign-in: postponed in `decisions.md`.
+- Deleting an account leaves its uploaded pictures in storage (`shortcut:` note in the API's
+  `auth.service.ts`).
