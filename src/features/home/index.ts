@@ -117,6 +117,9 @@ export function txLook(tx: Transaction, t: (k: TKey, params?: TParams) => string
               : written(tx.description ?? '', t) || tx.category?.name || '';
   switch (tx.type) {
     case 'income':
+      // The arriving half of a move between the user's own accounts or funds: not money earned.
+      if (tx.linkedTransactionId)
+        return { icon: 'swap', tint: 'sky', sign: 1, title: title || t('tx.transfer') };
       return { icon: 'incoming', tint: 'mint', sign: 1, title: title || t('quickAdd.income') };
     case 'expense':
       return { icon: 'outgoing', tint: 'rose', sign: -1, title: title || t('quickAdd.expense') };

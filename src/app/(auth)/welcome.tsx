@@ -28,18 +28,19 @@ export default function Welcome() {
         </>
       }
     >
-      <View style={{ alignItems: 'center' }}>
-        <View style={{ marginTop: 18, marginBottom: 35 }}>
-          <Logo size={26} />
-        </View>
-        <View style={{ marginBottom: 30 }}>
+      <View style={{ alignItems: 'center', marginTop: 18, marginBottom: 35 }}>
+        <Logo size={26} />
+      </View>
+      {/* Centred between the logo and the buttons: a tall phone shares the room instead of leaving a hole. */}
+      <View style={{ flex: 1, justifyContent: 'center' }}>
+        <View style={{ alignItems: 'center', marginBottom: 30 }}>
           <SceneArt scene={1} width={300} />
         </View>
+        <Title center text={t('auth.welcomeTitle')} style={{ fontSize: 29, lineHeight: 35 }} />
+        <AppText center style={{ marginTop: 12 }}>
+          {t('auth.welcomeLead')}
+        </AppText>
       </View>
-      <Title center text={t('auth.welcomeTitle')} style={{ fontSize: 29, lineHeight: 35 }} />
-      <AppText center style={{ marginTop: 12 }}>
-        {t('auth.welcomeLead')}
-      </AppText>
     </Screen>
   );
 }

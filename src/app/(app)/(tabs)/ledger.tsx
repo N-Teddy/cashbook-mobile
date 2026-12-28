@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, EmptyState, Title } from '@/components/ui';
 import { useHomePrefs } from '@/features/home';
@@ -92,9 +92,6 @@ export default function Ledger() {
               hidden={hidden}
             />
             <FilterPill />
-            {!list.items && !list.failed ? (
-              <ActivityIndicator color={colors.green} style={{ marginTop: 40 }} />
-            ) : null}
             <EntryList
               list={list}
               query={query}

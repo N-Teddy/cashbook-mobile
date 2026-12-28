@@ -79,6 +79,8 @@ export function useTransactions(query: TxQuery = {}) {
   // Only the latest request may write: a slow page 2 must not land after a reload.
   const latest = useRef(0);
   const key = JSON.stringify(query);
+  // The query the entries on screen answer.
+  const shown = useRef<string>(undefined);
 
   const load = useCallback(
     async (n: number) => {
@@ -90,6 +92,7 @@ export function useTransactions(query: TxQuery = {}) {
         });
         if (mine !== latest.current) return;
         const meta = r.meta as PageMeta | undefined;
+        shown.current = key;
         setItems((cur) => (n === 1 ? r.data : [...(cur ?? []), ...r.data]));
         setPage({
           current: n,
@@ -100,6 +103,8 @@ export function useTransactions(query: TxQuery = {}) {
       } catch (e) {
         if (mine !== latest.current) return;
         report(e);
+        // Entries of another period or filter must not pass for this one's: better none than wrong.
+        if (shown.current !== key) setItems(undefined);
         setFailed(true);
       } finally {
         if (mine === latest.current) setLoading(false);

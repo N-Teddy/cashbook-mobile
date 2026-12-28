@@ -842,7 +842,8 @@ function Entry({
       </View>
       <AppText
         variant="bodyStrong"
-        tone={tx.isReversed ? 'muted' : look.sign > 0 ? 'credit' : 'ink'}
+        // Green says money came in: a move between the user's own accounts keeps its sign, not the colour.
+        tone={tx.isReversed ? 'muted' : look.sign > 0 && look.icon !== 'swap' ? 'credit' : 'ink'}
         style={{
           fontSize: 14.5,
           fontVariant: ['tabular-nums'],

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { AppText, Button, Title } from '@/components/ui';
 import type { TopicId } from '@/features/help';
 import { HelpDot } from '@/features/help/dot';
@@ -74,6 +75,21 @@ export function Desk({
         )}
         {children}
       </ScrollView>
+      {footer && floats ? (
+        // The page fades out under the button: it shows more lies below, and no field reads through it.
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
+          <Svg width="100%" height={bottom + (link ? 150 : 108)}>
+            <Defs>
+              <LinearGradient id="under" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor={colors.bg} stopOpacity={0} />
+                <Stop offset="0.4" stopColor={colors.bg} stopOpacity={0.96} />
+                <Stop offset="1" stopColor={colors.bg} stopOpacity={1} />
+              </LinearGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill="url(#under)" />
+          </Svg>
+        </View>
+      ) : null}
       {footer && floats ? (
         <View
           pointerEvents="box-none"

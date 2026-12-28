@@ -54,7 +54,8 @@ export function notify(result: ApiResult<unknown>) {
  */
 export function report(error: unknown): Record<string, string[]> {
   if (error instanceof ApiError) {
-    if (error.code !== 'ERR_PROFILE_LOCKED') showToast(error.message, 'error');
+    // A screen that could not load offline already has the pill and its own "couldn't load".
+    if (error.code !== 'ERR_PROFILE_LOCKED' && !error.read) showToast(error.message, 'error');
     return error.fields;
   }
   if (__DEV__) console.error(error);

@@ -53,6 +53,9 @@ describe('home', () => {
   it('signs income and expenses and names the opening balance', () => {
     expect(txLook(tx('income'), t)).toMatchObject({ sign: 1, title: 'quickAdd.income' });
     expect(txLook(tx('expense', 'Rent'), t)).toMatchObject({ sign: -1, title: 'Rent' });
+    // The arriving half of a transfer is stored as income: it must not look like money earned.
+    const arriving = { ...(tx('income') as object), linkedTransactionId: 'out' } as never;
+    expect(txLook(arriving, t)).toMatchObject({ icon: 'swap', sign: 1, title: 'tx.transfer' });
     expect(txLook(tx('adjustment', 'Starting Balance'), t).title).toBe('tx.openingBalance');
     expect(txLook(tx('transfer', "Initial capital allocation for fund 'Rent'"), t).title).toBe(
       'funds.startingMoney',

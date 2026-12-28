@@ -365,7 +365,8 @@ export function PinScreen({
   return (
     <Screen footer={footer}>
       <TopBar back={back} right={right} />
-      <View style={{ flex: 1, alignItems: 'center' }}>
+      {/* Centred in the room above the keypad: on a tall phone the gap is shared, not left as one hole. */}
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         {top}
         <Heading title={title} lead={lead} center />
         <PinDots length={length} filled={error ? length : value.length} error={error} />

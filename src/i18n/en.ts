@@ -6,6 +6,7 @@ export const en = {
     save: 'Save',
     back: 'Back',
     retry: 'Try again',
+    loading: 'Loading',
     close: 'Close',
     done: 'Done',
     showPassword: 'Show password',

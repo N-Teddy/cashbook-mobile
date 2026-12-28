@@ -7,6 +7,7 @@ export const fr: Dictionary = {
     save: 'Enregistrer',
     back: 'Retour',
     retry: 'Réessayer',
+    loading: 'Chargement',
     close: 'Fermer',
     done: 'Terminé',
     showPassword: 'Afficher le mot de passe',

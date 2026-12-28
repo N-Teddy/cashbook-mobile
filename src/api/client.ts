@@ -27,6 +27,8 @@ export class ApiError extends Error {
     message: string,
     /** Validation errors grouped by field: { email: ['email must be an email'] }. */
     readonly fields: Record<string, string[]> = {},
+    /** A read that got no answer: the screen says so in place and the pill says why, so no toast. */
+    readonly read = false,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -200,7 +202,7 @@ export async function request<T>(
     const saved = saveAs ? savedAnswer<T>(saveAs) : null;
     setReachable(false, stale || !!saved);
     if (saved) return saved;
-    throw new ApiError(0, 'ERR_NETWORK', translate(lang, 'errors.network'));
+    throw new ApiError(0, 'ERR_NETWORK', translate(lang, 'errors.network'), {}, !!saveAs);
   }
   setReachable(true);
 

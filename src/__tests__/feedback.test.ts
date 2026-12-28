@@ -29,6 +29,11 @@ describe('feedback', () => {
     const before = currentToast();
     report(new ApiError(423, 'ERR_PROFILE_LOCKED', 'Verrouillé'));
     expect(currentToast()).toBe(before);
+    // A screen that could not load offline: the pill and the screen already say it. A failed save still does.
+    report(new ApiError(0, 'ERR_NETWORK', 'Pas de connexion', {}, true));
+    expect(currentToast()).toBe(before);
+    report(new ApiError(0, 'ERR_NETWORK', 'Pas de connexion'));
+    expect(currentToast()).toMatchObject({ text: 'Pas de connexion', kind: 'error' });
     vi.spyOn(console, 'error').mockImplementation(() => {});
     report(new Error('boom'));
     expect(currentToast()).toMatchObject({ kind: 'error', text: expect.stringMatching(/erreur/) });

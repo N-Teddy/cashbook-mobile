@@ -17,6 +17,7 @@
 | 11 | Design review pass | fixes applied 23 Dec, tried on the phone 23 and 28 Dec (Meizu Note 21), see section 11 for what is left |
 | 12 | Refactor and structure | todo |
 | 13 | Release blockers | fixed and tried 28 Dec, see section 13 for what is left |
+| 14 | Design fixes before launch | seven fixes, tried on the phone 28 Dec, see section 14 |
 
 ## 1. Transactions and Ledger
 
@@ -542,3 +543,37 @@ Still to try:
   checked. Pictures stored outside our own storage are left alone on purpose.
 - The crash report of a native crash: not caught, only JavaScript errors are.
 - French on the crash screen and the new PIN message.
+
+## 14. Design fixes before launch (28 Dec)
+
+Seven things from the design review of the finished app. Tried on the phone (Meizu Note 21, dark,
+English, the first two also in French).
+
+Tried:
+
+- **Two add buttons.** The green button above the tab bar now says what it adds ("Add account",
+  "Add person", "Create fund"; "Ajouter une personne", "Créer un fonds" fit in French).
+- **Ledger totals against the list.** Both halves of a transfer carry the blue transfer mark and a
+  plain amount: the arriving half no longer looks like income. The totals are named "Income" and
+  "Expenses" as on Home, since that is what they count.
+- **One problem, three messages.** A screen that cannot load without a connection shows the "No
+  connection" pill and its own "Couldn't load" with "Try again", and no toast. A save that fails
+  still shows its toast.
+- **Toast over the month selector.** It was the toast of the point above; it no longer comes.
+- **A month that could not load** said "No matching entries" (the month before it, left on screen).
+  It now says "Couldn't load".
+- **Button over the last field.** The page fades out under a floating button (new account form:
+  the Notes field fades, and scrolls clear of the button).
+- **Bare spinner on the Ledger.** The outline of a day of entries shows where the list will come.
+- **Empty middle.** The unlock screen centres its picture, title and dots above the keypad; Welcome
+  keeps the logo on top and centres the picture and title above the buttons.
+
+Still to try:
+
+- Light mode for all seven.
+- The fade under the floating button on the other pages that have one (55 pages share it).
+- The labelled button on the categories and tags page, and the "New shared fund" one (no shared
+  fund on the test profile, so the button is not shown).
+- Change PIN and create PIN screens (they share the unlock layout).
+- A small phone: the centred screens and the wider add button.
+

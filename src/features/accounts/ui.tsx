@@ -547,30 +547,42 @@ export function Fab({
         position: 'absolute',
         right: 20,
         bottom: insets.bottom + (low ? 40 : 96),
-        width: 56,
+        maxWidth: '80%',
         height: 56,
+        paddingHorizontal: 16,
         borderRadius: 20,
         backgroundColor: pressed ? colors.greenPressed : colors.green,
+        flexDirection: 'row',
         alignItems: 'center',
-        justifyContent: 'center',
+        gap: 10,
         boxShadow: `0 4px 14px #0d332b38, 0 0 0 4px ${colors.bg}`,
         ...sink(pressed, 0.93),
       })}
     >
-      <Icon name={icon} color={colors.onGreen} size={plus ? 24 : 26} />
-      {plus ? (
-        <View
-          style={{
-            position: 'absolute',
-            right: 7,
-            bottom: 8,
-            borderRadius: 8,
-            backgroundColor: colors.green,
-          }}
-        >
-          <Icon name="plus" color={colors.onGreen} size={15} strokeWidth={3} />
-        </View>
-      ) : null}
+      <View>
+        <Icon name={icon} color={colors.onGreen} size={plus ? 24 : 26} />
+        {plus ? (
+          <View
+            style={{
+              position: 'absolute',
+              right: -9,
+              bottom: -8,
+              borderRadius: 8,
+              backgroundColor: colors.green,
+            }}
+          >
+            <Icon name="plus" color={colors.onGreen} size={15} strokeWidth={3} />
+          </View>
+        ) : null}
+      </View>
+      {/* Named: beside the tab bar's "+", a bare icon left people guessing what this one adds. */}
+      <AppText
+        variant="label"
+        numberOfLines={1}
+        style={{ flexShrink: 1, color: colors.onGreen, fontSize: 14.5 }}
+      >
+        {label}
+      </AppText>
     </Pressable>
   );
 }

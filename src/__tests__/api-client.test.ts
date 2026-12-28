@@ -152,8 +152,11 @@ describe('api client', () => {
   it('turns a failed fetch into a translated network error', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Network request failed')));
     const e = await request('/health').catch((x) => x);
-    expect(e).toMatchObject({ status: 0, code: 'ERR_NETWORK' });
+    expect(e).toMatchObject({ status: 0, code: 'ERR_NETWORK', read: true });
     expect(e.message).toMatch(/connexion/i);
+    // A save that got no answer is not a read: its toast is the only place the user learns of it.
+    const saved = await request('/accounts', { method: 'POST', body: {} }).catch((x) => x);
+    expect(saved).toMatchObject({ code: 'ERR_NETWORK', read: false });
   });
 
   it('builds query strings and skips empty values', () => {
