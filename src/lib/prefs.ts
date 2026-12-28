@@ -14,6 +14,12 @@ export type Prefs = {
   seen: string[];
   /** Last email that signed in here, to fill the Sign in form (the session itself is wiped at sign-out). */
   lastEmail: string;
+  /** A locked profile locks again after this long away: at once, minutes, or only by hand. */
+  relock: 'now' | '1' | '5' | 'manual';
+  /** Daily reminder: on, the hour it rings, and whether a day that already has an entry is skipped. */
+  remind: boolean;
+  remindAt: number;
+  remindSkip: boolean;
 };
 
 const KEY = 'cashbook_prefs';
@@ -25,6 +31,10 @@ const DEFAULTS: Prefs = {
   shortcuts: ['funds', 'collections', 'reports', 'templates', 'shared'],
   seen: [],
   lastEmail: '',
+  relock: '1',
+  remind: false,
+  remindAt: 20,
+  remindSkip: true,
 };
 
 export function readPrefs(): Prefs {

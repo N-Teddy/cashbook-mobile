@@ -14,7 +14,7 @@ import { guideSpot } from '@/features/help/guide';
 import { useI18n } from '@/i18n';
 import type { TKey } from '@/i18n/translate';
 import { useTheme } from '@/theme';
-import { QuickAdd } from './quick-add';
+import { onLoanWanted, QuickAdd } from './quick-add';
 import { pagerPosition, settlePager } from './tab-swipe';
 
 /** Events the tab bar sends; a screen can prevent the switch. */
@@ -81,6 +81,7 @@ export function TabBar({
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [adding, setAdding] = useState(false);
+  useEffect(() => onLoanWanted(() => setAdding(true)), []);
 
   // A tap on a tab glides the pager there; after a swipe it is already in place.
   useEffect(() => {

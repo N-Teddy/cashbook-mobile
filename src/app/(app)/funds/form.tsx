@@ -9,6 +9,7 @@ import {
   BottomSheet,
   Button,
   ChoiceField,
+  ListOutline,
   Notice,
   PickerSheet,
   Screen,
@@ -64,7 +65,7 @@ function EditLoader({ id }: { id: string }) {
   if (fund) return <Editor fund={fund} />;
   return (
     <Desk title={t('funds.editTitle')} onBack={() => router.back()}>
-      {null}
+      <ListOutline />
     </Desk>
   );
 }

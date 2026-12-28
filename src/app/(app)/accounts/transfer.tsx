@@ -158,7 +158,14 @@ export default function Transfer() {
         title={t('accounts.review')}
         onBack={toForm}
         float
-        footer={<Button label={t('accounts.record')} loading={busy} onPress={record} />}
+        footer={
+          <Button
+            label={t('accounts.record')}
+            loading={busy}
+            busyLabel={t('common.recording')}
+            onPress={record}
+          />
+        }
       >
         <Route from={from} to={to} />
         <View style={{ alignItems: 'center', marginBottom: 22 }}>

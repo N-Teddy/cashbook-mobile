@@ -110,7 +110,8 @@ export const freeIn = (a: Account) =>
 
 /** The profile's funds, default first, reloaded each time the screen comes into view. */
 export function useFunds(includeArchived = false) {
-  const [funds, setFunds] = useState<Fund[]>();
+  // Opens on the saved copy while the fresh one is on its way.
+  const [funds, setFunds] = useState(() => api.peek('/funds', { query: { includeArchived } }));
   const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {
     try {
@@ -129,10 +130,21 @@ export function useFunds(includeArchived = false) {
   return { funds, failed, reload: load };
 }
 
+const held = (b?: FundBreakdown) => b?.accountBreakdown.filter((p) => p.allocatedAmount > 0);
+
 /** One fund and the accounts that hold its money, reloaded on focus. */
-export function useFund(id: string) {
-  const [fund, setFund] = useState<Fund>();
-  const [parts, setParts] = useState<FundBreakdown['accountBreakdown']>();
+export function useFund(id: string, saved = false) {
+  // `saved`: open on the saved copy or the list's row. Only for pages that show: a form or a
+  // money screen starts from the fresh record, so nothing old is saved over new.
+  const [fund, setFund] = useState(() =>
+    saved
+      ? (api.peek('/funds/{id}', { params: { id } }) ??
+        api.peek('/funds', { query: { includeArchived: false } })?.find((f) => f.id === id))
+      : undefined,
+  );
+  const [parts, setParts] = useState(() =>
+    saved ? held(api.peek('/funds/{id}/breakdown', { params: { id } })) : undefined,
+  );
   const load = useCallback(async () => {
     try {
       const [f, b] = await Promise.all([
@@ -140,7 +152,7 @@ export function useFund(id: string) {
         api.get('/funds/{id}/breakdown', { params: { id } }),
       ]);
       setFund(f.data);
-      setParts(b.data.accountBreakdown.filter((p) => p.allocatedAmount > 0));
+      setParts(held(b.data));
     } catch (e) {
       report(e);
     }

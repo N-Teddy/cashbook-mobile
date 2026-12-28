@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { api, type Template, type TemplateKind, type Transaction } from '@/api';
-import { AppText, Button, TextField, ToggleRow } from '@/components/ui';
+import { AppText, Button, ListOutline, TextField, ToggleRow } from '@/components/ui';
 import { useAccounts } from '@/features/accounts';
 import { useFunds } from '@/features/funds';
 import { Desk, FlowHead } from '@/features/home/desk';
@@ -97,7 +97,7 @@ export default function TemplateForm() {
   if (!d)
     return (
       <Desk title={t('templates.new')} onBack={() => router.back()}>
-        {null}
+        <ListOutline />
       </Desk>
     );
 

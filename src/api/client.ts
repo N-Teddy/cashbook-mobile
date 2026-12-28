@@ -99,6 +99,20 @@ function setReachable(value: boolean, saved = false) {
   for (const l of reachListeners) l();
 }
 
+/** GET calls still waiting for their answer: the app draws a thin line while there are some. */
+let loading = 0;
+const loadListeners = new Set<() => void>();
+export const isLoading = () => loading > 0;
+export function watchLoading(listener: () => void) {
+  loadListeners.add(listener);
+  return () => loadListeners.delete(listener);
+}
+function track(change: 1 | -1) {
+  const was = loading > 0;
+  loading += change;
+  if (was !== loading > 0) for (const l of loadListeners) l();
+}
+
 /** 401 codes that mean the access token itself is bad (JwtAuthGuard), so a refresh can help. */
 const TOKEN_ERRORS = new Set([
   'ERR_UNAUTHORIZED',
@@ -169,10 +183,29 @@ function savedAnswer<T>(key: string): ApiResult<T> | null {
   }
 }
 
+/**
+ * The last answer saved for a GET of the open profile, at once: a screen opens on it while the
+ * fresh one is on its way.
+ */
+export function peek<T>(path: string, query?: Query): T | undefined {
+  const profileId = hooks.credentials().profileId ?? '';
+  return savedAnswer<T>(`${profileId}|${currentLang()}|${buildUrl(path, query)}`)?.data;
+}
+
 export async function request<T>(
   path: string,
   options: RequestOptions = {},
 ): Promise<ApiResult<T>> {
+  if (options.method && options.method !== 'GET') return send<T>(path, options);
+  track(1);
+  try {
+    return await send<T>(path, options);
+  } finally {
+    track(-1);
+  }
+}
+
+async function send<T>(path: string, options: RequestOptions): Promise<ApiResult<T>> {
   const { method = 'GET', body, query, auth = true, signal, retried, headers: extra } = options;
   const lang = currentLang();
   const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': lang };
@@ -216,11 +249,11 @@ export async function request<T>(
     TOKEN_ERRORS.has(json?.errorCode) &&
     (await hooks.refresh())
   ) {
-    return request<T>(path, { ...options, retried: true });
+    return send<T>(path, { ...options, retried: true });
   }
   // A profile opened without a connection has no unlock token yet: get it, then replay.
   if (res.status === 423 && auth && !options.reunlocked && (await hooks.unlockAgain())) {
-    return request<T>(path, { ...options, reunlocked: true });
+    return send<T>(path, { ...options, reunlocked: true });
   }
   if (res.status === 423) hooks.onLocked();
 

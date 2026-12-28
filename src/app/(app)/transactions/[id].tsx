@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { api, type Transaction } from '@/api';
-import { AppText, Button, DashedLine, Notice } from '@/components/ui';
+import { AppText, Button, DashedLine, ListOutline, Notice } from '@/components/ui';
 import { useStepBack } from '@/features/accounts';
 import { noteOf, txLook, useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
@@ -46,7 +46,7 @@ export default function TransactionDetails() {
   if (!tx)
     return (
       <Desk title={t('tx.details')} onBack={() => router.back()}>
-        {null}
+        <ListOutline />
       </Desk>
     );
 

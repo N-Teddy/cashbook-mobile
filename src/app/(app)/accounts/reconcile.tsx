@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { api } from '@/api';
 import { SpotArt } from '@/art';
 import { Icon } from '@/components/icon';
-import { AppText, Button, DaySheet, Notice } from '@/components/ui';
+import { AppText, Button, DaySheet, ListOutline, Notice } from '@/components/ui';
 import { kindLine, useAccount, useStepBack } from '@/features/accounts';
 import { AccountDisc, Outcome } from '@/features/accounts/ui';
 import { useHomePrefs } from '@/features/home';
@@ -40,7 +40,7 @@ export default function Reconcile() {
   if (!account)
     return (
       <Desk title={t('accounts.reconcile')} onBack={() => router.back()}>
-        {null}
+        <ListOutline />
       </Desk>
     );
 

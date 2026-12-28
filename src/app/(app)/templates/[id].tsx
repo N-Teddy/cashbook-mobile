@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { StageArt } from '@/art';
-import { AppText, Button, Screen, sink, Title } from '@/components/ui';
+import { AppText, Button, ListOutline, Screen, sink, Title } from '@/components/ui';
 import { useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
 import { Panel, RoundButton, SectionLine } from '@/features/home/ui';
@@ -26,7 +26,7 @@ export default function TemplateDetail() {
   const { id, saved } = useLocalSearchParams<{ id: string; saved?: string }>();
   const { t, lang } = useI18n();
   const { hidden } = useHomePrefs();
-  const { template: tpl, reload } = useTemplate(id);
+  const { template: tpl, reload } = useTemplate(id, true);
   const tags = useTags();
   const { colors } = useTheme();
   const start = useTemplateSheet();
@@ -36,7 +36,7 @@ export default function TemplateDetail() {
   if (!tpl)
     return (
       <Desk title={t('templates.details')} onBack={() => router.back()}>
-        {null}
+        <ListOutline />
       </Desk>
     );
 

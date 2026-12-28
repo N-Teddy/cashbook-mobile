@@ -187,9 +187,12 @@ export function monthRange(back: number, now = new Date()) {
 const loadCategories = () =>
   api.get('/categories', { query: { includeArchived: true } }).then((r) => r.data);
 const loadTags = () => api.get('/tags', { query: { includeArchived: true } }).then((r) => r.data);
+const savedCategories = () => api.peek('/categories', { query: { includeArchived: true } });
+const savedTags = () => api.peek('/tags', { query: { includeArchived: true } });
 
-function useList<T>(load: () => Promise<T[]>) {
-  const [items, setItems] = useState<T[]>();
+function useList<T>(load: () => Promise<T[]>, saved: () => T[] | undefined) {
+  // Opens on the saved copy while the fresh one is on its way.
+  const [items, setItems] = useState(saved);
   const [failed, setFailed] = useState(false);
   const reload = useCallback(async () => {
     try {
@@ -212,11 +215,14 @@ function useList<T>(load: () => Promise<T[]>) {
 }
 
 /** Every category the profile can see, archived and hidden ones included; reloads on focus. */
-export const useCategories = () => useList<Category>(loadCategories);
-export const useTags = () => useList<Tag>(loadTags);
+export const useCategories = () => useList<Category>(loadCategories, savedCategories);
+export const useTags = () => useList<Tag>(loadTags, savedTags);
 /** The list of one kind, for the screens both kinds share. */
 export const useLabels = (kind: Kind) =>
-  useList<Label>(kind === 'category' ? loadCategories : loadTags);
+  useList<Label>(
+    kind === 'category' ? loadCategories : loadTags,
+    kind === 'category' ? savedCategories : savedTags,
+  );
 
 /** Archive, restore, hide or show a label. */
 export const setState = (

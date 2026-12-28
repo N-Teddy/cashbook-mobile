@@ -1,8 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import { api, type PageMeta } from '@/api';
-import { Button, EmptyState } from '@/components/ui';
+import { Button, EmptyState, ListOutline } from '@/components/ui';
 import { type Period, periodRange, useAccounts } from '@/features/accounts';
 import { HeroTile } from '@/features/accounts/hero';
 import { AccountStamp, Chips } from '@/features/accounts/ui';
@@ -18,7 +18,6 @@ import { type TxQuery, useTransactions } from '@/features/transactions';
 import { report as reportError } from '@/feedback';
 import { useI18n } from '@/i18n';
 import { formatDate, formatMoney } from '@/lib/format';
-import { useTheme } from '@/theme';
 
 const PERIODS = ['month', 'lastMonth', 'all'] as const satisfies readonly Period[];
 
@@ -38,7 +37,6 @@ async function addedTo(query: TxQuery) {
 export default function FundSpending() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, lang } = useI18n();
-  const { colors } = useTheme();
   const { hidden } = useHomePrefs();
   const { profile } = useActiveProfile();
   const { fund } = useFund(id);
@@ -96,9 +94,7 @@ export default function FundSpending() {
           action={<Button kind="secondary" label={t('common.retry')} onPress={reload} />}
         />
       ) : null}
-      {!report && !failed ? (
-        <ActivityIndicator color={colors.green} style={{ marginTop: 60 }} />
-      ) : null}
+      {!report && !failed ? <ListOutline onRetry={reload} /> : null}
       {report && fund ? (
         <>
           <FundHero
@@ -171,12 +167,12 @@ export default function FundSpending() {
                 />
               ) : null}
               {list.hasMore ? (
-                <Button
-                  kind="secondary"
-                  label={t('accounts.loadMore')}
-                  loading={list.loading}
-                  onPress={list.more}
-                />
+                list.loading ? (
+                  // The next page lands where these rows are.
+                  <ListOutline top={0} />
+                ) : (
+                  <Button kind="secondary" label={t('accounts.loadMore')} onPress={list.more} />
+                )
               ) : null}
             </>
           ) : (

@@ -81,6 +81,9 @@ export function useTransactions(query: TxQuery = {}) {
   const key = JSON.stringify(query);
   // The query the entries on screen answer.
   const shown = useRef<string>(undefined);
+  // What the list is of. Words being typed narrow the same list, so its rows stay until the answer.
+  const scope = JSON.stringify({ ...query, search: undefined });
+  const [shownScope, setShownScope] = useState<string>();
 
   const load = useCallback(
     async (n: number) => {
@@ -93,6 +96,7 @@ export function useTransactions(query: TxQuery = {}) {
         if (mine !== latest.current) return;
         const meta = r.meta as PageMeta | undefined;
         shown.current = key;
+        setShownScope(scope);
         setItems((cur) => (n === 1 ? r.data : [...(cur ?? []), ...r.data]));
         setPage({
           current: n,
@@ -110,7 +114,7 @@ export function useTransactions(query: TxQuery = {}) {
         if (mine === latest.current) setLoading(false);
       }
     },
-    [key],
+    [key, scope],
   );
 
   useFocusEffect(
@@ -121,7 +125,8 @@ export function useTransactions(query: TxQuery = {}) {
   useRetryOnline(() => load(1));
 
   return {
-    items,
+    // Another month's or filter's entries are not shown under this one's name: the list waits.
+    items: shownScope === scope ? items : undefined,
     total: page.total,
     hasMore: page.current < page.pages,
     loading,

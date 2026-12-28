@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Person } from '@/api';
 import { Icon } from '@/components/icon';
-import { AppText, Button, EmptyState, Title } from '@/components/ui';
+import { AppText, Button, EmptyState, ListOutline, Title } from '@/components/ui';
 import { Chips, Fab } from '@/features/accounts/ui';
 import { useHomePrefs } from '@/features/home';
 import { Panel, RoundButton } from '@/features/home/ui';
@@ -74,7 +74,7 @@ export default function People() {
           <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.green} />
         }
       >
-        {!people && !failed && <ActivityIndicator color={colors.green} style={{ marginTop: 60 }} />}
+        {!people && !failed && <ListOutline onRetry={reload} />}
         {!people && failed && (
           <EmptyState
             icon="warn"

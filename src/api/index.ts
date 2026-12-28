@@ -1,4 +1,4 @@
-import { type ApiResult, request } from './client';
+import { type ApiResult, peek, request } from './client';
 import type { paths } from './schema';
 
 export { API_URL, ApiError, type ApiResult } from './client';
@@ -10,6 +10,7 @@ export { API_URL, ApiError, type ApiResult } from './client';
 export interface ApiResponses {
   'post /auth/refresh': { accessToken: string; refreshToken: string };
   'post /auth/logout': null;
+  'post /auth/logout-all': null;
   'post /auth/register': AuthResponse;
   'post /auth/login': AuthResponse;
   'post /auth/verify-email': AuthResponse;
@@ -22,6 +23,8 @@ export interface ApiResponses {
   'post /profiles': Profile;
   'patch /profiles/{id}': Profile;
   'post /profiles/{id}/avatar': Profile;
+  'delete /profiles/{id}': null;
+  'post /profiles/{id}/set-default': Profile;
   'post /profiles/{id}/verify-pin': { valid: boolean; unlockToken?: string };
   'post /profiles/{id}/change-pin': null;
   'post /auth/change-password': null;
@@ -198,6 +201,9 @@ export type Profile = {
   isDefault: boolean;
   isLockEnabled: boolean;
   isBiometricEnabled: boolean;
+  /** Only on the list (GET /profiles): what the profile holds, to say what a delete erases. */
+  accountCount?: number;
+  entryCount?: number;
 };
 
 /** modules/reference: countries.data.ts */
@@ -592,6 +598,17 @@ function caller<M extends Method>(method: M) {
  */
 export const api = {
   get: caller('get'),
+  /** The saved answer of a `get`, at once and without a request: what a screen opens on. */
+  peek: <P extends PathFor<'get'>>(
+    path: P,
+    ...[options]: Args<Op<'get', P>>
+  ): ResponseOf<'get', P> | undefined => {
+    const { params, query } = (options ?? {}) as {
+      params?: Record<string, unknown>;
+      query?: Parameters<typeof peek>[1];
+    };
+    return peek(fillPath(path, params), query);
+  },
   post: caller('post'),
   patch: caller('patch'),
   put: caller('put'),

@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { FundType } from '@/api';
-import { BottomSheet, Button, EmptyState, Title } from '@/components/ui';
+import { BottomSheet, Button, EmptyState, ListOutline, Title } from '@/components/ui';
 import { sumBalances, useAccounts } from '@/features/accounts';
 import { HeroBar, HeroTile } from '@/features/accounts/hero';
 import { ChoiceBox, Fab, MoneyTabs } from '@/features/accounts/ui';
@@ -86,7 +86,7 @@ export function FundsHome() {
           <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.green} />
         }
       >
-        {!funds && !failed && <ActivityIndicator color={colors.green} style={{ marginTop: 60 }} />}
+        {!funds && !failed && <ListOutline onRetry={reload} />}
         {!funds && failed && (
           <EmptyState
             icon="warn"

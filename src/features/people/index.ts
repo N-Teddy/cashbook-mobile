@@ -108,7 +108,8 @@ export function personEntry(tx: Pick<Transaction, 'type' | 'amount'>): {
 
 /** Active (or all) people, reloaded each time the screen comes into view. */
 export function usePeople(includeArchived = false) {
-  const [people, setPeople] = useState<Person[]>();
+  // Opens on the saved copy while the fresh one is on its way.
+  const [people, setPeople] = useState(() => api.peek('/people', { query: { includeArchived } }));
   const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {
     try {
@@ -128,8 +129,15 @@ export function usePeople(includeArchived = false) {
 }
 
 /** One person with their balance, reloaded on focus. */
-export function usePerson(id: string) {
-  const [person, setPerson] = useState<Person>();
+export function usePerson(id: string, saved = false) {
+  // `saved`: open on the saved copy or the list's row. Only for pages that show: a form or a
+  // money screen starts from the fresh record, so nothing old is saved over new.
+  const [person, setPerson] = useState(() =>
+    saved
+      ? (api.peek('/people/{id}', { params: { id } }) ??
+        api.peek('/people', { query: { includeArchived: false } })?.find((p) => p.id === id))
+      : undefined,
+  );
   const load = useCallback(async () => {
     if (!id) return; // the add form has no person
     try {

@@ -1,9 +1,17 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import type { Category, Tag } from '@/api';
 import { Icon } from '@/components/icon';
-import { AppText, BottomSheet, Button, EmptyState, rowTint, SearchField } from '@/components/ui';
+import {
+  AppText,
+  BottomSheet,
+  Button,
+  EmptyState,
+  ListOutline,
+  rowTint,
+  SearchField,
+} from '@/components/ui';
 import { useStepBack } from '@/features/accounts';
 import { Fab } from '@/features/accounts/ui';
 import { Desk } from '@/features/home/desk';
@@ -38,7 +46,6 @@ export default function Labels() {
   const kind = kindOf(params.kind);
   const view = params.view === 'archived' || params.view === 'hidden' ? params.view : null;
   const { t } = useI18n();
-  const { colors } = useTheme();
   const { items, failed, reload } = useLabels(kind);
   const [searching, setSearching] = useState(false);
   const [q, setQ] = useState('');
@@ -99,7 +106,7 @@ export default function Labels() {
           action={<Button kind="secondary" label={t('common.retry')} onPress={reload} />}
         />
       ) : (
-        <ActivityIndicator color={colors.green} style={{ marginTop: 60 }} />
+        <ListOutline onRetry={reload} />
       );
     if (view) {
       const set = items.filter((x) => (view === 'archived' ? x.archivedAt : x.hidden));

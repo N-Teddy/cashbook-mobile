@@ -18,6 +18,7 @@
 | 12 | Refactor and structure | todo |
 | 13 | Release blockers | fixed and tried 28 Dec, see section 13 for what is left |
 | 14 | Design fixes before launch | seven fixes, tried on the phone 28 Dec in dark and light, small phone approximated, see section 14 |
+| 15 | Settings, lend and borrow from the + button, loading states | built 28 Dec, checked with lint, types and tests only: nothing tried on the phone yet, see section 15 |
 
 ## 1. Transactions and Ledger
 
@@ -598,7 +599,98 @@ Still to try:
   screens and Welcome between 640 and 760 tall, also with a large font size.
 - The first account row on a short screen: the "Add account" button covers its right end until
   the list is scrolled.
-- Stepping to another month keeps the previous month's entries on screen under the new title
-  until the answer comes (a fraction of a second here, longer on a slow connection). Decide whether
-  the outline should show instead; search-as-you-type uses the same loader and should not flicker.
+- Stepping to another month: decided in section 15 (the outline shows, the previous month's entries
+  no longer stay under the new title; typing in a search keeps its rows). To try there.
 - Dark mode for the short-screen PIN pad and Welcome (they were tried in light only).
+
+## 15. Settings, lend and borrow from the + button, loading states (28 Dec)
+
+The three designs added to the prototype on 28 Dec (`settings.js`, the "Lend and borrow" list in
+`people.js`, `loading.js`). Built and checked with lint, types and tests only. **Nothing in this
+section was tried on the phone.**
+
+Before trying:
+
+- Rebuild the dev app (`pnpm android`): four native packages were added (`expo-notifications`,
+  `expo-sharing`, `expo-print`, `expo-file-system`). The dev app installed before them stops at
+  the first screen that needs one. The store build needs a new build too, an update over the air
+  cannot carry them.
+- Run the API from `next-modules` with its change: `GET /profiles` now also answers
+  `accountCount` and `entryCount` (called once against the local API: both come back).
+
+Decided while building, to confirm:
+
+- "Lock again" starts on "After 1 minute", not "Right away" as the prototype's sample shows: a
+  lock closes the open pages, so "Right away" loses a half-filled form each time the user looks at
+  another app. "Right away" is one tap away.
+- "Privacy" and "Terms" are not shown: there are no addresses to open yet. Fill `LEGAL` in
+  `src/features/settings/index.ts` and the two rows appear.
+- The reminder's time is a whole hour, 06:00 to 23:00.
+- With "Skip when I already recorded" on, the reminders of the next 14 days are planned each time
+  the app is opened or left. A phone that does not open the app for 14 days gets no reminder after
+  that, and an entry recorded on another phone does not cancel today's.
+- The reminder can come some minutes after the hour: the app does not ask for Android's exact
+  alarm access, which is off by default on recent Android and is meant for clocks and calendars.
+- The reminder has no icon of its own yet: Android draws the app icon in one colour, which can
+  come out as a plain square. It needs a white-on-transparent picture given to the
+  `expo-notifications` plugin in `app.json` (`icon`), then a new build.
+- An edit form and a money screen (reconcile, move, record) still wait for the fresh record: only
+  pages that show open on the saved copy, so an old copy can never be saved over a newer one.
+
+Still to try, Lend and borrow from the + button:
+
+- With people: + then "Lend money" or "Borrow money" lists the people in the sheet; search; a tap
+  opens the record page for that person with the kind chosen; back returns to the list.
+- A name no one has: "Add “name”" opens the person form with the name filled, "Save and continue"
+  goes on to the amount.
+- With nobody in People: "Add the person first" with its two ways (contacts, by hand) and "Not
+  now"; choosing several contacts, then the loan for the last one.
+- Leaving the half-filled person form asks before discarding and comes back to the sheet.
+- French for all of it.
+
+Still to try, Settings:
+
+- The hub: green card with picture, name, country and currency; "Name and photo" and "Profile
+  lock" (amber when there is no lock); language and appearance sheets; "Hide balances"; "Home
+  shortcuts"; the version at the foot. Light and dark, English and French, a small phone.
+- Name and photo: rename, change and remove the picture, the locked country and currency field.
+- Profile lock: set a PIN, change it, remove it, fingerprint on and off, the page when there is no
+  PIN. "Lock again": each of the four choices, with the app left for less and for more than the
+  time, and while a system screen the app opened is in front (photo picker, fingerprint, share
+  sheet, notification permission): these must not lock. "Forgot the PIN? Reset it by email" locks
+  the profile and lands on the reset pages.
+- Daily reminder: turning it on asks the phone's permission (Android 13 and later); refusing shows
+  the notice with "Open phone settings"; the notification comes at the hour chosen, in the app's
+  language; a tap opens the app; with "skip" on and an entry recorded today, none comes.
+- Profiles: switch to another one (locked and open), "Make default", delete with the counts of
+  accounts and entries, a locked profile asks its PIN first, deleting the profile in use returns to
+  the profile list, the only profile cannot be deleted, "Create a profile".
+- Password: change it, wrong current password.
+- "Sign out everywhere": confirm, then this phone is signed out too; a second phone signed in with
+  the same account must be asked to sign in again.
+- Export: each period, the count shown before exporting, CSV opened in a spreadsheet in English
+  and in French (semicolons and decimal commas in French, accents right), PDF, "Include notes and
+  tags" on and off, a period with no entries, more than 100 entries, the share sheet cancelled.
+- Delete account: the list of what is erased with its counts, "Export your entries first", then
+  the deletion itself on a throwaway account.
+- Sign out from the hub.
+
+Still to try, loading states (slow the connection down to see them):
+
+- Lists and pages: nothing for the first fifth of a second, then three fading outline rows where
+  the spinner or the blank page was (Home, Accounts, People, Funds, Shared funds, Places,
+  Collections, Templates, Labels, Reports, statements and histories, the side menu's profiles, the
+  people list of the + sheet). After about 8 seconds: "Still loading" with "Try again".
+- Saved copy first: Home, the lists and the pages of an account, person, fund, shared fund, place,
+  collection and template open at once on what the phone already has (a page never opened before
+  opens on its row of the list), then the fresh figures replace it. Check nothing jumps badly, and
+  that a fund's number of accounts is not said before it is known.
+- The thin moving line under the status bar while an answer is on its way; still, not moving, with
+  "Remove animations" on in the phone's settings.
+- Ledger: another month or another filter goes back to the outline, never the previous month's
+  entries under the new title; typing in a search keeps the rows until the answer comes, with no
+  flicker.
+- "Load more": outline rows where the next entries will land.
+- The record buttons say "Recording…" while the entry is saved (expense and income, transfer,
+  lend and borrow).
+- After signing out and in with another account, nothing of the first account shows for a moment.

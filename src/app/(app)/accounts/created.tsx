@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { AccountArt, SpotArt, StandArt } from '@/art';
-import { Screen } from '@/components/ui';
+import { ListOutline, Screen } from '@/components/ui';
 import { lookOf, useAccount } from '@/features/accounts';
 import { Outcome } from '@/features/accounts/ui';
 import { Line } from '@/features/people/ui';
@@ -13,7 +13,12 @@ export default function Created() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, lang } = useI18n();
   const { account } = useAccount(id);
-  if (!account) return <Screen>{null}</Screen>;
+  if (!account)
+    return (
+      <Screen>
+        <ListOutline />
+      </Screen>
+    );
   const art = ACCOUNT_KINDS.find((k) => k.art === lookOf(account).icon)?.art;
   return (
     <Outcome

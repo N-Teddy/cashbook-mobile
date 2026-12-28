@@ -2,7 +2,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { type ComponentProps, useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { type Account, type ApiResult, api, type PageMeta, type Transaction } from '@/api';
-import { BottomSheet, Button, EmptyState, Notice } from '@/components/ui';
+import { BottomSheet, Button, EmptyState, ListOutline, Notice } from '@/components/ui';
 import { blockedReason, entryType, useAccount, useAccounts } from '@/features/accounts';
 import { BalanceHero } from '@/features/accounts/hero';
 import { AccountPicker } from '@/features/accounts/ui';
@@ -22,7 +22,7 @@ export default function AccountDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, lang } = useI18n();
   const { hidden } = useHomePrefs();
-  const { account, reload } = useAccount(id);
+  const { account, reload } = useAccount(id, true);
   const { accounts } = useAccounts();
   const { funds, shares } = useFundShares();
   const record = (kind: 'income' | 'expense') =>
@@ -52,7 +52,7 @@ export default function AccountDetail() {
   if (!account)
     return (
       <Desk title={t('accounts.detailTitle')} onBack={() => router.back()}>
-        {null}
+        <ListOutline />
       </Desk>
     );
 

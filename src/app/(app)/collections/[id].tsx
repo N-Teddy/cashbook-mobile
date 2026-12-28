@@ -39,7 +39,7 @@ export default function CollectionDetail() {
   const { colors } = useTheme();
   const { hidden } = useHomePrefs();
   const { profile } = useActiveProfile();
-  const { collection: c, failed, reload } = useCollection(id);
+  const { collection: c, failed, reload } = useCollection(id, true);
   const { focus, reload: reloadFocus } = useFocusCollection();
   const summary = useCollectionSummary(id);
   const { items, total } = useTransactions({ collectionId: id });

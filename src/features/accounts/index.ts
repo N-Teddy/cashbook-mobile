@@ -71,7 +71,10 @@ export function matches(a: Account, query: string) {
 
 /** The profile's accounts, reloaded each time the screen comes into view. */
 export function useAccounts(includeArchived = false) {
-  const [accounts, setAccounts] = useState<Account[]>();
+  // Opens on the saved copy while the fresh one is on its way.
+  const [accounts, setAccounts] = useState(() =>
+    api.peek('/accounts', { query: { includeArchived } }),
+  );
   const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {
     try {
@@ -92,8 +95,15 @@ export function useAccounts(includeArchived = false) {
 }
 
 /** One account, reloaded on focus (after editing, reconciling, transferring). */
-export function useAccount(id: string) {
-  const [account, setAccount] = useState<Account>();
+export function useAccount(id: string, saved = false) {
+  // `saved`: open on the saved copy or the list's row. Only for pages that show: a form or a
+  // money screen starts from the fresh record, so nothing old is saved over new.
+  const [account, setAccount] = useState(() =>
+    saved
+      ? (api.peek('/accounts/{id}', { params: { id } }) ??
+        api.peek('/accounts', { query: { includeArchived: false } })?.find((a) => a.id === id))
+      : undefined,
+  );
   const load = useCallback(async () => {
     try {
       setAccount((await api.get('/accounts/{id}', { params: { id } })).data);

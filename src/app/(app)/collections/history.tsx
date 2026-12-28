@@ -1,8 +1,15 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import { api, type Collection, type Transaction } from '@/api';
-import { AppText, BottomSheet, Button, EmptyState, SearchField } from '@/components/ui';
+import {
+  AppText,
+  BottomSheet,
+  Button,
+  EmptyState,
+  ListOutline,
+  SearchField,
+} from '@/components/ui';
 import { useStepBack } from '@/features/accounts';
 import { isOpen, matchesCollection, useCollection, useCollections } from '@/features/collections';
 import {
@@ -27,7 +34,6 @@ import { useHistoryFilter } from '@/features/transactions/history';
 import { FilterPill, FlowTotals, SelectMark } from '@/features/transactions/ui';
 import { useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
-import { useTheme } from '@/theme';
 
 type Sheet = 'manage' | 'move' | 'confirmMove' | 'remove' | 'conflict' | null;
 
@@ -39,7 +45,6 @@ export default function CollectionHistory() {
   const { id, adding } = useLocalSearchParams<{ id: string; adding?: string }>();
   const add = adding === '1';
   const { t } = useI18n();
-  const { colors } = useTheme();
   const { hidden } = useHomePrefs();
   const { profile } = useActiveProfile();
   const { collection } = useCollection(id);
@@ -223,7 +228,7 @@ export default function CollectionHistory() {
           text={t(add ? 'collections.noOtherText' : 'places.noTxHereText')}
         />
       ) : null}
-      {loading && <ActivityIndicator color={colors.green} style={{ marginVertical: 20 }} />}
+      {loading && <ListOutline />}
       {hasMore && !loading && (
         <View style={{ marginTop: 12 }}>
           <Button kind="secondary" label={t('accounts.loadMore')} onPress={more} />

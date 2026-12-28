@@ -1,8 +1,8 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import { api, type DebtSummary } from '@/api';
-import { Button, EmptyState } from '@/components/ui';
+import { Button, EmptyState, ListOutline } from '@/components/ui';
 import { useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
 import { SectionLine, TransactionDays } from '@/features/home/ui';
@@ -14,13 +14,11 @@ import { FilterPill } from '@/features/transactions/ui';
 import { report } from '@/feedback';
 import { useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
-import { useTheme } from '@/theme';
 
 /** Every entry with one person, by day, and the running totals (design pHistory). */
 export default function PersonHistory() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, lang } = useI18n();
-  const { colors } = useTheme();
   const { hidden } = useHomePrefs();
   const { profile } = useActiveProfile();
   const { person } = usePerson(id);
@@ -67,9 +65,7 @@ export default function PersonHistory() {
       <View style={{ height: 8 }} />
       <FilterPill list={id} />
       <SectionLine title={t('people.allEntries')} />
-      {!items && !failed ? (
-        <ActivityIndicator color={colors.green} style={{ marginTop: 30 }} />
-      ) : null}
+      {!items && !failed ? <ListOutline onRetry={reload} /> : null}
       {!items && failed ? (
         <EmptyState
           icon="warn"
@@ -101,7 +97,12 @@ export default function PersonHistory() {
         />
       ) : null}
       {hasMore ? (
-        <Button kind="secondary" label={t('accounts.loadMore')} loading={loading} onPress={more} />
+        loading ? (
+          // The next page lands where these rows are.
+          <ListOutline top={0} />
+        ) : (
+          <Button kind="secondary" label={t('accounts.loadMore')} onPress={more} />
+        )
       ) : null}
     </Desk>
   );

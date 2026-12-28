@@ -96,7 +96,10 @@ export function focusUntil(d: Duration, endDate: string | null, day: string, now
 }
 
 export function useCollections(includeArchived = false) {
-  const [collections, setCollections] = useState<Collection[]>();
+  // Opens on the saved copy while the fresh one is on its way.
+  const [collections, setCollections] = useState(() =>
+    api.peek('/collections', { query: { includeArchived } }),
+  );
   const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {
     try {
@@ -116,8 +119,15 @@ export function useCollections(includeArchived = false) {
   return { collections, failed, reload: load };
 }
 
-export function useCollection(id: string) {
-  const [collection, setCollection] = useState<Collection>();
+export function useCollection(id: string, saved = false) {
+  // `saved`: open on the saved copy or the list's row. Only for pages that show: a form or a
+  // money screen starts from the fresh record, so nothing old is saved over new.
+  const [collection, setCollection] = useState(() =>
+    saved
+      ? (api.peek('/collections/{id}', { params: { id } }) ??
+        api.peek('/collections', { query: { includeArchived: false } })?.find((c) => c.id === id))
+      : undefined,
+  );
   const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {
     try {

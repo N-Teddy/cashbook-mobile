@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import type { ReportSummary } from '@/api';
-import { AppText, Button, DashedLine, EmptyState, rowTint } from '@/components/ui';
+import { AppText, Button, DashedLine, EmptyState, ListOutline, rowTint } from '@/components/ui';
 import { useAccounts } from '@/features/accounts';
 import { AccountStamp } from '@/features/accounts/ui';
 import { useHomePrefs } from '@/features/home';
@@ -153,7 +153,6 @@ export function CategoryBars({
 /** Its loading and "could not load" states, in place of a report that is not there yet. */
 export function ReportWait({ failed, reload }: { failed: boolean; reload: () => void }) {
   const { t } = useI18n();
-  const { colors } = useTheme();
   return failed ? (
     <EmptyState
       icon="warn"
@@ -161,7 +160,7 @@ export function ReportWait({ failed, reload }: { failed: boolean; reload: () => 
       action={<Button kind="secondary" label={t('common.retry')} onPress={reload} />}
     />
   ) : (
-    <ActivityIndicator color={colors.green} style={{ marginTop: 60 }} />
+    <ListOutline onRetry={reload} />
   );
 }
 

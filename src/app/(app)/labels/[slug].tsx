@@ -11,7 +11,15 @@ import {
 } from '@/api';
 import { StageArt } from '@/art';
 import { Icon, type IconName } from '@/components/icon';
-import { AppText, BottomSheet, Button, EmptyState, ListRow, Notice } from '@/components/ui';
+import {
+  AppText,
+  BottomSheet,
+  Button,
+  EmptyState,
+  ListOutline,
+  ListRow,
+  Notice,
+} from '@/components/ui';
 import { useStepBack } from '@/features/accounts';
 import type { Tint } from '@/features/home';
 import { useHomePrefs } from '@/features/home';
@@ -119,7 +127,7 @@ export default function LabelDetail() {
   if (!item)
     return (
       <Desk title={t(`labels.${kind}.one`)} onBack={() => router.back()}>
-        {null}
+        <ListOutline />
       </Desk>
     );
 
@@ -334,12 +342,12 @@ export default function LabelDetail() {
         {list(rows, entries.hasMore)}
         {entries.hasMore ? (
           <View style={{ marginTop: 12 }}>
-            <Button
-              kind="secondary"
-              label={t('accounts.loadMore')}
-              loading={entries.loading}
-              onPress={entries.more}
-            />
+            {entries.loading ? (
+              // The next page lands where these rows are.
+              <ListOutline top={0} />
+            ) : (
+              <Button kind="secondary" label={t('accounts.loadMore')} onPress={entries.more} />
+            )}
           </View>
         ) : null}
         {sheets}

@@ -1,7 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
-import { AppText, BottomSheet, Button, EmptyState, SearchField } from '@/components/ui';
+import { View } from 'react-native';
+import {
+  AppText,
+  BottomSheet,
+  Button,
+  EmptyState,
+  ListOutline,
+  SearchField,
+} from '@/components/ui';
 import { PERIODS, type Period, periodRange, useAccounts } from '@/features/accounts';
 import { Chips, ChoiceBox } from '@/features/accounts/ui';
 import { balanceOf, useFund } from '@/features/funds';
@@ -14,7 +21,6 @@ import { filterQuery, useLedgerFilter, useTransactions } from '@/features/transa
 import { FilterPill } from '@/features/transactions/ui';
 import { useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
-import { useTheme } from '@/theme';
 
 // What the ledger can tell apart: money in (a contribution), an expense, money moved out.
 const TYPES = ['all', 'contribution', 'expense', 'transfer'] as const;
@@ -25,7 +31,6 @@ const ALL = 'all';
 export default function FundStatement() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, lang } = useI18n();
-  const { colors } = useTheme();
   const { hidden } = useHomePrefs();
   const { profile } = useActiveProfile();
   const { fund } = useFund(id);
@@ -80,9 +85,7 @@ export default function FundStatement() {
       </View>
       <FilterPill list={`fund-${id}`} />
       <SectionLine title={t(`funds.entryTypes.${filter}`)} />
-      {!items && !failed ? (
-        <ActivityIndicator color={colors.green} style={{ marginVertical: 20 }} />
-      ) : null}
+      {!items && !failed ? <ListOutline onRetry={reload} /> : null}
       {!items && failed ? (
         <EmptyState
           icon="warn"
@@ -114,7 +117,12 @@ export default function FundStatement() {
         />
       ) : null}
       {hasMore ? (
-        <Button kind="secondary" label={t('accounts.loadMore')} loading={loading} onPress={more} />
+        loading ? (
+          // The next page lands where these rows are.
+          <ListOutline top={0} />
+        ) : (
+          <Button kind="secondary" label={t('accounts.loadMore')} onPress={more} />
+        )
       ) : null}
 
       <BottomSheet

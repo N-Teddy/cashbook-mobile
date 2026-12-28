@@ -228,6 +228,7 @@ export default function RecordTransaction() {
         <Button
           label={t(incoming ? 'tx.saveIncome' : 'tx.saveExpense')}
           loading={busy}
+          busyLabel={t('common.recording')}
           disabled={!account}
           onPress={save}
         />

@@ -2,9 +2,9 @@ import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { Icon, type IconName } from '@/components/icon';
-import { AppText, Button, DashedLine, EmptyState, Title } from '@/components/ui';
+import { AppText, Button, DashedLine, EmptyState, ListOutline, Title } from '@/components/ui';
 import { type Tint, useHomePrefs } from '@/features/home';
-import { Amount, Panel, SectionLine, STITCH, Token, TransactionDays } from '@/features/home/ui';
+import { Amount, SectionLine, STITCH, Token, TransactionDays } from '@/features/home/ui';
 import { mix } from '@/features/labels';
 import { HeroPanel, Ring } from '@/features/profiles/ui';
 import { useI18n } from '@/i18n';
@@ -101,7 +101,7 @@ export function EntryList({
         action={<Button kind="secondary" label={t('common.retry')} onPress={reload} />}
       />
     ) : (
-      <LoadingDay />
+      <ListOutline onRetry={reload} />
     );
   if (!items.length) return <EmptyState art="lens" {...none} />;
   return (
@@ -116,44 +116,14 @@ export function EntryList({
         onPress={(tx) => router.push({ pathname: '/transactions/[id]', params: { id: tx.id } })}
       />
       {hasMore ? (
-        <Button kind="secondary" label={t('accounts.loadMore')} loading={loading} onPress={more} />
+        loading ? (
+          // The next page lands where these rows are.
+          <ListOutline top={0} />
+        ) : (
+          <Button kind="secondary" label={t('accounts.loadMore')} onPress={more} />
+        )
       ) : null}
     </>
-  );
-}
-
-/** The outline of a day of entries while the first page loads: the list takes its place, nothing jumps. */
-function LoadingDay() {
-  const { t } = useI18n();
-  const { colors } = useTheme();
-  const bar = (width: number, height = 11) => (
-    <View style={{ width, height, borderRadius: 6, backgroundColor: colors.line }} />
-  );
-  return (
-    <View accessible accessibilityRole="progressbar" accessibilityLabel={t('common.loading')}>
-      {/* The room of the "n entries" line (SectionLine). */}
-      <View style={{ marginTop: 14, marginBottom: 8, minHeight: 29, justifyContent: 'center' }}>
-        {bar(96, 13)}
-      </View>
-      <Panel style={{ paddingHorizontal: 16, paddingTop: 17, paddingBottom: 5 }}>
-        {bar(120)}
-        {[0, 1, 2].map((i) => (
-          <View
-            key={i}
-            style={{ minHeight: 62, flexDirection: 'row', alignItems: 'center', gap: 11 }}
-          >
-            <View
-              style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.line }}
-            />
-            <View style={{ flex: 1, gap: 8 }}>
-              {bar(130)}
-              {bar(84, 9)}
-            </View>
-            {bar(62)}
-          </View>
-        ))}
-      </Panel>
-    </View>
   );
 }
 

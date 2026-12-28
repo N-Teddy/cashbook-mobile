@@ -10,6 +10,7 @@ import {
   Button,
   ChoiceField,
   DateField,
+  ListOutline,
   Notice,
   sink,
   TextField,
@@ -50,7 +51,7 @@ function EditLoader({ id }: { id: string }) {
   if (collection) return <Editor c={collection} />;
   return (
     <Desk title={t('collections.editTitle')} onBack={() => router.back()}>
-      {null}
+      <ListOutline />
     </Desk>
   );
 }

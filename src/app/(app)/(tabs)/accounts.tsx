@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AccountType } from '@/api';
-import { BottomSheet, Button, EmptyState, Title } from '@/components/ui';
+import { BottomSheet, Button, EmptyState, ListOutline, Title } from '@/components/ui';
 import { useAccounts } from '@/features/accounts';
 import { BalanceHero } from '@/features/accounts/hero';
 import { AccountCard, ChoiceBox, Fab, MoneyTabs } from '@/features/accounts/ui';
@@ -82,9 +82,7 @@ function AccountsHome() {
           <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.green} />
         }
       >
-        {!accounts && !failed && (
-          <ActivityIndicator color={colors.green} style={{ marginTop: 60 }} />
-        )}
+        {!accounts && !failed && <ListOutline onRetry={reload} />}
         {!accounts && failed && (
           <EmptyState
             icon="warn"

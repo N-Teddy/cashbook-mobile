@@ -250,13 +250,13 @@ export function SheetToken({ icon, tint }: { icon: IconName; tint: Tint }) {
  * Asks before a Back that would throw away what was typed in a money form: the handler for the
  * back button, and the sheet to render. Android back asks too.
  */
-export function useDiscard(dirty: boolean) {
+export function useDiscard(dirty: boolean, leave: () => void = () => router.back()) {
   const { t } = useI18n();
   const [asking, setAsking] = useState(false);
   const ask = useCallback(() => setAsking(true), []);
   useStepBack(dirty && !asking, ask);
   return {
-    back: () => (dirty ? ask() : router.back()),
+    back: () => (dirty ? ask() : leave()),
     sheet: (
       <PersonConfirm
         visible={asking}
@@ -266,7 +266,7 @@ export function useDiscard(dirty: boolean) {
         text={t('tx.discardText')}
         action={t('tx.discard')}
         danger
-        onConfirm={() => router.back()}
+        onConfirm={leave}
         onClose={() => setAsking(false)}
         other={{ label: t('tx.keepEditing'), onPress: () => setAsking(false) }}
       />

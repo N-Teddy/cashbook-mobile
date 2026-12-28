@@ -21,13 +21,13 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { api, type Profile } from '@/api';
 import { Icon, type IconName } from '@/components/icon';
 import { Logo } from '@/components/logo';
-import { AppText, BottomSheet, Button, Heading, sink, Toggle } from '@/components/ui';
-import { fetchProfiles, loadCountries, openProfile, useLoad } from '@/features/profiles';
+import { AppText, BottomSheet, Button, Heading, ListOutline, sink, Toggle } from '@/components/ui';
+import { lockKey, openProfile, useProfiles } from '@/features/profiles';
 import { Avatar } from '@/features/profiles/ui';
 import { report } from '@/feedback';
 import { useI18n } from '@/i18n';
 import { LANGS } from '@/i18n/translate';
-import { clearProfile, getSession, selectProfile, signOut, useSession } from '@/session';
+import { clearProfile, getSession, selectProfile, signOut } from '@/session';
 import { useTheme } from '@/theme';
 import { setHomePrefs, useHomePrefs } from './index';
 import {
@@ -375,20 +375,6 @@ function PanelHead({ title, onBack }: { title: string; onBack: () => void }) {
   );
 }
 
-/** Profiles of this account and country names, for the cards. */
-function useProfiles() {
-  const { session } = useSession();
-  const { data: profiles, reload } = useLoad(fetchProfiles);
-  const { data: countries, reload: reloadCountries } = useLoad(loadCountries);
-  const { lang } = useI18n();
-  // The drawer stays mounted through a language switch: fetch the names again (cached per language).
-  // biome-ignore lint/correctness/useExhaustiveDependencies: lang is the trigger
-  useEffect(reloadCountries, [lang, reloadCountries]);
-  const active = profiles?.find((p) => p.id === session.profileId);
-  const place = (p?: Profile) =>
-    p ? `${countries?.find((c) => c.code === p.country)?.name ?? p.country} · ${p.currency}` : '';
-  return { profiles, active, place, reload };
-}
 type Profiles = ReturnType<typeof useProfiles>;
 
 /* ---------- Panels ---------- */
@@ -531,15 +517,6 @@ function SwitchPanel({
   const [opening, setOpening] = useState<string>();
   const others = profiles?.filter((p) => p.id !== active?.id) ?? [];
 
-  const lockLabel = (p: Profile) =>
-    t(
-      p.isBiometricEnabled
-        ? 'profiles.lockBio'
-        : p.isLockEnabled
-          ? 'profiles.lockPin'
-          : 'profiles.lockNone',
-    );
-
   const open = async (p: Profile) => {
     setOpening(p.id);
     try {
@@ -562,14 +539,14 @@ function SwitchPanel({
         tail={<Icon name="check" color={colors.link} size={22} />}
         onPress={() => closeMenu()}
       />
-      {!profiles && <ActivityIndicator color={colors.green} style={{ marginTop: 24 }} />}
+      {!profiles && <ListOutline />}
       {others.length > 0 && <Section title={t('menu.otherProfiles')} />}
       {others.map((p) => (
         <ProfileCard
           key={p.id}
           other
           profile={p}
-          subtitle={lockLabel(p)}
+          subtitle={t(lockKey(p))}
           tail={
             opening === p.id ? (
               <ActivityIndicator color={colors.green} />
@@ -594,7 +571,7 @@ function SwitchPanel({
         <Button
           kind="link"
           label={t('menu.manageProfiles')}
-          onPress={() => leaveTo(() => router.push('/settings'))}
+          onPress={() => leaveTo(() => router.push('/settings/profiles'))}
         />
       </View>
     </>
@@ -677,7 +654,7 @@ function AppearancePanel({ onBack }: { onBack: () => void }) {
 }
 
 /** "Sign out of Cashbook?" (design "signout"). */
-function SignOutSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+export function SignOutSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { t } = useI18n();
   const [busy, setBusy] = useState(false);
   return (

@@ -14,6 +14,9 @@ export function useReport(query: ReportQuery) {
   const latest = useRef(0);
   const reload = useCallback(async () => {
     const mine = ++latest.current;
+    // The saved figures of this period show while the fresh ones are on their way.
+    const saved = api.peek('/reports/summary', { query: JSON.parse(key) });
+    if (saved) setState((s) => (s?.key === key ? s : { key, data: saved }));
     try {
       const { data } = await api.get('/reports/summary', { query: JSON.parse(key) });
       if (mine !== latest.current) return;

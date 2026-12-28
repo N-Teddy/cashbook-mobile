@@ -3,7 +3,15 @@ import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { api, type Category } from '@/api';
 import { Icon, type IconName } from '@/components/icon';
-import { AppText, BottomSheet, Button, Notice, SearchField, TextField } from '@/components/ui';
+import {
+  AppText,
+  BottomSheet,
+  Button,
+  ListOutline,
+  Notice,
+  SearchField,
+  TextField,
+} from '@/components/ui';
 import { Desk } from '@/features/home/desk';
 import {
   COLORS,
@@ -73,7 +81,7 @@ export default function CategoryEditor() {
   if (!draft || !items)
     return (
       <Desk title={title} onBack={() => router.back()}>
-        {null}
+        <ListOutline />
       </Desk>
     );
 

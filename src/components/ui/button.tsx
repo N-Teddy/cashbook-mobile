@@ -13,6 +13,7 @@ export function Button({
   icon,
   iconAfter,
   loading,
+  busyLabel,
   disabled,
   children,
   ...rest
@@ -23,6 +24,8 @@ export function Button({
   /** Put the icon after the label (the design's arrow actions). */
   iconAfter?: boolean;
   loading?: boolean;
+  /** Said in place of the label while loading ("Recording…"). */
+  busyLabel?: string;
   /** Drawn in place of the label text, e.g. an animated one; `label` stays the accessible name. */
   children?: ReactNode;
 }) {
@@ -85,7 +88,7 @@ export function Button({
         )}
         {children ?? (
           <AppText variant={kind === 'link' ? 'link' : 'button'} style={{ color: fg }}>
-            {label}
+            {(loading && busyLabel) || label}
           </AppText>
         )}
         {!loading && icon && iconAfter && <Icon name={icon} color={fg} size={20} />}

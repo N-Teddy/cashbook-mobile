@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { type ComponentProps, useState } from 'react';
 import { View } from 'react-native';
 import { type ApiResult, api } from '@/api';
-import { AppText, BottomSheet, Button, EmptyState } from '@/components/ui';
+import { AppText, BottomSheet, Button, EmptyState, ListOutline } from '@/components/ui';
 import { useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
 import { RoundButton, SectionLine, TransactionDays } from '@/features/home/ui';
@@ -25,7 +25,7 @@ export default function PlaceDetail() {
   const { colors } = useTheme();
   const { hidden } = useHomePrefs();
   const { profile } = useActiveProfile();
-  const { place, reload } = usePlace(id);
+  const { place, reload } = usePlace(id, true);
   const summary = usePlaceSummary(id);
   const { items, total } = useTransactions({ placeId: id });
   const { submit, busy } = useSubmit();
@@ -36,7 +36,7 @@ export default function PlaceDetail() {
   if (!place)
     return (
       <Desk title={t('places.detailTitle')} onBack={() => router.back()}>
-        {null}
+        <ListOutline />
       </Desk>
     );
 

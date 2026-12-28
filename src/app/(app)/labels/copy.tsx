@@ -4,7 +4,16 @@ import { Pressable, View } from 'react-native';
 import { api, type LabelShare, type Profile } from '@/api';
 import { StageArt } from '@/art';
 import { Icon } from '@/components/icon';
-import { AppText, Button, EmptyState, Notice, rowTint, Screen, Title } from '@/components/ui';
+import {
+  AppText,
+  Button,
+  EmptyState,
+  ListOutline,
+  Notice,
+  rowTint,
+  Screen,
+  Title,
+} from '@/components/ui';
 import { useStepBack } from '@/features/accounts';
 import { Desk } from '@/features/home/desk';
 import { Panel, Token } from '@/features/home/ui';
@@ -62,7 +71,7 @@ export default function CopyLabel() {
   if (!item || !profiles || !shares)
     return (
       <Desk title={title} onBack={() => router.back()}>
-        {null}
+        <ListOutline />
       </Desk>
     );
 

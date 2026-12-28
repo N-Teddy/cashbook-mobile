@@ -2,9 +2,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { api } from '@/api';
-import { AppText, BottomSheet, Button, TextField } from '@/components/ui';
+import { AppText, BottomSheet, Button, Notice, TextField } from '@/components/ui';
 import { SheetOption } from '@/features/accounts/ui';
 import { Desk, FlowHead } from '@/features/home/desk';
+import { type Loan, reopenLoan } from '@/features/home/quick-add';
 import { Token } from '@/features/home/ui';
 import { usePerson } from '@/features/people';
 import { PersonAvatar } from '@/features/people/ui';
@@ -16,9 +17,17 @@ import { useTheme } from '@/theme';
 const photoOf = (c?: PhoneContact): PickedPhoto | null =>
   c?.image ? { uri: c.image, mimeType: 'image/jpeg', fileName: `contact-${c.id}.jpg` } : null;
 
-/** Add or edit a person (design pCreate / pEdit / pPhoto). `contacts`: people to review in turn. */
+/**
+ * Add or edit a person (design pCreate / pEdit / pPhoto). `contacts`: people to review in turn.
+ * `next`: started from the + sheet, which goes on to the loan with this person (design pWhoCreate).
+ */
 export default function PersonForm() {
-  const params = useLocalSearchParams<{ id?: string; contacts?: string }>();
+  const params = useLocalSearchParams<{
+    id?: string;
+    contacts?: string;
+    next?: Loan;
+    name?: string;
+  }>();
   const editing = !!params.id;
   const [queue] = useState<PhoneContact[]>(() => JSON.parse(params.contacts ?? '[]'));
   const [at, setAt] = useState(0);
@@ -27,7 +36,7 @@ export default function PersonForm() {
   const { colors } = useTheme();
   const { person } = usePerson(params.id ?? '');
   const { submit, busy } = useSubmit();
-  const [name, setName] = useState(queue[0]?.name ?? '');
+  const [name, setName] = useState(queue[0]?.name ?? params.name ?? '');
   const [phone, setPhone] = useState(queue[0]?.phone ?? '');
   const [relationship, setRelationship] = useState('');
   const [notes, setNotes] = useState('');
@@ -96,12 +105,26 @@ export default function PersonForm() {
       setNotes('');
       return;
     }
+    if (params.next) {
+      // One person goes straight on to the loan; several go back to the sheet's list to choose.
+      if (queue.length < 2)
+        return router.replace({
+          pathname: '/people/record',
+          params: { id: r.data.id, kind: params.next, from: 'quick' },
+        });
+      router.dismissAll();
+      return reopenLoan(params.next);
+    }
     if (importing) return router.dismissTo('/people');
     if (editing) router.back();
     else router.replace({ pathname: '/people/[id]', params: { id: r.data.id } });
   };
 
   const shown = photo?.uri ?? image;
+  const back = () => {
+    router.back();
+    if (params.next && !importing) reopenLoan(params.next);
+  };
   return (
     <Desk
       title={t(editing ? 'people.edit' : 'people.add')}
@@ -115,7 +138,7 @@ export default function PersonForm() {
           />
         ) : undefined
       }
-      onBack={() => router.back()}
+      onBack={back}
       float
       footer={
         <Button
@@ -124,7 +147,9 @@ export default function PersonForm() {
               ? 'people.saveChanges'
               : at + 1 < queue.length
                 ? 'people.saveNext'
-                : 'people.save',
+                : params.next
+                  ? 'quickAdd.saveContinue'
+                  : 'people.save',
           )}
           disabled={!name.trim() || (editing && !person)}
           loading={busy}
@@ -187,6 +212,12 @@ export default function PersonForm() {
         placeholder={t('people.notesPlaceholder')}
         maxLength={500}
       />
+      {params.next && at + 1 >= queue.length ? (
+        <Notice
+          icon="ledger"
+          text={t(params.next === 'lend' ? 'quickAdd.nextLend' : 'quickAdd.nextBorrow')}
+        />
+      ) : null}
 
       <BottomSheet
         visible={choosing}

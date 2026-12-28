@@ -10,6 +10,7 @@ import {
   Button,
   DaySheet,
   EmptyState,
+  ListOutline,
   Notice,
   rowTint,
   Screen,
@@ -25,6 +26,7 @@ import { freeIn, useFundShares } from '@/features/funds';
 import { FundMark } from '@/features/funds/ui';
 import { useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
+import { reopenLoan } from '@/features/home/quick-add';
 import { Amount, Panel, RoundButton, Token } from '@/features/home/ui';
 import {
   DetailInput,
@@ -68,7 +70,7 @@ type Step = 'form' | 'review' | 'saved';
  * pReview / pConfirm, pSuccess).
  */
 export default function RecordEntry() {
-  const { id, kind } = useLocalSearchParams<{ id: string; kind: Kind }>();
+  const { id, kind, from } = useLocalSearchParams<{ id: string; kind: Kind; from?: 'quick' }>();
   const { t, lang } = useI18n();
   const { colors } = useTheme();
   const { person } = usePerson(id);
@@ -99,7 +101,19 @@ export default function RecordEntry() {
   const toForm = useCallback(() => setStep('form'), []);
   useStepBack(step === 'review', toForm);
   // A stray Back must not throw away what was typed.
-  const discard = useDiscard(step === 'form' && (!!amount || !!note.trim()));
+  const dirty = step === 'form' && (!!amount || !!note.trim());
+  // Started from the + sheet (design pWhoForm / pWhoDone): Back returns to its list of people,
+  // whichever screens led here, and the saved entry ends where the + was tapped.
+  const quick = from === 'quick';
+  const leave = useCallback(() => {
+    if (!quick) return router.back();
+    router.dismissAll();
+    reopenLoan(kind === 'borrow' ? 'borrow' : 'lend');
+  }, [quick, kind]);
+  const discard = useDiscard(dirty, leave);
+  useStepBack(quick && step === 'form' && !dirty, leave);
+  const done = useCallback(() => router.dismissAll(), []);
+  useStepBack(quick && step === 'saved', done);
 
   const net = startNet ?? person?.netBalance ?? 0;
   const write = kind === 'write';
@@ -153,7 +167,7 @@ export default function RecordEntry() {
   if (!person)
     return (
       <Desk title={title} onBack={() => router.back()}>
-        {null}
+        <ListOutline />
       </Desk>
     );
 
@@ -317,12 +331,28 @@ export default function RecordEntry() {
       <Screen
         footer={
           <View style={{ gap: 6 }}>
-            <Button label={t('people.backTo', { name: first })} onPress={() => router.back()} />
-            <Button
-              kind="link"
-              label={t('people.allPeople')}
-              onPress={() => router.dismissTo('/people')}
-            />
+            {quick ? (
+              <>
+                <Button label={t('common.done')} onPress={done} />
+                <Button
+                  kind="link"
+                  label={t('quickAdd.viewPerson', { name: first })}
+                  onPress={() => {
+                    router.dismissAll();
+                    router.push({ pathname: '/people/[id]', params: { id } });
+                  }}
+                />
+              </>
+            ) : (
+              <>
+                <Button label={t('people.backTo', { name: first })} onPress={() => router.back()} />
+                <Button
+                  kind="link"
+                  label={t('people.allPeople')}
+                  onPress={() => router.dismissTo('/people')}
+                />
+              </>
+            )}
           </View>
         }
       >
@@ -342,6 +372,7 @@ export default function RecordEntry() {
           <Button
             label={t(write ? 'people.confirmWriteOff' : 'people.saveEntry')}
             loading={busy}
+            busyLabel={t('common.recording')}
             onPress={save}
           />
         }

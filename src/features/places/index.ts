@@ -47,7 +47,8 @@ export const byName = (a: Place, b: Place) => a.name.localeCompare(b.name);
 
 /** The profile's places with how often each was used, reloaded on focus. */
 export function usePlaces(includeArchived = false) {
-  const [places, setPlaces] = useState<Place[]>();
+  // Opens on the saved copy while the fresh one is on its way.
+  const [places, setPlaces] = useState(() => api.peek('/places', { query: { includeArchived } }));
   const load = useCallback(async () => {
     try {
       setPlaces((await api.get('/places', { query: { includeArchived } })).data);
@@ -63,8 +64,15 @@ export function usePlaces(includeArchived = false) {
   return { places, reload: load };
 }
 
-export function usePlace(id: string) {
-  const [place, setPlace] = useState<Place>();
+export function usePlace(id: string, saved = false) {
+  // `saved`: open on the saved copy or the list's row. Only for pages that show: a form or a
+  // money screen starts from the fresh record, so nothing old is saved over new.
+  const [place, setPlace] = useState(() =>
+    saved
+      ? (api.peek('/places/{id}', { params: { id } }) ??
+        api.peek('/places', { query: { includeArchived: false } })?.find((p) => p.id === id))
+      : undefined,
+  );
   const load = useCallback(async () => {
     try {
       setPlace((await api.get('/places/{id}', { params: { id } })).data);

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0 }) }));
+vi.mock('react-native-reanimated', () => ({ useReducedMotion: () => false }));
 vi.mock('@/components/ui', () => ({ AppText: () => null }));
 vi.mock('@/components/icon', () => ({ Icon: () => null }));
 vi.mock('@/theme', () => ({ useTheme: () => ({}) }));

@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Button, EmptyState, Screen, SheetStage } from '@/components/ui';
-import { OfflineBar, OfflineRoom, ToastHost } from '@/feedback';
+import { OfflineBar, OfflineRoom, SyncLine, ToastHost } from '@/feedback';
 import { I18nProvider, useI18n } from '@/i18n';
 import { keepCrash } from '@/lib/crash';
 // Registers the on-device copy of the last answers (offline reading).
@@ -89,6 +89,7 @@ export default function RootLayout() {
             </SheetStage>
             <ToastHost />
           </OfflineRoom>
+          <SyncLine />
           <OfflineBar />
         </ThemeProvider>
       </I18nProvider>

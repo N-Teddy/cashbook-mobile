@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { type ApiResult, api, type PageMeta, type Transaction } from '@/api';
 import { StageArt } from '@/art';
 import type { IconName } from '@/components/icon';
-import { AppText, BottomSheet, Button, EmptyState } from '@/components/ui';
+import { AppText, BottomSheet, Button, EmptyState, ListOutline } from '@/components/ui';
 import type { Tint } from '@/features/home';
 import { useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
@@ -42,7 +42,7 @@ export default function PersonDetail() {
   const { t, lang } = useI18n();
   const { hidden } = useHomePrefs();
   const { profile } = useActiveProfile();
-  const { person, reload } = usePerson(id);
+  const { person, reload } = usePerson(id, true);
   const [recent, setRecent] = useState<{ data: Transaction[]; total: number }>();
   const [sheet, setSheet] = useState<'menu' | 'actions' | null>(null);
   const [ask, setAsk] = useState<Ask | null>(null);
@@ -65,7 +65,7 @@ export default function PersonDetail() {
   if (!person)
     return (
       <Desk title={t('people.person')} onBack={() => router.back()}>
-        {null}
+        <ListOutline />
       </Desk>
     );
 

@@ -282,7 +282,11 @@ export const repeated = (id: string, d: Draft, day: string, now = Date.now()) =>
     : undefined;
 
 export function useTemplates(archived = false) {
-  const [templates, setTemplates] = useState<Template[]>();
+  // Opens on the saved copy while the fresh one is on its way.
+  const [templates, setTemplates] = useState(() => {
+    const all = api.peek('/templates', { query: { includeArchived: archived } });
+    return archived ? all?.filter((t) => t.archivedAt) : all;
+  });
   const load = useCallback(async () => {
     try {
       const all = (await api.get('/templates', { query: { includeArchived: archived } })).data;
@@ -299,8 +303,15 @@ export function useTemplates(archived = false) {
   return { templates, reload: load };
 }
 
-export function useTemplate(id: string) {
-  const [template, setTemplate] = useState<Template>();
+export function useTemplate(id: string, saved = false) {
+  // `saved`: open on the saved copy or the list's row. Only for pages that show: a form or a
+  // money screen starts from the fresh record, so nothing old is saved over new.
+  const [template, setTemplate] = useState(() =>
+    saved
+      ? (api.peek('/templates/{id}', { params: { id } }) ??
+        api.peek('/templates', { query: { includeArchived: false } })?.find((t) => t.id === id))
+      : undefined,
+  );
   const load = useCallback(async () => {
     try {
       setTemplate((await api.get('/templates/{id}', { params: { id } })).data);

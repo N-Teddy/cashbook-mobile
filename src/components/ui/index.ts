@@ -6,6 +6,7 @@ export { CodeInput } from './code';
 export { DashedLine } from './dashed';
 export { ChoiceField, Input, SearchField, SelectField, TextField } from './field';
 export { EmptyState, Notice } from './notice';
+export { Bar, ListOutline } from './outline';
 export { PinDots, PinPad } from './pin';
 export { rowTint, sink } from './press';
 export { Dots, PromptLink } from './prompt';

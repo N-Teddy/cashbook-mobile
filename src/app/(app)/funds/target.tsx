@@ -1,7 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { api } from '@/api';
+import { ListOutline } from '@/components/ui';
 import { goalOf, useFund } from '@/features/funds';
 import { TargetForm } from '@/features/funds/target';
+import { Desk } from '@/features/home/desk';
 import { useActiveProfile } from '@/features/profiles';
 import { useSubmit } from '@/feedback';
 
@@ -11,7 +13,13 @@ export default function FundTarget() {
   const { fund } = useFund(id);
   const { profile } = useActiveProfile();
   const { submit, busy } = useSubmit();
-  if (!fund) return null;
+  if (!fund)
+    return (
+      // No title yet: whether a target is set or edited is not known before the fund is.
+      <Desk title="" onBack={() => router.back()}>
+        <ListOutline />
+      </Desk>
+    );
   const save = async (goalAmount: number | null, goalDate: string | null) => {
     const r = await submit(() =>
       api.patch('/funds/{id}', { params: { id }, body: { goalAmount, goalDate } }),

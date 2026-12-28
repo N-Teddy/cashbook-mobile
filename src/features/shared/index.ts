@@ -146,7 +146,10 @@ export const matchesFund = (f: SharedFund, q: string) =>
 
 /** The profile's shared funds, newest first, reloaded each time the screen comes into view. */
 export function useSharedFunds(includeArchived = false) {
-  const [funds, setFunds] = useState<SharedFund[]>();
+  // Opens on the saved copy while the fresh one is on its way.
+  const [funds, setFunds] = useState(() =>
+    api.peek('/shared-funds', { query: { includeArchived } }),
+  );
   const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {
     try {
@@ -166,8 +169,15 @@ export function useSharedFunds(includeArchived = false) {
 }
 
 /** One shared fund with all its entries, newest first, reloaded on focus. */
-export function useSharedFund(id: string) {
-  const [fund, setFund] = useState<SharedFund>();
+export function useSharedFund(id: string, saved = false) {
+  // `saved`: open on the saved copy or the list's row. Only for pages that show: a form or a
+  // money screen starts from the fresh record, so nothing old is saved over new.
+  const [fund, setFund] = useState(() =>
+    saved
+      ? (api.peek('/shared-funds/{id}', { params: { id } }) ??
+        api.peek('/shared-funds', { query: { includeArchived: false } })?.find((f) => f.id === id))
+      : undefined,
+  );
   const load = useCallback(async () => {
     try {
       setFund((await api.get('/shared-funds/{id}', { params: { id } })).data);

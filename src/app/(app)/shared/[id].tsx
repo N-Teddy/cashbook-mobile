@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { type ComponentProps, useState } from 'react';
 import { View } from 'react-native';
 import { api } from '@/api';
-import { AppText, BottomSheet, Button, EmptyState, Notice } from '@/components/ui';
+import { AppText, BottomSheet, Button, EmptyState, ListOutline, Notice } from '@/components/ui';
 import { HeroLine } from '@/features/accounts/hero';
 import { FundDisc, FundHero } from '@/features/funds/ui';
 import { useHomePrefs } from '@/features/home';
@@ -24,7 +24,7 @@ export default function SharedFundDetail() {
   const { t, lang } = useI18n();
   const { hidden } = useHomePrefs();
   const { profile } = useActiveProfile();
-  const { fund, reload } = useSharedFund(id);
+  const { fund, reload } = useSharedFund(id, true);
   const { submit, busy } = useSubmit();
   const [options, setOptions] = useState(false);
   const [ask, setAsk] = useState<Ask | null>(null);
@@ -32,7 +32,7 @@ export default function SharedFundDetail() {
   if (!fund)
     return (
       <Desk title={t('shared.detailTitle')} onBack={() => router.back()}>
-        {null}
+        <ListOutline />
       </Desk>
     );
 

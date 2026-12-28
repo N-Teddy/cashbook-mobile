@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { type ComponentProps, useState } from 'react';
 import { View } from 'react-native';
 import { type ApiResult, api, type Fund } from '@/api';
-import { BottomSheet, Button, EmptyState, Notice, PickerSheet } from '@/components/ui';
+import { BottomSheet, Button, EmptyState, ListOutline, Notice, PickerSheet } from '@/components/ui';
 import { periodRange, useAccounts } from '@/features/accounts';
 import { balanceOf, goalOf, type Move, removeStep, useFund, useFunds } from '@/features/funds';
 import {
@@ -35,7 +35,7 @@ export default function FundDetail() {
   const { t, lang } = useI18n();
   const { hidden } = useHomePrefs();
   const { profile } = useActiveProfile();
-  const { fund, parts, reload } = useFund(id);
+  const { fund, parts, reload } = useFund(id, true);
   const { funds } = useFunds();
   const { accounts } = useAccounts(true);
   const { items, total } = useTransactions({ fundId: id });
@@ -51,7 +51,7 @@ export default function FundDetail() {
   if (!fund)
     return (
       <Desk title={t('funds.detailTitle')} onBack={() => router.back()}>
-        {null}
+        <ListOutline />
       </Desk>
     );
 
@@ -205,7 +205,7 @@ export default function FundDetail() {
             onPress: () => open('/funds/info'),
           }}
           label={t('funds.balance')}
-          count={count(held.length)}
+          count={parts ? count(held.length) : null}
           amount={balanceOf(fund)}
           currency={currency}
           hidden={hidden}

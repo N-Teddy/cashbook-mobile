@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, View } from 'react-native';
-import { Button, EmptyState } from '@/components/ui';
+import { View } from 'react-native';
+import { Button, EmptyState, ListOutline } from '@/components/ui';
 import { useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
 import { SectionLine, TransactionDays } from '@/features/home/ui';
@@ -8,13 +8,11 @@ import { draftOf, useTemplate } from '@/features/templates';
 import { TemplateHero, useDescription } from '@/features/templates/ui';
 import { useTransactions } from '@/features/transactions';
 import { useI18n } from '@/i18n';
-import { useTheme } from '@/theme';
 
 /** Entries recorded from a template, newest first (design tpHistory). */
 export default function TemplateHistory() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useI18n();
-  const { colors } = useTheme();
   const { hidden } = useHomePrefs();
   const { template: tpl } = useTemplate(id);
   const describe = useDescription();
@@ -42,7 +40,7 @@ export default function TemplateHistory() {
           text={t('templates.noUsesText')}
         />
       ) : null}
-      {loading && <ActivityIndicator color={colors.green} style={{ marginVertical: 20 }} />}
+      {loading && <ListOutline />}
       {hasMore && !loading && (
         <View style={{ marginTop: 12 }}>
           <Button kind="secondary" label={t('accounts.loadMore')} onPress={more} />

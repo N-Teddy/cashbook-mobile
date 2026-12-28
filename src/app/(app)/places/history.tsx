@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
-import { Button, EmptyState, SearchField } from '@/components/ui';
+import { View } from 'react-native';
+import { Button, EmptyState, ListOutline, SearchField } from '@/components/ui';
 import { useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
 import { RoundButton, SectionLine, TransactionDays } from '@/features/home/ui';
@@ -10,13 +10,11 @@ import { PlaceTitle, useCountText } from '@/features/places/ui';
 import { type TxQuery, useTransactions } from '@/features/transactions';
 import { useHistoryFilter } from '@/features/transactions/history';
 import { useI18n } from '@/i18n';
-import { useTheme } from '@/theme';
 
 /** Every entry at one place, newest first (design plHistory / plHistoryFilter). */
 export default function PlaceHistory() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useI18n();
-  const { colors } = useTheme();
   const { hidden } = useHomePrefs();
   const { place } = usePlace(id);
   const count = useCountText();
@@ -50,7 +48,7 @@ export default function PlaceHistory() {
       ) : items && !loading ? (
         <EmptyState art="lens" title={t('places.noTxHere')} text={t('places.noTxHereText')} />
       ) : null}
-      {loading && <ActivityIndicator color={colors.green} style={{ marginVertical: 20 }} />}
+      {loading && <ListOutline />}
       {hasMore && !loading && (
         <View style={{ marginTop: 12 }}>
           <Button kind="secondary" label={t('accounts.loadMore')} onPress={more} />

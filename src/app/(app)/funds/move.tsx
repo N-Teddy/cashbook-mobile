@@ -9,6 +9,7 @@ import {
   Button,
   ChoiceField,
   EmptyState,
+  ListOutline,
   Notice,
   PickerSheet,
   Screen,
@@ -87,7 +88,7 @@ export default function MoveMoney() {
     );
   return (
     <Desk title={t(`funds.moves.${kind}.title`)} onBack={() => router.back()}>
-      {null}
+      <ListOutline />
     </Desk>
   );
 }
@@ -173,7 +174,7 @@ function MoveForm({
   if (!fund || !accounts || !parts)
     return (
       <Desk title={t(`funds.moves.${kind}.title`)} onBack={() => router.back()}>
-        {null}
+        <ListOutline />
       </Desk>
     );
 

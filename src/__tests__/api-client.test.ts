@@ -7,8 +7,10 @@ const {
   buildUrl,
   clearAnswers,
   groupFields,
+  isLoading,
   isReachable,
   isStale,
+  peek,
   request,
   setAnswerCache,
   setSessionHooks,
@@ -86,6 +88,27 @@ describe('api client', () => {
 
     clearAnswers();
     expect(saved.size).toBe(0);
+    setAnswerCache(null);
+  });
+
+  it('hands a screen the saved copy at once, and says while a GET is on its way', async () => {
+    const saved = new Map<string, string>();
+    setAnswerCache({
+      get: (k) => saved.get(k) ?? null,
+      set: (k, v) => saved.set(k, v),
+      clear: () => saved.clear(),
+    });
+    withCredentials({ accessToken: 'A', profileId: 'P1' });
+    reply(200, { success: true, data: [{ id: 'a1' }] });
+    expect(peek('/accounts')).toBeUndefined();
+    const pending = request('/accounts');
+    expect(isLoading()).toBe(true);
+    await pending;
+    expect(isLoading()).toBe(false);
+    expect(peek('/accounts')).toEqual([{ id: 'a1' }]);
+    // Another profile's copy is never handed over.
+    withCredentials({ accessToken: 'A', profileId: 'P2' });
+    expect(peek('/accounts')).toBeUndefined();
     setAnswerCache(null);
   });
 

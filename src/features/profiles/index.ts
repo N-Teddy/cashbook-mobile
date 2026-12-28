@@ -11,7 +11,7 @@ import {
 } from '@/api';
 import type { AccountArtName } from '@/art';
 import { report } from '@/feedback';
-import { currentLang } from '@/i18n';
+import { currentLang, type TKey, useI18n } from '@/i18n';
 import { translate } from '@/i18n/translate';
 import { type PickedPhoto, photoForm, rememberPin } from '@/lib/device';
 import {
@@ -185,8 +185,9 @@ export function loadCurrencies() {
 }
 
 /** Load once on mount; `reload` for pull-to-retry. Errors go to a toast and leave `data` undefined. */
-export function useLoad<T>(load: () => Promise<T>) {
-  const [data, setData] = useState<T>();
+export function useLoad<T>(load: () => Promise<T>, saved?: () => T | undefined) {
+  // `saved`: the copy to open on while the fresh one is on its way.
+  const [data, setData] = useState(saved);
   const [error, setError] = useState(false);
   const loadRef = useRef(load);
   const run = useCallback(() => {
@@ -201,12 +202,48 @@ export function useLoad<T>(load: () => Promise<T>) {
 }
 
 export const fetchProfiles = () => api.get('/profiles').then((r) => r.data);
+const savedProfiles = () => api.peek('/profiles');
 
 /** The active profile (setup steps 3 and the PIN screens need its name, currency and lock). */
 export function useActiveProfile() {
   const { session } = useSession();
-  const { data, ...rest } = useLoad(fetchProfiles);
+  const { data, ...rest } = useLoad(fetchProfiles, savedProfiles);
   return { profile: data?.find((p) => p.id === session.profileId), ...rest };
+}
+
+/** Profiles of this account with the active one, and "Country · currency" for a card. */
+export function useProfiles() {
+  const { session } = useSession();
+  const { data: profiles, reload } = useLoad(fetchProfiles, savedProfiles);
+  const { data: countries, reload: reloadCountries } = useLoad(loadCountries);
+  const { lang } = useI18n();
+  // The menu stays mounted through a language switch: fetch the names again (cached per language).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: lang is the trigger
+  useEffect(reloadCountries, [lang, reloadCountries]);
+  const active = profiles?.find((p) => p.id === session.profileId);
+  const place = (p?: Profile) =>
+    p ? `${countries?.find((c) => c.code === p.country)?.name ?? p.country} · ${p.currency}` : '';
+  return { profiles, active, place, reload };
+}
+
+/** How a profile is protected, as a line under its name. */
+export const lockKey = (p: Profile): TKey =>
+  p.isBiometricEnabled
+    ? 'profiles.lockBio'
+    : p.isLockEnabled
+      ? 'profiles.lockPin'
+      : 'profiles.lockNone';
+
+/** Settings sends a forgotten PIN to the reset screens, which only exist behind the lock. */
+let resetWanted = false;
+export function wantPinReset(profileId: string) {
+  resetWanted = true;
+  selectProfile(profileId, true); // the guard shows the PIN screen, which opens the reset
+}
+export function takePinReset() {
+  const wanted = resetWanted;
+  resetWanted = false;
+  return wanted;
 }
 
 /** Once the profile exists, steps 1–2 are done: leave "Finish setting up" under step 3 as its way back. */

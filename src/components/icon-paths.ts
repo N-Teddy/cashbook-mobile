@@ -92,6 +92,11 @@ export const ICON_PATHS = {
   wifi: 'M2 8q10-9 20 0M5 12q7-6 14 0M8 16q4-4 8 0M12 19v.3',
   bolt: 'M13 2 4 14h7l-1 8 10-12h-8Z',
   calendar: 'M3 5h18v16H3ZM7 3v4m10-4v4M3 10h18M8 14h1m4 0h1m-6 3h1',
+  bell: 'M6 17v-6a6 6 0 0 1 12 0v6l2 2H4ZM10 22h4',
+  download: 'M12 3v12m-5-5 5 5 5-5M4 20h16',
+  page: 'M6 3h8l4 4v14H6ZM14 3v4h4M9 12h6M9 16h4',
+  outside: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
+  timer: 'M20 14a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM12 10v4l2.5 1.5M9 2h6',
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;

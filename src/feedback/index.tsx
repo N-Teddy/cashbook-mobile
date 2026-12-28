@@ -7,14 +7,17 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { Animated, Pressable, View } from 'react-native';
+import { Animated, Pressable, useWindowDimensions, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ApiError,
   type ApiResult,
+  isLoading,
   isReachable,
   isStale,
   request,
+  watchLoading,
   watchReachable,
 } from '@/api/client';
 import { Icon } from '@/components/icon';
@@ -146,6 +149,64 @@ export function OfflineRoom({ children }: { children: ReactNode }) {
     [online, insets],
   );
   return <SafeAreaInsetsContext.Provider value={value}>{children}</SafeAreaInsetsContext.Provider>;
+}
+
+/**
+ * A thin line under the status bar while an answer is on its way (design .ldSync): what is on
+ * screen may be the saved copy, and the fresh one is coming. It takes no room.
+ */
+export function SyncLine() {
+  const loading = useSyncExternalStore(watchLoading, isLoading);
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const { colors } = useTheme();
+  const { t } = useI18n();
+  const still = useReducedMotion();
+  const [shown, setShown] = useState(false);
+  const slide = useRef(new Animated.Value(0)).current;
+
+  // Not for an answer that comes in a blink.
+  useEffect(() => {
+    if (!loading) return setShown(false);
+    const timer = setTimeout(() => setShown(true), 300);
+    return () => clearTimeout(timer);
+  }, [loading]);
+  useEffect(() => {
+    if (!shown || still) return;
+    slide.setValue(0);
+    const run = Animated.loop(
+      Animated.timing(slide, { toValue: 1, duration: 1100, useNativeDriver: true }),
+    );
+    run.start();
+    return () => run.stop();
+  }, [shown, still, slide]);
+
+  if (!shown) return null;
+  const piece = width * 0.38;
+  return (
+    <View
+      pointerEvents="none"
+      accessibilityRole="progressbar"
+      accessibilityLabel={t('common.updating')}
+      style={{ position: 'absolute', top: insets.top, left: 0, right: 0, height: 3 }}
+    >
+      <Animated.View
+        style={{
+          width: piece,
+          height: 3,
+          borderRadius: 3,
+          backgroundColor: colors.link,
+          transform: [
+            {
+              translateX: still
+                ? (width - piece) / 2
+                : slide.interpolate({ inputRange: [0, 1], outputRange: [-piece, width] }),
+            },
+          ],
+        }}
+      />
+    </View>
+  );
 }
 
 /** "No connection" over every screen while the API is out of reach; it asks again every few seconds. */

@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
-import { AppText, BottomSheet, Button, EmptyState } from '@/components/ui';
+import { View } from 'react-native';
+import { AppText, BottomSheet, Button, EmptyState, ListOutline } from '@/components/ui';
 import { entryType, PERIODS, type Period, periodRange, useAccount } from '@/features/accounts';
 import { ChoiceBox, Identity } from '@/features/accounts/ui';
 import { useHomePrefs } from '@/features/home';
@@ -84,9 +84,7 @@ export default function Statement() {
         onLink={() => setType('all')}
       />
       <FilterPill list={id} />
-      {!items && !failed ? (
-        <ActivityIndicator color={colors.green} style={{ marginTop: 30 }} />
-      ) : null}
+      {!items && !failed ? <ListOutline onRetry={reload} /> : null}
       {!items && failed ? (
         <EmptyState
           icon="warn"
@@ -114,7 +112,12 @@ export default function Statement() {
         <EmptyState art="slip" title={t('tx.emptyTitle')} text={t('accounts.noEntriesText')} />
       ) : null}
       {hasMore ? (
-        <Button kind="secondary" label={t('accounts.loadMore')} loading={loading} onPress={more} />
+        loading ? (
+          // The next page lands where these rows are.
+          <ListOutline top={0} />
+        ) : (
+          <Button kind="secondary" label={t('accounts.loadMore')} onPress={more} />
+        )
       ) : null}
 
       <BottomSheet

@@ -592,11 +592,14 @@ export function ChoiceBox<K extends string>({
   items,
   value,
   label,
+  desc,
   onChange,
 }: {
   items: readonly K[];
   value: K;
   label: (k: K) => string;
+  /** A smaller line under the label. */
+  desc?: (k: K) => string | undefined;
   onChange: (k: K) => void;
 }) {
   const { colors } = useTheme();
@@ -613,13 +616,22 @@ export function ChoiceBox<K extends string>({
             alignItems: 'center',
             justifyContent: 'space-between',
             minHeight: 48,
+            paddingVertical: 8,
+            gap: 12,
             ...rowTint(pressed),
           })}
         >
           {i ? <DashedLine color={colors.line} /> : null}
-          <AppText tone="ink" style={{ fontSize: 14, fontWeight: '600' }}>
-            {label(k)}
-          </AppText>
+          <View style={{ flex: 1 }}>
+            <AppText tone="ink" style={{ fontSize: 14, fontWeight: '600' }}>
+              {label(k)}
+            </AppText>
+            {desc?.(k) ? (
+              <AppText variant="small" style={{ fontSize: 12, marginTop: 1 }}>
+                {desc(k)}
+              </AppText>
+            ) : null}
+          </View>
           {k === value ? <Icon name="check" color={colors.credit} size={18} /> : null}
         </Pressable>
       ))}

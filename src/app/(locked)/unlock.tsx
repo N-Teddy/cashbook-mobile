@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { AppText, Badge, Button, Heading, Screen, TopBar } from '@/components/ui';
-import { knownPinLength, unlockWithPin, useActiveProfile } from '@/features/profiles';
+import { knownPinLength, takePinReset, unlockWithPin, useActiveProfile } from '@/features/profiles';
 import { Avatar, PinScreen } from '@/features/profiles/ui';
 import { errorCode, useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
@@ -41,11 +41,17 @@ export default function Unlock() {
     if (pin) tryPin(pin);
   };
 
+  // "Forgot the PIN?" in Settings lands here: go on to the reset.
+  const [resetting] = useState(takePinReset);
+  useEffect(() => {
+    if (resetting) router.push('/pin-help');
+  }, [resetting]);
+
   // Fingerprint first when it is on, like the design's "scan" screen; the PIN pad stays underneath.
   const bioOn = !!profile?.isBiometricEnabled;
   // biome-ignore lint/correctness/useExhaustiveDependencies: prompt once, when the profile has loaded
   useEffect(() => {
-    if (bioOn) biometric();
+    if (bioOn && !resetting) biometric();
   }, [bioOn]);
 
   if (lockedOut)

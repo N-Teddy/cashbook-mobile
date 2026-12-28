@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { api, type Template } from '@/api';
 import { StageArt } from '@/art';
-import { AppText, Button, PickRow, Screen, ToggleRow } from '@/components/ui';
+import { AppText, Button, ListOutline, PickRow, Screen, ToggleRow } from '@/components/ui';
 import { useStepBack } from '@/features/accounts';
 import type { CollectionRef } from '@/features/collections';
 import { Desk } from '@/features/home/desk';
@@ -55,10 +55,12 @@ export default function UseTemplate() {
 
   if (!start)
     return p.done ? (
-      <Screen>{null}</Screen>
+      <Screen>
+        <ListOutline />
+      </Screen>
     ) : (
       <Desk title={t('templates.use')} onBack={() => router.back()}>
-        {null}
+        <ListOutline />
       </Desk>
     );
   return (

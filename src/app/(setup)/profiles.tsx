@@ -3,9 +3,9 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import type { Profile } from '@/api';
 import { Icon } from '@/components/icon';
-import { Button, EmptyState, Heading, ListRow, Screen, TopBar } from '@/components/ui';
+import { Button, EmptyState, Heading, ListOutline, ListRow, Screen, TopBar } from '@/components/ui';
 import { WithEmail } from '@/features/auth';
-import { fetchProfiles, openProfile, resetDraft, useLoad } from '@/features/profiles';
+import { fetchProfiles, lockKey, openProfile, resetDraft, useLoad } from '@/features/profiles';
 import { Avatar } from '@/features/profiles/ui';
 import { report } from '@/feedback';
 import { useI18n } from '@/i18n';
@@ -59,17 +59,8 @@ export default function Profiles() {
   if (auto && !error && (!profiles || profiles.length === 1))
     return (
       <Screen>
-        <ActivityIndicator color={colors.green} style={{ marginTop: 120 }} />
+        <ListOutline onRetry={reload} />
       </Screen>
-    );
-
-  const lockLabel = (p: Profile) =>
-    t(
-      p.isBiometricEnabled
-        ? 'profiles.lockBio'
-        : p.isLockEnabled
-          ? 'profiles.lockPin'
-          : 'profiles.lockNone',
     );
 
   return (
@@ -83,7 +74,7 @@ export default function Profiles() {
           session.email ? <WithEmail k="profiles.signedInAs" email={session.email} /> : undefined
         }
       />
-      {!profiles && !error && <ActivityIndicator color={colors.green} style={{ marginTop: 40 }} />}
+      {!profiles && !error && <ListOutline onRetry={reload} />}
       {error && (
         <EmptyState
           icon="warn"
@@ -96,7 +87,7 @@ export default function Profiles() {
           key={p.id}
           title={p.name}
           subtitle={
-            p.isDefault ? `${lockLabel(p)} · ${t('profiles.defaultProfile')}` : lockLabel(p)
+            p.isDefault ? `${t(lockKey(p))} · ${t('profiles.defaultProfile')}` : t(lockKey(p))
           }
           leading={<Avatar profile={p} />}
           trailing={

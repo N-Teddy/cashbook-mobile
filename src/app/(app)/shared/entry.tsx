@@ -8,6 +8,7 @@ import {
   BottomSheet,
   Button,
   ChoiceField,
+  ListOutline,
   Notice,
   Screen,
   SearchField,
@@ -101,7 +102,7 @@ export default function SharedEntry() {
   if (!fund)
     return (
       <Desk title={t(`shared.kinds.${kind}`)} onBack={() => router.back()}>
-        {null}
+        <ListOutline />
       </Desk>
     );
 

@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import type { Country } from '@/api';
 import { Icon } from '@/components/icon';
-import { AppText, Heading, Screen, SearchField, TopBar } from '@/components/ui';
+import { AppText, Heading, ListOutline, Screen, SearchField, TopBar } from '@/components/ui';
 import { loadCountries, updateDraft, useDraft, useLoad } from '@/features/profiles';
 import { Flag } from '@/features/profiles/ui';
 import { useI18n } from '@/i18n';
@@ -100,7 +100,7 @@ export default function ChooseCountry() {
           accessibilityLabel={t('setup.searchCountries')}
         />
       </View>
-      {!countries && <ActivityIndicator color={colors.green} style={{ marginTop: 40 }} />}
+      {!countries && <ListOutline />}
       {countries && !term && selected && (
         <>
           {section(t('setup.selectedCountry'))}

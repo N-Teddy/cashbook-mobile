@@ -1,18 +1,11 @@
 import { router, useFocusEffect, useNavigation } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
-import { api, type Dashboard, type Profile } from '@/api';
+import { api, type Profile } from '@/api';
 import { Icon } from '@/components/icon';
-import { AppText, Button, EmptyState, sink, Title } from '@/components/ui';
+import { AppText, Button, EmptyState, ListOutline, sink, Title } from '@/components/ui';
 import { useFocusCollection } from '@/features/collections';
 import { FocusHome } from '@/features/collections/ui';
 import { guideSpot, useFirstVisit } from '@/features/help/guide';
@@ -44,7 +37,8 @@ export default function Home() {
   const insets = useSafeAreaInsets();
   const { profile } = useActiveProfile();
   const { hidden, shortcuts } = useHomePrefs();
-  const [data, setData] = useState<Dashboard>();
+  // Opens on the saved copy while the fresh one is on its way.
+  const [data, setData] = useState(() => api.peek('/dashboard'));
   const { focus } = useFocusCollection();
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -94,7 +88,7 @@ export default function Home() {
         }
       >
         <Greeting profile={profile} focus={focus?.name} />
-        {!data && !failed && <ActivityIndicator color={colors.green} style={{ marginTop: 60 }} />}
+        {!data && !failed && <ListOutline onRetry={load} />}
         {!data && failed && (
           <EmptyState
             icon="warn"

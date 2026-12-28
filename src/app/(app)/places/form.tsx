@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { api, type Place, type PlaceType } from '@/api';
 import { Icon } from '@/components/icon';
-import { AppText, BottomSheet, Button, sink, TextField } from '@/components/ui';
+import { AppText, BottomSheet, Button, ListOutline, sink, TextField } from '@/components/ui';
 import { ColorDots } from '@/features/accounts/ui';
 import { Desk } from '@/features/home/desk';
 import { mix } from '@/features/labels';
@@ -37,7 +37,7 @@ function EditLoader({ id }: { id: string }) {
   if (place) return <Editor place={place} />;
   return (
     <Desk title={t('places.editTitle')} onBack={() => router.back()}>
-      {null}
+      <ListOutline />
     </Desk>
   );
 }

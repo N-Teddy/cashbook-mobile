@@ -1,10 +1,11 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Linking, Pressable, View } from 'react-native';
+import { FlatList, Linking, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/icon';
-import { AppText, Button, EmptyState, SearchField } from '@/components/ui';
+import { AppText, Button, EmptyState, ListOutline, SearchField } from '@/components/ui';
 import { FlowHead } from '@/features/home/desk';
+import { type Loan, reopenLoan } from '@/features/home/quick-add';
 import { samePhone, usePeople } from '@/features/people';
 import { Identity } from '@/features/people/ui';
 import { DashedLine } from '@/features/profiles/ui';
@@ -15,6 +16,8 @@ import { radius, useTheme } from '@/theme';
 
 /** Choose one or more people from the phone (design pContacts), then review each one. */
 export default function ChooseContacts() {
+  // `next`: opened from the + sheet, which goes on to the loan once the person is saved.
+  const { next } = useLocalSearchParams<{ next?: Loan }>();
   const { t } = useI18n();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -52,7 +55,10 @@ export default function ChooseContacts() {
               title={t('people.chooseTitle')}
               steps={['people.stepChoose', 'people.stepReview']}
               n={1}
-              onBack={() => router.back()}
+              onBack={() => {
+                router.back();
+                if (next) reopenLoan(next);
+              }}
             />
             {contacts?.length ? (
               <SearchField
@@ -65,7 +71,7 @@ export default function ChooseContacts() {
         }
         ListEmptyComponent={
           contacts === undefined ? (
-            <ActivityIndicator color={colors.green} style={{ marginTop: 40 }} />
+            <ListOutline />
           ) : contacts === null ? (
             <EmptyState
               icon="lock"
@@ -77,7 +83,9 @@ export default function ChooseContacts() {
                   <Button
                     kind="link"
                     label={t('people.manualInstead')}
-                    onPress={() => router.replace('/people/form')}
+                    onPress={() =>
+                      router.replace({ pathname: '/people/form', params: next ? { next } : {} })
+                    }
                   />
                 </View>
               }
@@ -171,7 +179,7 @@ export default function ChooseContacts() {
             onPress={() =>
               router.push({
                 pathname: '/people/form',
-                params: { contacts: JSON.stringify(chosen) },
+                params: { contacts: JSON.stringify(chosen), ...(next ? { next } : {}) },
               })
             }
           />

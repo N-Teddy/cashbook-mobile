@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { api } from '@/api';
-import { Button, DashedLine } from '@/components/ui';
+import { Button, DashedLine, ListOutline } from '@/components/ui';
 import { useStepBack } from '@/features/accounts';
 import { FundLine } from '@/features/funds/ui';
 import { Desk } from '@/features/home/desk';
@@ -40,7 +40,7 @@ export default function SharedEntryDetails() {
   if (!fund || !e)
     return (
       <Desk title={title} onBack={() => router.back()}>
-        {null}
+        <ListOutline />
       </Desk>
     );
   const currency = e.currency || (profile?.currency ?? '');
