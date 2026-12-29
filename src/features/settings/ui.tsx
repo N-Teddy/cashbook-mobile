@@ -42,7 +42,7 @@ export function SettingLabel({ title, hint }: { title: string; hint?: string }) 
 export function SettingCard({ children, top = 0 }: { children: ReactNode; top?: number }) {
   const { colors } = useTheme();
   return (
-    <Panel style={{ borderRadius: 22, paddingVertical: 2, paddingHorizontal: 14, marginTop: top }}>
+    <Panel style={{ borderRadius: 22, paddingHorizontal: 14, marginTop: top }}>
       {Children.toArray(children).map((row, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: the rows of a card do not move
         <View key={i}>

@@ -125,7 +125,7 @@ export function SplitPage({
           </View>
         </View>
       </View>
-      <Panel style={{ paddingVertical: 2, paddingHorizontal: 13, borderRadius: 22 }}>
+      <Panel style={{ paddingHorizontal: 13, borderRadius: 22 }}>
         {list.map((r, i) => (
           <View
             key={r.accountId}

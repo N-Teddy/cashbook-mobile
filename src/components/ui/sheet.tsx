@@ -319,6 +319,7 @@ export function PickerSheet<T>({
             borderWidth: 1,
             borderColor: colors.line,
             backgroundColor: colors.paper,
+            overflow: 'hidden', // a held row's tint stops at the card's border and corners
           }}
         >
           {first}

@@ -16,7 +16,7 @@ import { pointKeys, TOPICS, type TopicId } from './index';
 export function Rows({ children }: { children: ReactNode[] }) {
   const { colors } = useTheme();
   return (
-    <Panel style={{ borderRadius: 22, paddingVertical: 2, paddingHorizontal: 14 }}>
+    <Panel style={{ borderRadius: 22, paddingHorizontal: 14 }}>
       {children.map((row, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: fixed lists of rows
         <View key={i}>

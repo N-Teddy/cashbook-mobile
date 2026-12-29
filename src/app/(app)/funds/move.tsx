@@ -588,11 +588,7 @@ function MoveForm({
           </LabelFields>
         </>
       ) : (
-        <Panel
-          style={{ marginTop: 14, paddingVertical: 2, paddingHorizontal: 14, borderRadius: 22 }}
-        >
-          {own}
-        </Panel>
+        <Panel style={{ marginTop: 14, paddingHorizontal: 14, borderRadius: 22 }}>{own}</Panel>
       )}
 
       <AccountPicker

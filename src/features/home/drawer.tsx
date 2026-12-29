@@ -21,7 +21,16 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { api, type Profile } from '@/api';
 import { Icon, type IconName } from '@/components/icon';
 import { Logo } from '@/components/logo';
-import { AppText, BottomSheet, Button, Heading, ListOutline, sink, Toggle } from '@/components/ui';
+import {
+  AppText,
+  BottomSheet,
+  Button,
+  Heading,
+  ListOutline,
+  rowTint,
+  sink,
+  Toggle,
+} from '@/components/ui';
 import { lockKey, openProfile, useProfiles } from '@/features/profiles';
 import { Avatar } from '@/features/profiles/ui';
 import { report } from '@/feedback';
@@ -270,12 +279,15 @@ function Choice({
   onPress,
   value,
   tail,
+  tall,
 }: {
   icon: IconName;
   label: string;
   onPress: () => void;
   value?: string;
   tail?: ReactNode;
+  /** In a card of options: the row is the card's whole slot, so its held tint meets the border. */
+  tall?: boolean;
 }) {
   const { colors } = useTheme();
   return (
@@ -283,13 +295,12 @@ function Choice({
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => ({
-        minHeight: 48,
+        minHeight: tall ? 56 : 48,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 14,
         paddingHorizontal: 6,
-        borderRadius: 12,
-        backgroundColor: pressed ? colors.pressedBg : 'transparent',
+        ...rowTint(pressed), // from edge to edge, like the rows of a sheet
       })}
     >
       <Icon name={icon} color={colors.link} size={22} />
@@ -605,14 +616,14 @@ function OptionGroup<T extends string>({
         borderWidth: 1,
         borderColor: colors.line,
         backgroundColor: colors.paper,
-        paddingVertical: 6,
         paddingHorizontal: 9,
-        gap: 6,
+        overflow: 'hidden', // a held option's tint stops at the card's border and corners
       }}
     >
       {options.map((o, i) => (
         <View key={o.value} style={{ borderTopWidth: i ? 1 : 0, borderColor: colors.line }}>
           <Choice
+            tall
             icon={o.icon}
             label={o.label}
             onPress={() => {

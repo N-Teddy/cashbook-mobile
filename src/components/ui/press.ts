@@ -8,17 +8,18 @@ export const fade = (pressed: boolean) => ({ opacity: pressed ? 0.6 : 1 });
 
 const TINT = '#84ac8830';
 
+/** Further than any card, sheet or page pads its rows (16, 22 and 27). */
+const REACH = 28;
+
 /**
- * A held row in a card: a rounded tint reaching 8px past its text, within the card's padding. It is
- * one surface: drawn as two side shadows, a seam showed where they met the row.
+ * A held row: a tint across the whole width of what holds it. A card cuts it to its own border and
+ * corners (Panel clips); in a sheet or on a page it runs from edge to edge. Drawn with square side
+ * shadows, not margins, so the row keeps its place: its thread and its divider do not move.
  */
 export const rowTint = (pressed: boolean) =>
   pressed
     ? {
-        marginHorizontal: -8,
-        paddingHorizontal: 8,
-        borderRadius: 12,
-        overflow: 'hidden' as const, // the row's divider stops at the round corners
         backgroundColor: TINT,
+        boxShadow: `${REACH}px 0 0 ${TINT}, -${REACH}px 0 0 ${TINT}`,
       }
     : null;

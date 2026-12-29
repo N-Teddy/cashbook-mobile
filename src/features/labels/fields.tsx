@@ -274,12 +274,12 @@ export function LabelFields({
         style={{
           marginTop: 14,
           marginBottom: 4,
-          paddingVertical: 2,
           paddingHorizontal: 14,
           borderRadius: 22,
           borderWidth: 1,
           borderColor: colors.line,
           backgroundColor: colors.paper,
+          overflow: 'hidden', // a held row's tint stops at the card's border and corners
         }}
       >
         {before}

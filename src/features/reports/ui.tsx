@@ -95,11 +95,7 @@ export function ReportRow({
 
 /** Box of ReportRows. */
 export function ReportBox({ children }: { children: ReactNode }) {
-  return (
-    <Panel style={{ paddingHorizontal: 15, paddingVertical: 2, borderRadius: 22 }}>
-      {children}
-    </Panel>
-  );
+  return <Panel style={{ paddingHorizontal: 15, borderRadius: 22 }}>{children}</Panel>;
 }
 
 /** Where the spending went, category by category (design categoryShares()). `max` keeps the first few. */

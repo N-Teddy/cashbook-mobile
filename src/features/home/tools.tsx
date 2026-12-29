@@ -95,7 +95,7 @@ export function ToolGroups({
   return TOOL_GROUPS.map((g) => (
     <View key={g.title}>
       <DeskSection title={t(g.title)} />
-      <Panel style={{ borderRadius: 22, paddingVertical: 2, paddingHorizontal: 14 }}>
+      <Panel style={{ borderRadius: 22, paddingHorizontal: 14 }}>
         {g.ids.map((id, i) => {
           const spot = chosen.indexOf(id);
           const off = editing && spot < 0 && chosen.length >= SHORTCUTS;

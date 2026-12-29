@@ -227,7 +227,7 @@ export default function Reconcile() {
       <AppText variant="small" style={{ marginTop: 6 }}>
         {t('accounts.actualHint')}
       </AppText>
-      <Panel style={{ marginTop: 14, paddingVertical: 2, paddingHorizontal: 14, borderRadius: 22 }}>
+      <Panel style={{ marginTop: 14, paddingHorizontal: 14, borderRadius: 22 }}>
         <DetailRow
           first
           icon="calendar"

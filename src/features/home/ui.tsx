@@ -574,6 +574,7 @@ export function Panel({ children, style }: { children: ReactNode; style?: object
           borderRadius: 23,
           borderWidth: 1,
           borderColor: colors.line,
+          overflow: 'hidden', // a held row's tint stops at the card's border and corners
         },
         style,
       ]}
@@ -604,7 +605,7 @@ export function TransactionThread({
   onPress: (tx: Transaction) => void;
 }) {
   return (
-    <Panel style={{ paddingHorizontal: 16, paddingVertical: 5 }}>
+    <Panel style={{ paddingHorizontal: 16 }}>
       {items.map((tx, i) => (
         <Entry
           key={tx.id}
@@ -653,10 +654,7 @@ export function TransactionDays({
   return groupByDay(items).map((day, d, days) => {
     const total = dayTotal(more && d === days.length - 1 ? lastDay : day.items, look);
     return (
-      <Panel
-        key={day.key}
-        style={{ paddingHorizontal: 16, paddingTop: 13, paddingBottom: 5, marginBottom: 12 }}
-      >
+      <Panel key={day.key} style={{ paddingHorizontal: 16, paddingTop: 13, marginBottom: 12 }}>
         <View
           accessibilityRole="header"
           accessible
@@ -688,7 +686,7 @@ export function TransactionDays({
             </AppText>
           )}
         </View>
-        <View style={{ paddingTop: 4 }}>
+        <View>
           <DashedLine color={colors.line} />
           {day.items.map((tx, i) => (
             <Entry
@@ -779,7 +777,9 @@ function Entry({
       onPress={onPress}
       style={({ pressed }) => ({
         minHeight: 62,
-        paddingVertical: 9,
+        // The card's own edge room is in its first and last rows: a held row's tint reaches the border.
+        paddingTop: first ? 14 : 9,
+        paddingBottom: last ? 14 : 9,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 11,

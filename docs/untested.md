@@ -863,3 +863,35 @@ whole spare height. On Templates it pushed the list to the bottom, under an empt
 content of a `Desk` page now has its own box. Seen on the phone in French: Templates at rest,
 dragged, held, filtered, with nothing found, its search, its two sheets and the archived list.
 Not seen: the favourites rail and the first-template page (the test profile has neither).
+
+The extra height was then a share of the page (100.2%), which Android worked out before making room
+for the footer. On the unlock page it pushed the PIN pad's last row (0 and delete) out of sight. It
+is now measured (`useStretch`, one pixel more than the page). Every `Desk` page was opened on the
+phone in French and light mode, except those that need a place, a shared-fund entry or a
+contributor: `places/[id]`, `places/history`, `places/summary`, `shared/item`,
+`shared/contributor`. Of the `Screen` pages only the unlock and forgotten-PIN pages were seen; the
+sign-in, sign-up and first-profile pages are left to try, best on a small phone too.
+
+## 18. A held row takes the shape of what holds it (29 Dec)
+
+A held row drew its tint as a small rounded box of its own: its corners did not follow the card's,
+it stood at uneven distances from the card's border, and the thread beside ledger entries jumped
+sideways while held. Now the tint runs the whole width of the card and the card cuts it to its own
+border and corners (`rowTint`, `Panel` clips); in a sheet and in the side menu it runs from edge to
+edge. Cards no longer keep top or bottom room of their own around rows, so the tint of a first or
+last row reaches the border.
+
+Seen held on the phone (French, light mode): ledger and Home entries (first, middle, last row),
+Settings, All tools, Help, Categories, the template options and filter sheets, the account picker's
+card, the side menu. Cards and list cards (funds, accounts, templates, collections) keep their own
+shape when held and were left as they were.
+
+Still to try:
+
+- Dark mode.
+- Rows not held on the phone: people list, shared-fund contributors, report rows that open a
+  breakdown, the lend and borrow choices, an entry's detail rows, export choices.
+- A card built by hand around rows (not `Panel`): a held row's tint would pass its border. Two were
+  found and now clip: the options card of the side menu (language, appearance), where the tint ran
+  out of the card on both sides, and the details card of the entry forms. Seen held on the phone
+  after the fix: the three language options and the details rows of a new expense.
