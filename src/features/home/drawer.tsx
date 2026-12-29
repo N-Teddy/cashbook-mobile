@@ -27,6 +27,7 @@ import { Avatar } from '@/features/profiles/ui';
 import { report } from '@/feedback';
 import { useI18n } from '@/i18n';
 import { LANGS } from '@/i18n/translate';
+import { feel } from '@/lib/haptics';
 import { clearProfile, getSession, selectProfile, signOut } from '@/session';
 import { useTheme } from '@/theme';
 import { setHomePrefs, useHomePrefs } from './index';
@@ -452,7 +453,10 @@ function MainPanel({
       <Choice
         icon="hide"
         label={t('menu.hideBalances')}
-        onPress={() => setHomePrefs({ hideBalances: !hidden })}
+        onPress={() => {
+          feel('tap');
+          setHomePrefs({ hideBalances: !hidden });
+        }}
         tail={
           <Toggle
             value={hidden}
@@ -606,7 +610,10 @@ function OptionGroup<T extends string>({
           <Choice
             icon={o.icon}
             label={o.label}
-            onPress={() => onPick(o.value)}
+            onPress={() => {
+              feel('tap');
+              onPick(o.value);
+            }}
             tail={o.value === selected ? <Icon name="check" color={colors.link} size={20} /> : null}
           />
         </View>

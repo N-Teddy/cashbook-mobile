@@ -4,6 +4,7 @@ import { BackHandler, Keyboard, Pressable, useWindowDimensions, View } from 'rea
 import { Easing } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useI18n } from '@/i18n';
+import { feel } from '@/lib/haptics';
 import { useTheme } from '@/theme';
 import { Icon } from '../icon';
 import { DashedLine } from './dashed';
@@ -178,7 +179,10 @@ export function PickRow({
       accessibilityRole="button"
       accessibilityState={{ selected: on, disabled: locked }}
       disabled={locked}
-      onPress={onPress}
+      onPress={() => {
+        feel('tap');
+        onPress();
+      }}
       style={({ pressed }) => ({
         flexDirection: 'row',
         alignItems: 'center',

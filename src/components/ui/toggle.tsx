@@ -1,5 +1,6 @@
 import { Pressable, View } from 'react-native';
 import { Icon, type IconName } from '@/components/icon';
+import { feel } from '@/lib/haptics';
 import { useTheme } from '@/theme';
 import { AppText } from './text';
 
@@ -23,7 +24,10 @@ export function Toggle({
       accessibilityState={{ checked: value, disabled }}
       disabled={disabled}
       hitSlop={10}
-      onPress={() => onChange(!value)}
+      onPress={() => {
+        feel('tap');
+        onChange(!value);
+      }}
       style={{
         width: 41,
         padding: 3,
@@ -66,7 +70,10 @@ export function ToggleRow({
   return (
     <Pressable
       accessible={false}
-      onPress={() => onChange(!value)}
+      onPress={() => {
+        feel('tap');
+        onChange(!value);
+      }}
       style={{
         flexDirection: 'row',
         alignItems: 'center',

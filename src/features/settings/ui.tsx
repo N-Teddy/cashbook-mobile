@@ -9,6 +9,7 @@ import { knownPinLength } from '@/features/profiles';
 import { DashedLine, PinScreen } from '@/features/profiles/ui';
 import { errorCode, useSubmit } from '@/feedback';
 import { useI18n } from '@/i18n';
+import { feel } from '@/lib/haptics';
 import { useTheme } from '@/theme';
 
 /** Group title, with what the group applies to on the right (design .stLabel). */
@@ -91,7 +92,14 @@ export function SettingRow({
       accessible={isSwitch ? false : undefined}
       accessibilityRole={onPress && !isSwitch ? 'button' : undefined}
       disabled={!onPress}
-      onPress={onPress}
+      onPress={
+        isSwitch
+          ? () => {
+              feel('tap');
+              onPress?.();
+            }
+          : onPress
+      }
       style={({ pressed }) => ({
         minHeight: 60,
         paddingVertical: 9,

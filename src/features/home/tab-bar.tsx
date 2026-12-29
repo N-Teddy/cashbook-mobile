@@ -13,6 +13,7 @@ import { AppText, sink } from '@/components/ui';
 import { guideSpot } from '@/features/help/guide';
 import { useI18n } from '@/i18n';
 import type { TKey } from '@/i18n/translate';
+import { feel } from '@/lib/haptics';
 import { useTheme } from '@/theme';
 import { onLoanWanted, QuickAdd } from './quick-add';
 import { pagerPosition, settlePager } from './tab-swipe';
@@ -106,7 +107,9 @@ export function TabBar({
             target: route.key,
             canPreventDefault: true,
           });
-          if (!focused && !event.defaultPrevented) navigation.navigate(route.name);
+          if (focused || event.defaultPrevented) return;
+          feel('tap');
+          navigation.navigate(route.name);
         }}
         style={({ pressed }) => ({
           flex: 1,
@@ -159,7 +162,10 @@ export function TabBar({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('nav.add')}
-            onPress={() => setAdding(true)}
+            onPress={() => {
+              feel('tap');
+              setAdding(true);
+            }}
             style={({ pressed }) => ({
               width: BUTTON,
               height: BUTTON,

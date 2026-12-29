@@ -25,6 +25,7 @@ import { ACCOUNT_KINDS } from '@/features/profiles';
 import { HeroPanel } from '@/features/profiles/ui';
 import { useI18n } from '@/i18n';
 import { formatMoney } from '@/lib/format';
+import { feel } from '@/lib/haptics';
 import { groupDigits, ungroupDigits } from '@/lib/money';
 import { useTheme } from '@/theme';
 import { kindLine, lookOf } from './index';
@@ -610,7 +611,10 @@ export function ChoiceBox<K extends string>({
           key={k}
           accessibilityRole="radio"
           accessibilityState={{ checked: k === value }}
-          onPress={() => onChange(k)}
+          onPress={() => {
+            feel('tap');
+            onChange(k);
+          }}
           style={({ pressed }) => ({
             flexDirection: 'row',
             alignItems: 'center',
@@ -814,7 +818,10 @@ export function Chips<K extends string>({
             key={k}
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}
-            onPress={() => onChange(k)}
+            onPress={() => {
+              feel('tap');
+              onChange(k);
+            }}
             style={{
               paddingHorizontal: 14,
               height: 35,

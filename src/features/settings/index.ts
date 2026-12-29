@@ -111,7 +111,7 @@ export function toHtml(
     'body{font:12px sans-serif;color:#17332b;margin:28px}h1{font-size:20px;margin:0}' +
     'p{color:#6b7c75;margin:4px 0 18px}table{width:100%;border-collapse:collapse}' +
     'th,td{padding:6px 8px;border-bottom:1px solid #e4e0d4;text-align:left;vertical-align:top}' +
-    'th{font-size:11px;color:#6b7c75}.n{text-align:right;white-space:nowrap}' +
+    'th{font-size:11px;color:#6b7c75}.n,td:first-child{white-space:nowrap}.n{text-align:right}' +
     `</style></head><body><h1>${escapeHtml(title)}</h1><p>${escapeHtml(lead)}</p>` +
     `<table>${row(head, 'th')}${rows.map((r) => row(r, 'td')).join('')}</table></body></html>`
   );

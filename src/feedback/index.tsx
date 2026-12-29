@@ -24,6 +24,7 @@ import { Icon } from '@/components/icon';
 import { AppText } from '@/components/ui';
 import { currentLang, useI18n } from '@/i18n';
 import { translate } from '@/i18n/translate';
+import { feel } from '@/lib/haptics';
 import { useTheme } from '@/theme';
 
 export type Toast = { id: number; text: string; kind: 'info' | 'error' };
@@ -97,9 +98,11 @@ export function useSubmit() {
       setFields({});
       try {
         const result = await call();
+        feel('done');
         if (!options.quiet) notify(result);
         return { ok: true, data: result.data };
       } catch (e) {
+        feel('failed');
         // The screen shows these errors itself (inline message or another screen): no toast.
         if (e instanceof ApiError && options.inline?.includes(e.code)) setFields(e.fields);
         else setFields(report(e));

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { type DimensionValue, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
@@ -45,15 +46,20 @@ export function ListOutline({
   const { colors } = useTheme();
   const [age, setAge] = useState<'wait' | 'shown' | 'slow'>('wait');
   const [tries, setTries] = useState(0);
-  // Each try starts the wait again.
-  useEffect(() => {
-    const shown = setTimeout(() => setAge('shown'), tries ? 0 : SHOW_AFTER);
-    const slow = setTimeout(() => setAge('slow'), SLOW_AFTER);
-    return () => {
-      clearTimeout(shown);
-      clearTimeout(slow);
-    };
-  }, [tries]);
+  // The wait is counted from when the screen is shown, not from when it was built: a tab kept
+  // ready off screen loads on its first visit, and must not open on "Still loading". Each try
+  // starts the wait again.
+  useFocusEffect(
+    useCallback(() => {
+      setAge(tries ? 'shown' : 'wait');
+      const shown = setTimeout(() => setAge('shown'), SHOW_AFTER);
+      const slow = setTimeout(() => setAge('slow'), SLOW_AFTER);
+      return () => {
+        clearTimeout(shown);
+        clearTimeout(slow);
+      };
+    }, [tries]),
+  );
 
   const still = useReducedMotion();
   const breath = useSharedValue(1);

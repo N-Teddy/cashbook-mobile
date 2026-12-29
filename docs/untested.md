@@ -606,13 +606,14 @@ Still to try:
 ## 15. Settings, lend and borrow from the + button, loading states (28 Dec)
 
 The three designs added to the prototype on 28 Dec (`settings.js`, the "Lend and borrow" list in
-`people.js`, `loading.js`). Built and checked with lint, types and tests only. **Nothing in this
-section was tried on the phone.**
+`people.js`, `loading.js`). Built and checked with lint, types and tests, then partly tried on the
+phone on 29 Dec: see "Tried on the phone, 29 Dec" at the end of this section. What is listed under
+"Still to try" and not named there was not tried.
 
 Before trying:
 
-- Rebuild the dev app (`pnpm android`): four native packages were added (`expo-notifications`,
-  `expo-sharing`, `expo-print`, `expo-file-system`). The dev app installed before them stops at
+- Rebuild the dev app (`pnpm android`): five native packages were added (`expo-notifications`,
+  `expo-sharing`, `expo-print`, `expo-file-system`, and `expo-haptics` for the haptics below). The dev app installed before them stops at
   the first screen that needs one. The store build needs a new build too, an update over the air
   cannot carry them.
 - Run the API from `next-modules` with its change: `GET /profiles` now also answers
@@ -694,3 +695,78 @@ Still to try, loading states (slow the connection down to see them):
 - The record buttons say "Recording…" while the entry is saved (expense and income, transfer,
   lend and borrow).
 - After signing out and in with another account, nothing of the first account shows for a moment.
+
+Haptics (added after the three designs, `src/lib/haptics.ts`), tried on the phone 29 Dec (Meizu
+Note 21, Android 14) by reading the phone's own vibration log after each touch, since a test over
+USB cannot feel the phone:
+
+- Three feels, each a different effect in the log. A light tick for a touch that changes
+  something: PIN keys, switches and their rows (Settings and the side menu), the language and
+  appearance choices, a row of a picker sheet, chips, a day and a month step in the calendar, the
+  month arrows, changing tab, the + button. A click ("done") when the PIN is right. A double click
+  ("refused") for a wrong PIN.
+- The tick was first the same click as "done" on this phone; it is now the lighter tick so the two
+  differ.
+- Plain buttons and list rows are left without, on purpose: a tick on every touch stops meaning
+  anything.
+- Found and fixed on the way: a tab opened for the first time more than 8 seconds after unlocking
+  showed its loading outline already saying "Still loading". The wait is now counted from when the
+  screen is shown.
+- Also seen working on the way, in the rebuilt app: unlock, the four tabs, another month on the
+  Ledger, "Lend to" with its people list from the + button, the Settings hub in English and
+  French, the expense form's account and date sheets.
+
+Still to try, haptics:
+
+- In the hand: whether the tick is strong enough to feel and the three are told apart. They are
+  the phone's own effects, so they follow its "Touch feedback" setting (it was on for the test).
+- A switch that also saves (fingerprint): tick, then "done".
+- An iPhone.
+
+Tried on the phone, 29 Dec (Meizu Note 21, Android 14, light mode, English, local API), second
+pass over Settings and the saves:
+
+- "Done" and "refused" after real saves, read in the vibration log: renaming the profile, "Make
+  default", recording an expense give the click; a wrong current password gives the double click
+  with "Your current password is incorrect".
+- Name and photo: rename saved and shown on the hub (then put back).
+- Profile lock: "Right away" locks as soon as the app is left; "After 1 minute" does not lock after
+  3 seconds away. Left on "After 1 minute".
+- Daily reminder: the time sheet; turning it on raises the phone's permission question; closing
+  the question without allowing leaves the switch off and shows the notice with "Open phone
+  settings". Allowing, and the notification itself, were not tried.
+- Profiles: the menu, "Make default" both ways (Personal is the default again), the delete
+  confirmation with its counts and "You confirm with its PIN" (cancelled, nothing deleted).
+- Password: only the wrong current password. Sign out everywhere and Delete account: the
+  confirmation and the page were opened, nothing confirmed.
+- Export: "This month" (21 entries) and "Last month" (0, button off, "Nothing was recorded in this
+  period"); the CSV has the header and 21 rows; the PDF lists the same 21; the share sheet opens
+  and was closed without sharing.
+- "Recording…" with the spinner on the expense form's button while the entry is saved.
+
+Found and fixed during that pass:
+
+- **The whole app stopped answering taps after "Make default"** (about one try in three on the
+  local API). A fault in `@gorhom/bottom-sheet` 5.2.14, the latest version: when the page behind a
+  closing sheet is drawn again at the moment the sheet finishes closing (here the list reloading
+  after the save), the library puts the closed sheet back on screen and never removes it, and its
+  invisible backdrop takes every touch until the app is restarted. Any sheet that closes and saves
+  could do it. Fixed with a pnpm patch of the library
+  (`patches/@gorhom__bottom-sheet@5.2.14.patch`, three lines in `BottomSheetModal.tsx`). After the
+  patch: 16 tries in a row without it, and the library's log shows the late redraw still arriving
+  and being ignored. The patch is JavaScript only, so an update over the air carries it. When the
+  library is upgraded the patch must be checked again.
+- The PDF broke every date over two lines: the date column no longer wraps.
+- The button of a template's review step and of a shared fund's entry kept its label while saving:
+  both now say "Recording…" like the other record buttons (not seen on the phone after the change).
+
+Left on the test account by that pass: two expenses of 100 XAF on 29 Dec in "Personal" (one from
+the "Transport" template), and two wrong PIN tries on "Test2" (the count goes back to zero at the
+next right PIN).
+
+Still to try after that pass:
+
+- A sheet that closes and saves, many times over, on a real connection: person, account and fund
+  menus, the pickers of the record forms. Nothing should stay over the page.
+- The reminder allowed, and the notification at its hour.
+- Dark mode, French and a small phone for the Settings pages.

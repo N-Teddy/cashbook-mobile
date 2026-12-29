@@ -1,5 +1,6 @@
 import { Pressable, View } from 'react-native';
 import { useI18n } from '@/i18n';
+import { feel } from '@/lib/haptics';
 import { radius, textStyle, useTheme } from '@/theme';
 import { Icon } from '../icon';
 import { AppText } from './text';
@@ -71,7 +72,10 @@ export function PinPad({
       disabled={!onPress}
       accessibilityRole="button"
       accessibilityLabel={a11y ?? label}
-      onPress={onPress}
+      onPress={() => {
+        feel('tap');
+        onPress?.();
+      }}
       style={({ pressed }) => ({
         flex: 1,
         height: compact ? 52 : 62,

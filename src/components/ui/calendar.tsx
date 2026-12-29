@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { type TKey, useI18n } from '@/i18n';
 import { formatDate, toIsoDate } from '@/lib/format';
+import { feel } from '@/lib/haptics';
 import { radius, useTheme } from '@/theme';
 import { Button } from './button';
 import { DashedLine } from './dashed';
@@ -61,7 +62,10 @@ export function Calendar({
         accessibilityLabel={t(by < 0 ? 'common.previous' : 'common.next')}
         accessibilityState={{ disabled: off }}
         disabled={off}
-        onPress={() => step(by)}
+        onPress={() => {
+          feel('tap');
+          step(by);
+        }}
         hitSlop={8}
         style={({ pressed }) => ({
           width: 38,
@@ -191,7 +195,10 @@ export function Calendar({
                   accessibilityState={{ selected: on, disabled: off }}
                   accessibilityLabel={formatDate(`${d}T12:00:00`, lang, 'medium')}
                   disabled={off}
-                  onPress={() => onPick(d)}
+                  onPress={() => {
+                    feel('tap');
+                    onPick(d);
+                  }}
                   style={{
                     width: '14.28%',
                     height: 43,
@@ -311,7 +318,10 @@ export function DaySheet({
                 key={label}
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
-                onPress={() => pick(day)}
+                onPress={() => {
+                  feel('tap');
+                  pick(day);
+                }}
                 style={{
                   height: 35,
                   paddingHorizontal: 12,

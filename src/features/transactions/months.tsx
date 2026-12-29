@@ -5,6 +5,7 @@ import { AppText, PickerSheet, sink } from '@/components/ui';
 import { RoundButton } from '@/features/home/ui';
 import { useI18n } from '@/i18n';
 import { formatDate } from '@/lib/format';
+import { feel } from '@/lib/haptics';
 import { useTheme } from '@/theme';
 import { ALL_TIME, type Month, monthOf, shiftMonth } from './index';
 
@@ -45,7 +46,10 @@ export function MonthStepper({
       icon={by === 1 ? 'next' : 'back'}
       label={t(by === 1 ? 'tx.laterPeriod' : 'tx.earlierPeriod')}
       disabled={value === ALL_TIME || (by === 1 && value >= now)}
-      onPress={() => onChange(shiftMonth(value, by))}
+      onPress={() => {
+        feel('tap');
+        onChange(shiftMonth(value, by));
+      }}
     />
   );
   return (

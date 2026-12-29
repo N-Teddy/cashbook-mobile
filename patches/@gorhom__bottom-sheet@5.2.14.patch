@@ -1,0 +1,39 @@
+diff --git a/src/components/bottomSheetModal/BottomSheetModal.tsx b/src/components/bottomSheetModal/BottomSheetModal.tsx
+index 2954b3f4282e28c1973ab88f479eb2d7889913c5..4a38c936c818604a809561d0d88f6b62d9140a98 100644
+--- a/src/components/bottomSheetModal/BottomSheetModal.tsx
++++ b/src/components/bottomSheetModal/BottomSheetModal.tsx
+@@ -66,6 +66,8 @@ function BottomSheetModalComponent<T = never>(
+     useState<BottomSheetModalState<T>>(INITIAL_STATE);
+   const mountRef = useRef(mount);
+   mountRef.current = mount;
++  // patch: true once the portal node is taken away, so a late portal update cannot put it back
++  const goneRef = useRef(false);
+   //#endregion
+ 
+   //#region hooks
+@@ -118,6 +120,7 @@ function BottomSheetModalComponent<T = never>(
+ 
+       // unmount sheet and portal
+       unmountSheet(key);
++      goneRef.current = true;
+       unmountPortal(key);
+ 
+       // unmount the node, if sheet is still mounted in React state
+@@ -240,6 +243,7 @@ function BottomSheetModalComponent<T = never>(
+         });
+       }
+ 
++      goneRef.current = false;
+       requestAnimationFrame(() => {
+         if (mount && bottomSheetRef.current) {
+           statusRef.current = MODAL_STATUS.ANIMATING;
+@@ -411,6 +415,9 @@ function BottomSheetModalComponent<T = never>(
+     if ([MODAL_STATUS.DISMISSING].includes(statusRef.current)) {
+       return;
+     }
++    if (goneRef.current) {
++      return;
++    }
+     render();
+   }, []);
+   const handleBottomSheetOnChange = useCallback(

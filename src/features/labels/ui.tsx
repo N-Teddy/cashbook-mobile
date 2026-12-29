@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import type { Category, Tag } from '@/api';
 import { Icon, type IconName } from '@/components/icon';
 import { AppText, sink } from '@/components/ui';
+import { feel } from '@/lib/haptics';
 import { useTheme } from '@/theme';
 import { COLORS, colorOf, iconOf, markColors, mix } from './index';
 
@@ -218,7 +219,10 @@ export function Segment<K extends string>({
             key={k}
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}
-            onPress={() => onChange(k)}
+            onPress={() => {
+              feel('tap');
+              onChange(k);
+            }}
             style={{
               flex: 1,
               minHeight: 38,

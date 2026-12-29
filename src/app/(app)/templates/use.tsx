@@ -215,6 +215,7 @@ function Flow({
           <Button
             label={t(`templates.record.${d.kind}`)}
             loading={busy}
+            busyLabel={t('common.recording')}
             onPress={() => record(tpl, d, { day, update })}
           />
         }

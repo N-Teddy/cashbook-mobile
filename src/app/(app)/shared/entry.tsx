@@ -209,7 +209,14 @@ export default function SharedEntry() {
         onBack={toForm}
         float
         link={{ label: t(`shared.edit.${kind}`), onPress: toForm }}
-        footer={<Button label={t(`shared.record.${kind}`)} loading={busy} onPress={save} />}
+        footer={
+          <Button
+            label={t(`shared.record.${kind}`)}
+            loading={busy}
+            busyLabel={t('common.recording')}
+            onPress={save}
+          />
+        }
       >
         {receipt('review')}
       </Desk>
