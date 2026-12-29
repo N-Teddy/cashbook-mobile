@@ -907,8 +907,6 @@ export const en = {
     addTitle: 'Add a person',
     fromContactsDesc: 'Select one or more people',
     addManuallyDesc: 'Enter their details yourself',
-    accessTitle: 'Choose who to add',
-    chooseContacts: 'Choose contacts',
     manualInstead: 'Add manually instead',
     moreOptions: 'More options',
     historyDesc: 'All entries and balance totals',

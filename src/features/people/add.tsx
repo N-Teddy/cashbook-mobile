@@ -1,65 +1,35 @@
 import { router } from 'expo-router';
-import { View } from 'react-native';
-import { AppText, BottomSheet, Button } from '@/components/ui';
+import { AppText, BottomSheet } from '@/components/ui';
 import { useI18n } from '@/i18n';
-import { FacesArt, PersonOption } from './ui';
+import { PersonOption } from './ui';
 
-export type AddStep = 'source' | 'access';
-
-/** "Add a person" choice, then the contacts explanation (design pSource / pAccess). */
-export function AddPersonSheets({
-  step,
-  onStep,
-}: {
-  step: AddStep | null;
-  onStep: (s: AddStep | null) => void;
-}) {
+/** "Add a person": from the phone's contacts or by hand (design pSource). */
+export function AddPersonSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { t } = useI18n();
-  const manual = () => {
-    onStep(null);
-    router.push('/people/form');
+  const go = (path: '/people/contacts' | '/people/form') => {
+    onClose();
+    router.push(path);
   };
   return (
-    <>
-      <BottomSheet visible={step === 'source'} onClose={() => onStep(null)}>
-        <AppText variant="heading" style={{ fontSize: 23, marginBottom: 8 }}>
-          {t('people.addTitle')}
-        </AppText>
-        <PersonOption
-          first
-          icon="address"
-          tint="mint"
-          label={t('people.fromContacts')}
-          desc={t('people.fromContactsDesc')}
-          onPress={() => onStep('access')}
-        />
-        <PersonOption
-          icon="edit"
-          tint="gold"
-          label={t('people.addManually')}
-          desc={t('people.addManuallyDesc')}
-          onPress={manual}
-        />
-      </BottomSheet>
-      <BottomSheet visible={step === 'access'} onClose={() => onStep(null)}>
-        <FacesArt faces={[1, 2, 5]} />
-        <AppText variant="heading" center style={{ fontSize: 23, marginBottom: 12 }}>
-          {t('people.accessTitle')}
-        </AppText>
-        <AppText center style={{ marginBottom: 20 }}>
-          {t('people.contactsText')}
-        </AppText>
-        <View style={{ gap: 6 }}>
-          <Button
-            label={t('people.chooseContacts')}
-            onPress={() => {
-              onStep(null);
-              router.push('/people/contacts');
-            }}
-          />
-          <Button kind="link" label={t('people.manualInstead')} onPress={manual} />
-        </View>
-      </BottomSheet>
-    </>
+    <BottomSheet visible={visible} onClose={onClose}>
+      <AppText variant="heading" style={{ fontSize: 23, marginBottom: 8 }}>
+        {t('people.addTitle')}
+      </AppText>
+      <PersonOption
+        first
+        icon="address"
+        tint="mint"
+        label={t('people.fromContacts')}
+        desc={t('people.fromContactsDesc')}
+        onPress={() => go('/people/contacts')}
+      />
+      <PersonOption
+        icon="edit"
+        tint="gold"
+        label={t('people.addManually')}
+        desc={t('people.addManuallyDesc')}
+        onPress={() => go('/people/form')}
+      />
+    </BottomSheet>
   );
 }

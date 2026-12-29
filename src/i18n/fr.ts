@@ -923,8 +923,6 @@ export const fr: Dictionary = {
     addTitle: 'Ajouter une personne',
     fromContactsDesc: 'Sélectionner une ou plusieurs personnes',
     addManuallyDesc: 'Saisir ses informations vous-même',
-    accessTitle: 'Choisissez qui ajouter',
-    chooseContacts: 'Choisir des contacts',
     manualInstead: 'Ajouter manuellement',
     moreOptions: 'Plus d’options',
     historyDesc: 'Toutes les opérations et les totaux',

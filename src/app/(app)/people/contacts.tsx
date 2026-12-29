@@ -61,6 +61,7 @@ export default function ChooseContacts() {
                 if (next) reopenLoan(next);
               }}
             />
+            <AppText style={{ marginBottom: 14 }}>{t('people.contactsText')}</AppText>
             {contacts?.length ? (
               <SearchField
                 value={query}

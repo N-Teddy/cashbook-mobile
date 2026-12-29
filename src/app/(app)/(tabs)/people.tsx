@@ -9,7 +9,7 @@ import { Chips, Fab } from '@/features/accounts/ui';
 import { useHomePrefs } from '@/features/home';
 import { Panel, RoundButton } from '@/features/home/ui';
 import { FILTERS, type Filter, matchesPerson, usePeople } from '@/features/people';
-import { AddPersonSheets, type AddStep } from '@/features/people/add';
+import { AddPersonSheet } from '@/features/people/add';
 import { FacesArt, FILTER_KEY, PersonRow, Totals } from '@/features/people/ui';
 import { useActiveProfile } from '@/features/profiles';
 import { useI18n } from '@/i18n';
@@ -25,7 +25,7 @@ export default function People() {
   const { hidden } = useHomePrefs();
   const { people, failed, reload } = usePeople();
   const [refreshing, setRefreshing] = useState(false);
-  const [adding, setAdding] = useState<AddStep | null>(null);
+  const [adding, setAdding] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
   const currency = profile?.currency ?? '';
 
@@ -101,7 +101,7 @@ export default function People() {
               <Button
                 label={t('people.fromContacts')}
                 icon="address"
-                onPress={() => setAdding('access')}
+                onPress={() => router.push('/people/contacts')}
               />
               <Button
                 kind="link"
@@ -193,9 +193,9 @@ export default function People() {
         ) : null}
       </ScrollView>
       {people?.length ? (
-        <Fab icon="addFriend" label={t('people.add')} onPress={() => setAdding('source')} />
+        <Fab icon="addFriend" label={t('people.add')} onPress={() => setAdding(true)} />
       ) : null}
-      <AddPersonSheets step={adding} onStep={setAdding} />
+      <AddPersonSheet visible={adding} onClose={() => setAdding(false)} />
     </View>
   );
 }
