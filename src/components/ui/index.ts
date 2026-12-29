@@ -11,7 +11,7 @@ export { PinDots, PinPad } from './pin';
 export { fade, rowTint, sink } from './press';
 export { Dots, PromptLink } from './prompt';
 export { ListRow, Tile } from './row';
-export { Heading, Screen, TopBar } from './screen';
+export { Heading, Screen, TopBar, useStretch } from './screen';
 export { BottomSheet, PickerSheet, PickRow, SheetScroll } from './sheet';
 export { SheetStage } from './sheet-motion';
 export { AppText } from './text';

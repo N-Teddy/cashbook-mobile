@@ -78,12 +78,12 @@ export default function Statement() {
           </View>
         </Panel>
       ) : null}
+      <FilterPill list={id} />
       <SectionLine
         title={period === 'all' ? t('people.allEntries') : t(`accounts.periods.${period}`)}
         link={type === 'all' ? undefined : `${t(`accounts.types.${type}`)} ×`}
         onLink={() => setType('all')}
       />
-      <FilterPill list={id} />
       {!items && !failed ? <ListOutline onRetry={reload} /> : null}
       {!items && failed ? (
         <EmptyState

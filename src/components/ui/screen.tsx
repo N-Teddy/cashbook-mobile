@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
+import { type ReactNode, useState } from 'react';
+import { KeyboardAvoidingView, type LayoutChangeEvent, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CornerArt } from '@/art';
 import { useI18n } from '@/i18n';
@@ -31,6 +31,21 @@ export function TopBar({ back, right }: { back?: boolean | (() => void); right?:
 }
 
 /**
+ * Lets a page that fits its screen stretch under a drag: Android only stretches what can scroll, so the
+ * content is 1px taller than the page. Measured: a % height ignores the footer and hid the PIN pad's 0.
+ */
+export function useStretch() {
+  const [height, setHeight] = useState(0);
+  return {
+    minHeight: height ? height + 1 : undefined,
+    scroll: {
+      overScrollMode: 'always',
+      onLayout: (e: LayoutChangeEvent) => setHeight(e.nativeEvent.layout.height),
+    } as const,
+  };
+}
+
+/**
  * Screen frame from the design: safe areas, 27px side padding, scrolling body, and a footer pinned to the
  * bottom for the main actions. Lifts above the keyboard.
  */
@@ -49,6 +64,7 @@ export function Screen({
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const pad = { paddingHorizontal: space.screenX };
+  const stretch = useStretch();
   return (
     <KeyboardAvoidingView
       // Android is edge-to-edge (SDK 57), so the window no longer resizes for the keyboard: pad on both.
@@ -58,10 +74,12 @@ export function Screen({
       {corner && <CornerArt />}
       {scroll ? (
         <ScrollView
-          overScrollMode="always"
+          {...stretch.scroll}
           keyboardShouldPersistTaps="handled"
-          // A hair taller than the screen: Android only stretches a page that can scroll at all.
-          contentContainerStyle={[pad, { flexGrow: 1, minHeight: '100.2%', paddingBottom: 18 }]}
+          contentContainerStyle={[
+            pad,
+            { flexGrow: 1, minHeight: stretch.minHeight, paddingBottom: 18 },
+          ]}
         >
           {children}
         </ScrollView>

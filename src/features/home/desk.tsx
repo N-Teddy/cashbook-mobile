@@ -2,7 +2,7 @@ import { type ReactNode, useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
-import { AppText, Button, Title } from '@/components/ui';
+import { AppText, Button, Title, useStretch } from '@/components/ui';
 import type { TopicId } from '@/features/help';
 import { HelpDot } from '@/features/help/dot';
 import { Steps } from '@/features/profiles/ui';
@@ -44,6 +44,7 @@ export function Desk({
   // While typing, the button waits under the page: floating, it would cover the field in use.
   const typing = useKeyboardHeight() > 0;
   const floats = float && !typing;
+  const stretch = useStretch();
   // A held button sinks: the shell behind it would show as a frame around it, so it goes while held.
   const [held, setHeld] = useState(false);
   return (
@@ -53,10 +54,10 @@ export function Desk({
       style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + 8 }}
     >
       <ScrollView
-        overScrollMode="always"
+        {...stretch.scroll}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
-          minHeight: '100.2%', // a hair taller than the screen: Android only stretches a page that can scroll
+          minHeight: stretch.minHeight,
           paddingHorizontal: 20,
           paddingBottom: floats ? bottom + (link ? 124 : 82) : 24,
         }}
