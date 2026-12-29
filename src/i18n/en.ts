@@ -1813,6 +1813,15 @@ export const en = {
       amount: 'Amount ({{currency}})',
       note: 'Note',
       tags: 'Tags',
+      details: 'Details',
+      made: 'Made on {{date}}',
+      span: '{{from}} to {{to}}',
+      pdfOne: '1 entry, amounts in {{currency}}',
+      pdfMany: '{{count}} entries, amounts in {{currency}}',
+      counted:
+        'Money in and money out count income and expenses only. Transfers, loans, balance adjustments and reversed entries are listed in grey and are not counted.',
+      page: 'Page',
+      pageOf: 'of',
     },
     deleteAccount: 'Delete account',
     deleteWarning:

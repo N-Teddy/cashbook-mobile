@@ -764,7 +764,27 @@ Left on the test account by that pass: two expenses of 100 XAF on 29 Dec in "Per
 the "Transport" template), and two wrong PIN tries on "Test2" (the count goes back to zero at the
 next right PIN).
 
+Seen once and not explained (29 Dec, 11:12): a PDF export of "All time" (23 entries) spun for
+ten minutes. The entries had been fetched and the phone's PDF step had created its file, but
+never wrote into it and never answered; its renderer had not crashed. Fifteen more exports after
+it all worked in about a second (same period, same entries, also when leaving the app right after
+the tap), so the cause was not found. The PDF step now gives up after 30 seconds with "Something
+went wrong. Try again." instead of spinning for ever (that path was not seen on the phone).
+
+The exported PDF was redrawn (design `export-pdf.js`, group "Exported PDF"): A4, the mark and the
+date it was made, the profile, the days covered, money in, money out and net amount, then four
+columns with the note as the title and the category and tags under it. Seen in files made on the
+phone (Meizu Note 21, Android 14, web view 159): English and French, notes on and off, "This
+month" and "All time", two pages with the column names repeated and "Page 1 of 2" at the foot.
+
 Still to try after that pass:
+
+- PDF export many times over, on other phones: note when and how often it fails.
+- The new PDF on an old Android (web view before 131): it should be the same page without the
+  foot. On an iPhone: nothing of it was seen there; check the size of the text (`PDF_ZOOM`), the
+  margins, and that no foot is expected.
+- The new PDF printed on paper in black and white, with more than 100 entries, with a long note
+  and a long account name, and in a currency with decimals.
 
 - A sheet that closes and saves, many times over, on a real connection: person, account and fund
   menus, the pickers of the record forms. Nothing should stay over the page.

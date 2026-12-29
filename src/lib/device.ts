@@ -11,6 +11,7 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import { printToFileAsync } from 'expo-print';
 import * as SecureStore from 'expo-secure-store';
 import { shareAsync } from 'expo-sharing';
+import { Platform } from 'react-native';
 import { currentLang } from '@/i18n';
 import { translate } from '@/i18n/translate';
 
@@ -164,9 +165,27 @@ export async function shareText(name: string, text: string, mimeType: string) {
   await outsideApp(() => shareAsync(file.uri, { mimeType }));
 }
 
-/** Print `html` to a PDF of that name and open the share sheet on it. */
+/**
+ * How much a page drawn in points is enlarged to print at that size. Android prints a CSS pixel as
+ * three quarters of a point (measured in a PDF from the phone).
+ * shortcut: the iPhone is taken to print one pixel as one point, check on a device before its release.
+ */
+export const PDF_ZOOM = Platform.OS === 'android' ? 4 / 3 : 1;
+
+/** Print `html` to an A4 PDF of that name and open the share sheet on it. */
 export async function sharePdf(name: string, html: string) {
-  const printed = new File((await printToFileAsync({ html })).uri);
+  // The phone's PDF step once never answered (29 Dec, cause not found) and nothing in it gives up.
+  // shortcut: a fixed 30 seconds, raise it if an export of thousands of entries needs longer.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, fail) => {
+    timer = setTimeout(() => fail(new Error('PDF step did not answer')), 30_000);
+  });
+  // The iPhone takes its margins here; Android reads them from the page's own @page rule.
+  const page = { width: 595, height: 842, margins: { top: 36, right: 40, bottom: 46, left: 40 } };
+  const made = await Promise.race([printToFileAsync({ html, ...page }), late]).finally(() =>
+    clearTimeout(timer),
+  );
+  const printed = new File(made.uri);
   const file = new File(Paths.cache, name);
   if (file.exists) file.delete();
   printed.move(file);

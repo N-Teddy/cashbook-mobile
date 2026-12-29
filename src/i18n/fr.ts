@@ -1848,6 +1848,15 @@ export const fr: Dictionary = {
       amount: 'Montant ({{currency}})',
       note: 'Note',
       tags: 'Étiquettes',
+      details: 'Détails',
+      made: 'Créé le {{date}}',
+      span: '{{from}} au {{to}}',
+      pdfOne: '1 écriture, montants en {{currency}}',
+      pdfMany: '{{count}} écritures, montants en {{currency}}',
+      counted:
+        'Les entrées et les sorties ne comptent que les revenus et les dépenses. Les virements, les prêts, les ajustements du solde et les écritures annulées figurent en gris et ne sont pas comptés.',
+      page: 'Page',
+      pageOf: 'sur',
     },
     deleteAccount: 'Supprimer le compte',
     deleteWarning:

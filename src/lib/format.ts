@@ -53,6 +53,8 @@ const DATE_STYLES = {
   short: { day: 'numeric', month: 'short' },
   /** 17 Dec 2026 · 17 déc. 2026 */
   medium: { day: 'numeric', month: 'short', year: 'numeric' },
+  /** 17 December 2026 · 17 décembre 2026 */
+  long: { day: 'numeric', month: 'long', year: 'numeric' },
   /** Thursday 17 December · jeudi 17 décembre */
   full: { weekday: 'long', day: 'numeric', month: 'long' },
   /** 14:05 */

@@ -5,9 +5,8 @@ vi.mock('expo-secure-store', () => ({ getItem: () => null, setItem: () => {} }))
 vi.mock('@/api', () => ({ api: {} }));
 vi.mock('@/feedback', () => ({ report: () => ({}) }));
 vi.mock('@/features/profiles', () => ({ artFor: () => 'wallet' }));
-const { exportRange, fileName, reminderDates, shouldLock, toCsv, toHtml } = await import(
-  '@/features/settings'
-);
+const { daysLabel, exportRange, fileName, isCounted, reminderDates, shouldLock, toCsv, toHtml } =
+  await import('@/features/settings');
 
 describe('settings', () => {
   it('a profile locks again after the time away that was chosen', () => {
@@ -51,16 +50,54 @@ describe('settings', () => {
     );
   });
 
-  it('the PDF page escapes what was typed', () => {
-    const html = toHtml(
-      'Personal',
-      'This month',
-      ['Note', 'Amount'],
-      [['<b>Tom & co</b>', -5]],
-      (n) => `${n} XAF`,
+  it('the PDF page escapes what was typed, in the page and in its foot', () => {
+    const html = toHtml({
+      made: 'Made on 29 December 2026',
+      title: 'Tom & co',
+      when: '1 to 29 December 2026',
+      lead: '1 entry, amounts in XAF',
+      totals: [['Money in', '0']],
+      head: ['Date', 'Details', 'Account', 'Amount (XAF)'],
+      rows: [
+        {
+          date: '28 Dec 2026',
+          title: '<b>Rice</b>',
+          under: 'Food',
+          account: 'Cash',
+          amount: '−5',
+          tone: 'out',
+        },
+      ],
+      note: '',
+      foot: 'Tom "</style>", 2026',
+      page: 'Page',
+      of: 'of',
+    });
+    expect(html).toContain('<h1>Tom &#38; co</h1>');
+    expect(html).toContain(
+      '<tr class="out"><td>28 Dec 2026</td><td>&#60;b&#62;Rice&#60;/b&#62;<span>Food</span></td>',
     );
-    expect(html).toContain('<td>&#60;b&#62;Tom &#38; co&#60;/b&#62;</td>');
-    expect(html).toContain('<td class="n">-5 XAF</td>');
+    expect(html).toContain('content:"Tom \\22 \\3c \\2f style\\3e \\22 \\2c  2026"');
+    expect(html.match(/<\/style>/g)).toHaveLength(1);
+  });
+
+  it('only standing income and expenses count in the totals', () => {
+    const tx = (over: object) => ({ type: 'expense', ...over }) as never;
+    expect(isCounted(tx({}))).toBe(true);
+    expect(isCounted(tx({ type: 'transfer' }))).toBe(false);
+    expect(isCounted(tx({ isReversed: true }))).toBe(false);
+    expect(isCounted(tx({ reversesTransactionId: 'a' }))).toBe(false);
+    expect(isCounted(tx({ type: 'income', linkedTransactionId: 'a' }))).toBe(false);
+  });
+
+  it('the days of an export say the month once when both ends share it', () => {
+    const t = (_: string, p?: Record<string, unknown>) => `${p?.from} to ${p?.to}`;
+    const label = (a: Date, b: Date) => daysLabel(a, b, 'en', t as never);
+    expect(label(new Date(2026, 11, 1), new Date(2026, 11, 29))).toBe('1 to 29 December 2026');
+    expect(label(new Date(2026, 10, 30), new Date(2026, 11, 29))).toBe(
+      '30 November 2026 to 29 December 2026',
+    );
+    expect(label(new Date(2026, 11, 29), new Date(2026, 11, 29))).toBe('29 December 2026');
   });
 
   it('a file name keeps letters of any language and drops the rest', () => {
