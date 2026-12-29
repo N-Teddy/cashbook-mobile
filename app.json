@@ -30,6 +30,20 @@
     "plugins": [
       "expo-router",
       [
+        "expo-font",
+        {
+          "android": {
+            "fonts": [
+              "./assets/fonts/Jakarta-400.ttf",
+              "./assets/fonts/Jakarta-500.ttf",
+              "./assets/fonts/Jakarta-600.ttf",
+              "./assets/fonts/Jakarta-700.ttf",
+              "./assets/fonts/Jakarta-800.ttf"
+            ]
+          }
+        }
+      ],
+      [
         "expo-contacts",
         {
           "contactsPermission": "Allow CashBook to access your contacts to easily add people and track debts."
@@ -70,7 +84,7 @@
       "url": "https://u.expo.dev/cdcb01a9-ff64-4dfc-b33b-9f4cef8dea57",
       "enabled": true,
       "checkAutomatically": "ON_LOAD",
-      "fallbackToCacheTimeout": 5000,
+      "fallbackToCacheTimeout": 0,
       "requestHeaders": {
         "expo-channel-name": "production"
       }

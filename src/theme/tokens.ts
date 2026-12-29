@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 // Values come from cashbook-design (style.css for light, theme.css for night). Keep names in step with it.
 
 export const light = {
@@ -182,3 +183,10 @@ export type TypeVariant = keyof typeof typeScale;
 
 /** Soft edge of a white card on the page (design .pBox, .coCard, .plCard). */
 export const CARD_SHADOW = '0 1px 3px #142d2211, 0 0 0 1px #183c350b';
+
+/**
+ * A wide blurred shadow under a surface that slides (sheet, menu page, menu panel). Android draws
+ * that blur again on every frame of the move: on the test phone the sheet was late on four frames
+ * in five with it (measured 29 Dec). The shade behind those surfaces sets them apart there.
+ */
+export const movingShadow = (shadow: string) => (Platform.OS === 'android' ? undefined : shadow);

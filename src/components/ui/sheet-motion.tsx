@@ -24,7 +24,7 @@ import Animated, {
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useI18n } from '@/i18n';
 import { REACH, rubber } from '@/lib/rubber';
-import { radius, useTheme } from '@/theme';
+import { movingShadow, radius, useTheme } from '@/theme';
 
 /** Sheets settle with a small bounce. */
 export const SHEET_SPRING = { damping: 26, stiffness: 300, mass: 1 };
@@ -130,7 +130,7 @@ export function SheetBackground({ style, pointerEvents }: BottomSheetBackgroundP
           backgroundColor: colors.bg,
           borderTopLeftRadius: radius.tray,
           borderTopRightRadius: radius.tray,
-          boxShadow: '0 -4px 24px #0a261e24',
+          boxShadow: movingShadow('0 -4px 24px #0a261e24'),
         },
       ]}
     />
@@ -248,13 +248,16 @@ export function SheetStage({ children }: { children: ReactNode }) {
   );
   const page = useAnimatedStyle(() => {
     const depth = Math.max(0, ...Object.values(depths.value));
-    return { borderRadius: 28 * depth, transform: [{ scale: 1 - 0.06 * depth }] };
+    // The corners are round from the first frame: a radius that grows redraws the whole page on
+    // every frame, which cost the sheet a fifth of its frames (measured 29 Dec).
+    return { borderRadius: depth > 0 ? 28 : 0, transform: [{ scale: 1 - 0.06 * depth }] };
   });
   return (
     <BottomSheetModalProvider>
       <View style={{ flex: 1, backgroundColor: colors.behind }}>
         <Animated.View
           style={[{ flex: 1, overflow: 'hidden', backgroundColor: colors.bg }, page]}
+          renderToHardwareTextureAndroid={covered} // one picture to scale, not the page redrawn
           importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}
           accessibilityElementsHidden={covered}
         >

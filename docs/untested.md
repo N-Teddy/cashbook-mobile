@@ -790,3 +790,36 @@ Still to try after that pass:
   menus, the pickers of the record forms. Nothing should stay over the page.
 - The reminder allowed, and the notification at its hour.
 - Dark mode, French and a small phone for the Settings pages.
+
+## 16. Opening time and smooth movement (29 Dec)
+
+Measured on the Meizu Note 21 (Android 14, screen at 90 pictures a second). Opening time was read
+on the release build of 28 Dec; movement was compared before and after with the dev build running
+the production script, so its figures are worse than a store build and only good for comparing.
+
+- Opening, release build, good Wi-Fi: 2.4 to 3.3 seconds to the unlock screen. The app waited for
+  the update check before drawing anything (0.4 s there, up to 5 s on a poor network). The wait is
+  now 0 (`updates.fallbackToCacheTimeout` in `app.json`): the app opens at once and an update shows
+  on the opening after the one that fetched it.
+- The fonts are packed into the Android app (`expo-font` plugin, files named after their family) so
+  the first screen does not wait for them. An iPhone still loads them at start.
+- The "+" sheet: late on 62 to 69 pictures in 100 before, 41 to 45 after; a typical picture took 93
+  to 97 ms before, 32 to 34 ms after. The menu: 17 late in 100 before, 8 to 9 after. Two causes,
+  each proved alone: the corner of the page behind was rounded a little more on every picture, and
+  the sliding surfaces had a wide soft shadow that Android draws again on every picture. The corner
+  is now round at once and the three shadows are left out on Android (`movingShadow`).
+- Opening a screen and changing tab did not change: 20 and 30 late in 100 in the test mode, 18 and 8
+  on the release build. The time goes into building the new screen, not into drawing. Not fixed.
+
+Not seen on a phone: the wait of 0 and the packed fonts, which need a new store build (they were
+read in the resolved build settings only).
+
+Still to try:
+
+- A new store build: time to the unlock screen on Wi-Fi and on weak mobile data, and that the
+  text is in the right font from the first picture.
+- An update published after that build: it must show on the second opening, not the first.
+- The "+" sheet, the other sheets and the menu on the store build, on a slower phone and on an
+  iPhone (nothing of this was seen there; the iPhone keeps its shadows).
+- The look without the shadows in dark mode, and the corner of the page behind a sheet or the menu:
+  it is round from the first picture of the move.

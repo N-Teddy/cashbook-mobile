@@ -29,7 +29,7 @@ import { useI18n } from '@/i18n';
 import { LANGS } from '@/i18n/translate';
 import { feel } from '@/lib/haptics';
 import { clearProfile, getSession, selectProfile, signOut } from '@/session';
-import { useTheme } from '@/theme';
+import { movingShadow, useTheme } from '@/theme';
 import { setHomePrefs, useHomePrefs } from './index';
 import {
   closeMenu,
@@ -84,16 +84,21 @@ export function MenuPage({ children }: { children: ReactNode }) {
     .onUpdate((e) => drag.move(e.translationX))
     .onEnd((e) => drag.end(e.velocityX));
   const slide = useAnimatedStyle(() => ({
-    borderRadius: 32 * Math.min(1, menuProgress.value * 3),
+    // Round at once: a radius that grows redraws the whole page on every frame (see SheetStage).
+    borderRadius: menuProgress.value > 0 ? 32 : 0,
     transform: [{ translateX: menuProgress.value * menu }],
   }));
   const round = useAnimatedStyle(() => ({
-    borderRadius: 32 * Math.min(1, menuProgress.value * 3),
+    // Round at once: a radius that grows redraws the whole page on every frame (see SheetStage).
+    borderRadius: menuProgress.value > 0 ? 32 : 0,
   }));
   const dim = useAnimatedStyle(() => ({ opacity: Math.min(1, menuProgress.value) }));
   return (
     <Animated.View
-      style={[{ flex: 1, backgroundColor: colors.bg, boxShadow: '-6px 0 28px #0a261e26' }, slide]}
+      style={[
+        { flex: 1, backgroundColor: colors.bg, boxShadow: movingShadow('-6px 0 28px #0a261e26') },
+        slide,
+      ]}
     >
       <Animated.View style={[{ flex: 1, overflow: 'hidden' }, round]}>
         <View
@@ -232,7 +237,7 @@ export function Drawer() {
             <Animated.View
               style={[
                 StyleSheet.absoluteFill,
-                { backgroundColor: colors.bg, boxShadow: '-6px 0 24px #0a261e1f' },
+                { backgroundColor: colors.bg, boxShadow: movingShadow('-6px 0 24px #0a261e1f') },
                 over,
               ]}
             >
