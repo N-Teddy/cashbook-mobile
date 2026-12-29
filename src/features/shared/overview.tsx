@@ -78,6 +78,7 @@ export function SharedHome() {
         <RoundButton icon="more" label={t('shared.tools')} onPress={() => setTools(true)} />
       </View>
       <ScrollView
+        overScrollMode="always"
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 170 }}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.green} />

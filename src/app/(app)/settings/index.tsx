@@ -5,7 +5,7 @@ import { useCallback, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { api } from '@/api';
 import { Icon, type IconName } from '@/components/icon';
-import { AppText, BottomSheet, sink } from '@/components/ui';
+import { AppText, BottomSheet, fade, sink } from '@/components/ui';
 import { ChoiceBox } from '@/features/accounts/ui';
 import { setHomePrefs, useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
@@ -244,7 +244,7 @@ export default function Settings() {
           accessibilityRole="button"
           hitSlop={8}
           onPress={() => router.push('/settings/delete')}
-          style={{ minHeight: 40, justifyContent: 'center' }}
+          style={({ pressed }) => ({ minHeight: 40, justifyContent: 'center', ...fade(pressed) })}
         >
           <AppText variant="label" tone="debit" style={{ fontSize: 14 }}>
             {t('settings.deleteAccount')}

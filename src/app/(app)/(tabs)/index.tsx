@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 import { api, type Profile } from '@/api';
 import { Icon } from '@/components/icon';
-import { AppText, Button, EmptyState, ListOutline, sink, Title } from '@/components/ui';
+import { AppText, Button, EmptyState, fade, ListOutline, sink, Title } from '@/components/ui';
 import { useFocusCollection } from '@/features/collections';
 import { FocusHome } from '@/features/collections/ui';
 import { guideSpot, useFirstVisit } from '@/features/help/guide';
@@ -78,6 +78,7 @@ export default function Home() {
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}>
       <ScrollView
         ref={page}
+        overScrollMode="always"
         contentContainerStyle={{
           paddingHorizontal: 20,
           paddingTop: 8,
@@ -211,7 +212,13 @@ function Greeting({ profile, focus }: { profile?: Profile; focus?: string }) {
               accessibilityLabel={t('home.switchProfile', { name: profile.name })}
               hitSlop={12}
               onPress={openSwitch}
-              style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}
+              style={({ pressed }) => ({
+                flexShrink: 1,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                ...fade(pressed),
+              })}
             >
               <Avatar profile={profile} size={18} />
               <AppText

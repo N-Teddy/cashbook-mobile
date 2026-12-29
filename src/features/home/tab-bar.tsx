@@ -115,7 +115,7 @@ export function TabBar({
           flex: 1,
           alignItems: 'center',
           gap: 4,
-          opacity: pressed ? 0.55 : 1,
+          ...sink(pressed, 0.93), // a fade read as a tab that is switched off
         })}
       >
         <Icon name={meta.icon} color={color} size={23} strokeWidth={focused ? 2.3 : undefined} />

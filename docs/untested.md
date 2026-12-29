@@ -823,3 +823,37 @@ Still to try:
   iPhone (nothing of this was seen there; the iPhone keeps its shadows).
 - The look without the shadows in dark mode, and the corner of the page behind a sheet or the menu:
   it is round from the first picture of the move.
+
+## 17. Held looks and pages that give under a drag (29 Dec)
+
+All 123 pressable controls were read in the code and a sample was held on the phone (Meizu Note
+21, light mode). Three looks were wrong and about forty controls had none:
+
+- A held row in a card showed a seam: its tint was three layers. It is one surface now (`rowTint`).
+- A floating button (the one over the page on a `Desk` page) sank inside its own shell, which showed
+  as a pale frame around it. The shell goes while the button is held.
+- A held tab faded as if it were switched off. It sinks like the other icon controls.
+- Text links and bare icons with no held look now dim (`fade`); chips, swatches, icon cells, photo
+  pickers and round buttons now sink; the fund row and the contact rows take the pressed colours.
+- Left as they were: the switches (the knob moves), the shade behind sheets and the menu, the code
+  field, the toast.
+
+Pages: every `Screen` and `Desk` page, the four tabs, the fund and shared-fund lists, the contacts
+list and the menu now stretch under a drag even when their content fits the screen (Android only
+stretches a page that can scroll, so those two frames are a hair taller than the screen). On the
+four tabs a pull down at the top still shows the refresh circle, not a stretch.
+
+Seen on the phone after the change: the row tint on Home and in Settings, the dimmed profile name
+and "Total balance", the held tab, the held "Create a profile" button without its frame, and the
+short Profiles page stretching both ways.
+
+Still to try:
+
+- Dark mode for all of the above, and French (longer labels in the chips and segments).
+- The held looks not seen on the phone: calendar days and quick days, colour and icon pickers, the
+  segments in People and Labels, the photo pickers, the contact rows, the fund row, the eye of a
+  password field, the links in an entry's details.
+- A row tint inside a sheet (the pickers), and on the dark green cards.
+- A short page after a drag up: it may rest a few pixels higher until the next drag.
+- A page with the keyboard open, and a page with a floating button, under a drag.
+- An iPhone: pages already bounce there; the held looks were not seen on one.

@@ -43,6 +43,7 @@ export default function ChooseContacts() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + 8 }}>
       <FlatList
+        overScrollMode="always"
         data={shown}
         keyExtractor={(c) => c.id}
         extraData={[picked, people]}
@@ -107,9 +108,9 @@ export default function ChooseContacts() {
                 setPicked(on ? picked.filter((x) => x !== item.id) : [...picked, item.id])
               }
               // The rows of one card, each bringing its share of the border.
-              style={{
+              style={({ pressed }) => ({
                 paddingHorizontal: 15,
-                backgroundColor: colors.paper,
+                backgroundColor: pressed ? colors.pressedBg : colors.paper,
                 borderColor: colors.line,
                 borderLeftWidth: 1,
                 borderRightWidth: 1,
@@ -119,7 +120,7 @@ export default function ChooseContacts() {
                 borderTopRightRadius: index ? 0 : 22,
                 borderBottomLeftRadius: last ? 22 : 0,
                 borderBottomRightRadius: last ? 22 : 0,
-              }}
+              })}
             >
               <View
                 style={{

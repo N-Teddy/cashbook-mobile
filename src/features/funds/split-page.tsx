@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import type { Account, Fund } from '@/api';
 import { Icon } from '@/components/icon';
-import { AppText, Button, DashedLine, Input, Notice, sink } from '@/components/ui';
+import { AppText, Button, DashedLine, fade, Input, Notice, sink } from '@/components/ui';
 import { AccountPicker, AccountStamp } from '@/features/accounts/ui';
 import { Desk } from '@/features/home/desk';
 import { Panel } from '@/features/home/ui';
@@ -210,7 +210,13 @@ export function SplitPage({
                 accessibilityLabel={t('funds.split.remove', { name: r.account.name })}
                 onPress={() => change(rows.filter((x) => x.accountId !== r.accountId))}
                 hitSlop={8}
-                style={{ width: 26, height: 40, alignItems: 'center', justifyContent: 'center' }}
+                style={({ pressed }) => ({
+                  width: 26,
+                  height: 40,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  ...fade(pressed),
+                })}
               >
                 <Icon name="close" color={colors.muted} size={16} />
               </Pressable>

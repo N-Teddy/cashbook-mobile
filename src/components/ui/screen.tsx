@@ -58,8 +58,10 @@ export function Screen({
       {corner && <CornerArt />}
       {scroll ? (
         <ScrollView
+          overScrollMode="always"
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[pad, { flexGrow: 1, paddingBottom: 18 }]}
+          // A hair taller than the screen: Android only stretches a page that can scroll at all.
+          contentContainerStyle={[pad, { flexGrow: 1, minHeight: '100.2%', paddingBottom: 18 }]}
         >
           {children}
         </ScrollView>

@@ -4,6 +4,7 @@ import { Pressable, TextInput, type TextInputProps, View } from 'react-native';
 import { useI18n } from '@/i18n';
 import { radius, space, textStyle, useTheme, weighted } from '@/theme';
 import { Icon, type IconName } from '../icon';
+import { fade } from './press';
 import { AppText } from './text';
 
 type Props = TextInputProps & {
@@ -85,6 +86,7 @@ export const TextField = forwardRef<TextInput, Props>(function TextField(
             accessibilityLabel={t(hidden ? 'common.showPassword' : 'common.hidePassword')}
             hitSlop={10}
             onPress={() => setHidden(!hidden)}
+            style={({ pressed }) => fade(pressed)}
           >
             <Icon name="eye" color={colors.muted} size={20} />
           </Pressable>

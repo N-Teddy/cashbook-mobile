@@ -158,7 +158,7 @@ function Editor({ place }: { place?: Place }) {
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}
               onPress={() => setType(k)}
-              style={{
+              style={({ pressed }) => ({
                 flex: 1,
                 alignItems: 'center',
                 gap: 7,
@@ -167,7 +167,8 @@ function Editor({ place }: { place?: Place }) {
                 borderWidth: 1,
                 borderColor: on ? colors.green : colors.line,
                 backgroundColor: on ? mix(colors.green, colors.paper, 0.1) : colors.paper,
-              }}
+                ...sink(pressed),
+              })}
             >
               <Icon name={TYPE_ICON[k]} color={on ? colors.link : colors.ink} size={22} />
               <AppText

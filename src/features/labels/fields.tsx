@@ -3,7 +3,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { Pressable, type TextInputProps, View } from 'react-native';
 import { api } from '@/api';
 import { Icon, type IconName } from '@/components/icon';
-import { AppText, DaySheet, Input, rowTint } from '@/components/ui';
+import { AppText, DaySheet, fade, Input, rowTint } from '@/components/ui';
 import {
   type CollectionRef,
   isOpen,
@@ -66,6 +66,7 @@ export function useEntryLabels({
 }
 
 const ROW_TEXT = { fontSize: 14.5, fontWeight: '600' as const };
+const LINK = { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '70%' } as const;
 
 /** 32px disc that starts a row of the details card (design .txIco), amber while its input is in use. */
 function RowIcon({ name, on }: { name: IconName; on?: boolean }) {
@@ -317,6 +318,7 @@ export function LabelFields({
                 accessibilityRole="button"
                 accessibilityLabel={t('collections.removeFromEntry')}
                 onPress={() => onChange({ ...value, collection: null })}
+                style={({ pressed }) => fade(pressed)}
                 hitSlop={12}
               >
                 <Icon name="close" color={colors.muted} size={17} />
@@ -373,7 +375,7 @@ export function LabelFields({
                 style={({ pressed }) => ({
                   minHeight: 32,
                   justifyContent: 'center',
-                  opacity: pressed ? 0.6 : 1,
+                  ...fade(pressed),
                   ...(value.tags.length
                     ? {
                         paddingHorizontal: 11,
@@ -500,7 +502,7 @@ export function LabelLines({
             accessibilityRole={onOpen ? 'button' : undefined}
             disabled={!onOpen}
             onPress={() => onOpen?.('category', category.slug)}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '70%' }}
+            style={({ pressed }) => ({ ...LINK, ...fade(pressed) })}
           >
             <LabelMark item={category} size={29} iconSize={16} />
             <AppText variant="label" style={{ flexShrink: 1, fontSize: 13.5 }}>
@@ -538,7 +540,7 @@ export function LabelLines({
             accessibilityRole={onOpen ? 'button' : undefined}
             disabled={!onOpen}
             onPress={() => onOpen?.('collection', collection.id)}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '70%' }}
+            style={({ pressed }) => ({ ...LINK, ...fade(pressed) })}
           >
             <Icon name="folder" color={colors.ink} size={16} />
             <AppText variant="label" style={{ flexShrink: 1, fontSize: 13.5 }}>
@@ -554,7 +556,7 @@ export function LabelLines({
             accessibilityRole={onOpen ? 'button' : undefined}
             disabled={!onOpen}
             onPress={() => onOpen?.('place', place.id)}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '70%' }}
+            style={({ pressed }) => ({ ...LINK, ...fade(pressed) })}
           >
             <Icon name="place" color={colors.ink} size={16} />
             <AppText variant="label" style={{ flexShrink: 1, fontSize: 13.5 }}>

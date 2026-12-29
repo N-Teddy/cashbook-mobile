@@ -7,6 +7,7 @@ import { feel } from '@/lib/haptics';
 import { radius, useTheme } from '@/theme';
 import { Button } from './button';
 import { DashedLine } from './dashed';
+import { fade, sink } from './press';
 import { BottomSheet } from './sheet';
 import { AppText } from './text';
 
@@ -108,7 +109,12 @@ export function Calendar({
           accessibilityState={{ expanded: months }}
           onPress={() => setMonths(!months)}
           hitSlop={8}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 6,
+            ...fade(pressed),
+          })}
         >
           <AppText
             variant="bodyStrong"
@@ -199,12 +205,13 @@ export function Calendar({
                     feel('tap');
                     onPick(d);
                   }}
-                  style={{
+                  style={({ pressed }) => ({
                     width: '14.28%',
                     height: 43,
                     alignItems: 'center',
                     justifyContent: 'center',
-                  }}
+                    ...fade(pressed),
+                  })}
                 >
                   <View
                     style={{
@@ -322,7 +329,7 @@ export function DaySheet({
                   feel('tap');
                   pick(day);
                 }}
-                style={{
+                style={({ pressed }) => ({
                   height: 35,
                   paddingHorizontal: 12,
                   borderRadius: 19,
@@ -330,7 +337,8 @@ export function DaySheet({
                   borderWidth: 1,
                   borderColor: on ? colors.green : colors.line,
                   backgroundColor: on ? colors.green : colors.paper,
-                }}
+                  ...sink(pressed, 0.93),
+                })}
               >
                 <AppText
                   variant="label"

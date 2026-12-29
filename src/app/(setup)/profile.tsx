@@ -11,6 +11,7 @@ import {
   PickerSheet,
   Screen,
   SelectField,
+  sink,
   TextField,
   TopBar,
 } from '@/components/ui';
@@ -73,7 +74,13 @@ export default function CreateProfile() {
         accessibilityRole="button"
         accessibilityLabel={t(draft.photo ? 'setup.changePhoto' : 'setup.addPhoto')}
         onPress={photo}
-        style={{ alignSelf: 'center', alignItems: 'center', gap: 9, marginTop: 21 }}
+        style={({ pressed }) => ({
+          alignSelf: 'center',
+          alignItems: 'center',
+          gap: 9,
+          marginTop: 21,
+          ...sink(pressed),
+        })}
       >
         <WreathArt />
         <View>

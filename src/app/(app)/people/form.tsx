@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { api } from '@/api';
-import { AppText, BottomSheet, Button, Notice, TextField } from '@/components/ui';
+import { AppText, BottomSheet, Button, Notice, sink, TextField } from '@/components/ui';
 import { SheetOption } from '@/features/accounts/ui';
 import { Desk, FlowHead } from '@/features/home/desk';
 import { type Loan, reopenLoan } from '@/features/home/quick-add';
@@ -162,6 +162,7 @@ export default function PersonForm() {
           accessibilityRole="button"
           accessibilityLabel={t(shown ? 'people.changePhoto' : 'people.addPhoto')}
           onPress={() => setChoosing(true)}
+          style={({ pressed }) => sink(pressed)}
         >
           <PersonAvatar person={{ name, image: shown }} size={94} />
           <View

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
@@ -44,6 +44,8 @@ export function Desk({
   // While typing, the button waits under the page: floating, it would cover the field in use.
   const typing = useKeyboardHeight() > 0;
   const floats = float && !typing;
+  // A held button sinks: the shell behind it would show as a frame around it, so it goes while held.
+  const [held, setHeld] = useState(false);
   return (
     // Lifts the footer above the keyboard, like Screen (Android is edge-to-edge: no window resize).
     <KeyboardAvoidingView
@@ -51,8 +53,10 @@ export function Desk({
       style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + 8 }}
     >
       <ScrollView
+        overScrollMode="always"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
+          minHeight: '100.2%', // a hair taller than the screen: Android only stretches a page that can scroll
           paddingHorizontal: 20,
           paddingBottom: floats ? bottom + (link ? 124 : 82) : 24,
         }}
@@ -96,10 +100,13 @@ export function Desk({
           style={{ position: 'absolute', left: 20, right: 20, bottom, gap: 6 }}
         >
           <View
+            onTouchStart={() => setHeld(true)}
+            onTouchEnd={() => setHeld(false)}
+            onTouchCancel={() => setHeld(false)}
             style={{
               borderRadius: radius.button,
-              backgroundColor: colors.bg, // a disabled button is see-through
-              boxShadow: '0 8px 18px #0d392e30',
+              backgroundColor: held ? undefined : colors.bg, // a disabled button is see-through
+              boxShadow: held ? undefined : '0 8px 18px #0d392e30',
             }}
           >
             {footer}

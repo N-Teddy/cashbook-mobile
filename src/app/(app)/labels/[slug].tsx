@@ -16,6 +16,7 @@ import {
   BottomSheet,
   Button,
   EmptyState,
+  fade,
   ListOutline,
   ListRow,
   Notice,
@@ -259,7 +260,12 @@ export default function LabelDetail() {
         accessibilityRole="button"
         hitSlop={8}
         onPress={() => setSheet('period')}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}
+        style={({ pressed }) => ({
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 6,
+          ...fade(pressed),
+        })}
       >
         <AppText variant="link" style={{ fontSize: 13, color: colors.link }}>
           {periodLabel(period)}

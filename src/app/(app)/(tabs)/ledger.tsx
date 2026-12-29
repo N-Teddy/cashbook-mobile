@@ -63,6 +63,7 @@ export default function Ledger() {
         ) : null}
       </View>
       <ScrollView
+        overScrollMode="always"
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 130 }}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.green} />

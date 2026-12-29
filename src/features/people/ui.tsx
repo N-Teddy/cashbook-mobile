@@ -580,14 +580,15 @@ export function Toggle2<K extends string>({
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}
             onPress={() => onChange(k)}
-            style={{
+            style={({ pressed }) => ({
               flex: 1,
               height: 35,
               borderRadius: 25,
               alignItems: 'center',
               justifyContent: 'center',
               backgroundColor: on ? colors.green : 'transparent',
-            }}
+              ...sink(pressed, 0.93),
+            })}
           >
             <AppText variant="label" style={{ fontSize: 14, color: on ? colors.bg : colors.ink }}>
               {label(k)}

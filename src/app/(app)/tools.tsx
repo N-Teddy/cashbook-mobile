@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
-import { AppText } from '@/components/ui';
+import { AppText, fade } from '@/components/ui';
 import { openModule, useHomePrefs } from '@/features/home';
 import { Desk } from '@/features/home/desk';
 import { ToolGroups, ToolHome } from '@/features/home/tools';
@@ -24,6 +24,7 @@ export default function Tools() {
             accessibilityLabel={t('tools.editA11y')}
             hitSlop={14}
             onPress={() => router.push('/customize')}
+            style={({ pressed }) => fade(pressed)}
           >
             <AppText variant="label" style={{ color: hero.amount, fontSize: 13 }}>
               {t('tools.edit')}

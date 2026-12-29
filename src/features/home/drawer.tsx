@@ -229,7 +229,7 @@ export function Drawer() {
             importantForAccessibility={panel ? 'no-hide-descendants' : 'auto'}
             accessibilityElementsHidden={!!panel}
           >
-            <ScrollView contentContainerStyle={inside}>
+            <ScrollView overScrollMode="always" contentContainerStyle={inside}>
               <MainPanel profiles={profiles} show={show} onSignOut={() => setConfirmOut(true)} />
             </ScrollView>
           </Animated.View>
@@ -241,7 +241,7 @@ export function Drawer() {
                 over,
               ]}
             >
-              <ScrollView contentContainerStyle={inside}>
+              <ScrollView overScrollMode="always" contentContainerStyle={inside}>
                 {panel === 'switch' && <SwitchPanel profiles={profiles} onBack={back} />}
                 {panel === 'language' && <LanguagePanel onBack={back} />}
                 {panel === 'appearance' && <AppearancePanel onBack={back} />}

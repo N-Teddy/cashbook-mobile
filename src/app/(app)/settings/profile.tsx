@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import { api } from '@/api';
 import { Icon } from '@/components/icon';
-import { AppText, Button, SelectField, TextField } from '@/components/ui';
+import { AppText, Button, SelectField, sink, TextField } from '@/components/ui';
 import { Desk } from '@/features/home/desk';
 import { useProfiles } from '@/features/profiles';
 import { Avatar } from '@/features/profiles/ui';
@@ -60,7 +60,13 @@ export default function ProfileSettings() {
         accessibilityRole="button"
         accessibilityLabel={t('setup.changePhoto')}
         onPress={choose}
-        style={{ alignSelf: 'center', alignItems: 'center', gap: 9, marginTop: 14 }}
+        style={({ pressed }) => ({
+          alignSelf: 'center',
+          alignItems: 'center',
+          gap: 9,
+          marginTop: 14,
+          ...sink(pressed),
+        })}
       >
         <View>
           {photo ? (

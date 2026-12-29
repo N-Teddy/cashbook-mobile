@@ -822,7 +822,7 @@ export function Chips<K extends string>({
               feel('tap');
               onChange(k);
             }}
-            style={{
+            style={({ pressed }) => ({
               paddingHorizontal: 14,
               height: 35,
               borderRadius: 19,
@@ -830,7 +830,8 @@ export function Chips<K extends string>({
               borderWidth: 1,
               borderColor: on ? colors.green : colors.line,
               backgroundColor: on ? colors.green : colors.paper,
-            }}
+              ...sink(pressed, 0.93),
+            })}
           >
             <AppText
               variant="label"
@@ -874,7 +875,7 @@ export function Swatch({ tint, on, onPress }: { tint: Tint; on: boolean; onPress
       accessibilityLabel={tint}
       accessibilityState={{ checked: on }}
       onPress={onPress}
-      style={{
+      style={({ pressed }) => ({
         width: 42,
         height: 42,
         borderRadius: 21,
@@ -882,7 +883,8 @@ export function Swatch({ tint, on, onPress }: { tint: Tint; on: boolean; onPress
         boxShadow: on ? `0 0 0 3px ${colors.bg}, 0 0 0 5px ${PICKED}` : undefined,
         alignItems: 'center',
         justifyContent: 'center',
-      }}
+        ...sink(pressed, 0.93),
+      })}
     >
       {on ? <Icon name="check" color={colors.tints[tint].fg} size={20} /> : null}
     </Pressable>
@@ -910,7 +912,7 @@ export function ColorDots<K extends string>({
           accessibilityLabel={label(key)}
           accessibilityState={{ checked: value === hex }}
           onPress={() => onChange(hex)}
-          style={{
+          style={({ pressed }) => ({
             width: 47,
             height: 47,
             borderRadius: 24,
@@ -918,7 +920,8 @@ export function ColorDots<K extends string>({
             borderColor: value === hex ? hex : 'transparent',
             alignItems: 'center',
             justifyContent: 'center',
-          }}
+            ...sink(pressed, 0.93),
+          })}
         >
           <View
             style={{
@@ -957,7 +960,7 @@ export function IconChoice({
       accessibilityLabel={name}
       accessibilityState={{ checked: on }}
       onPress={onPress}
-      style={{
+      style={({ pressed }) => ({
         flexGrow: 1,
         flexBasis: '20%',
         height: 57,
@@ -968,7 +971,8 @@ export function IconChoice({
         boxShadow: on ? `0 0 0 2px ${PICKED}` : undefined,
         alignItems: 'center',
         justifyContent: 'center',
-      }}
+        ...sink(pressed, 0.93),
+      })}
     >
       {picture ?? <Icon name={name} color={on ? '#174c3c' : colors.ink} size={23} />}
     </Pressable>

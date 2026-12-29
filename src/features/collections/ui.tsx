@@ -10,6 +10,7 @@ import {
   BottomSheet,
   Button,
   EmptyState,
+  fade,
   PickRow,
   SearchField,
   sink,
@@ -409,7 +410,13 @@ export function FocusHome({
       <Pressable
         accessibilityRole="button"
         onPress={() => router.push({ pathname: '/collections/[id]', params: { id: c.id } })}
-        style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 11 }}
+        style={({ pressed }) => ({
+          flex: 1,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 11,
+          ...fade(pressed),
+        })}
       >
         <View style={{ width: 83 }}>
           <CollectionCover c={c} height={67} radius={13} />
@@ -436,7 +443,7 @@ export function FocusHome({
         accessibilityLabel={t('collections.manageFocus')}
         hitSlop={8}
         onPress={() => router.push('/collections/focus')}
-        style={{
+        style={({ pressed }) => ({
           width: 36,
           height: 36,
           borderRadius: 18,
@@ -444,8 +451,9 @@ export function FocusHome({
           borderColor: colors.line,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: colors.paper,
-        }}
+          backgroundColor: pressed ? colors.pressedBg : colors.paper,
+          ...sink(pressed, 0.93),
+        })}
       >
         <Icon name="more" color={colors.ink} size={19} />
       </Pressable>

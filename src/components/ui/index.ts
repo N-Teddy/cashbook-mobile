@@ -8,7 +8,7 @@ export { ChoiceField, Input, SearchField, SelectField, TextField } from './field
 export { EmptyState, Notice } from './notice';
 export { Bar, ListOutline } from './outline';
 export { PinDots, PinPad } from './pin';
-export { rowTint, sink } from './press';
+export { fade, rowTint, sink } from './press';
 export { Dots, PromptLink } from './prompt';
 export { ListRow, Tile } from './row';
 export { Heading, Screen, TopBar } from './screen';

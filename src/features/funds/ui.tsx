@@ -342,19 +342,19 @@ export function FundLine({
       accessibilityRole={onPress ? 'button' : undefined}
       disabled={!onPress}
       onPress={onPress}
-      style={{
+      style={({ pressed }) => ({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 11,
-        backgroundColor: colors.paper,
+        backgroundColor: pressed ? colors.pressedBg : colors.paper,
         borderRadius: 19,
         borderWidth: 1,
-        borderColor: colors.line,
+        borderColor: pressed ? colors.pressedBorder : colors.line,
         minHeight: 74,
         paddingVertical: 13,
         paddingHorizontal: 13,
         marginTop: 6,
-      }}
+      })}
     >
       {mark ?? <FundMark fund={fund} size={45} />}
       <View style={{ flex: 1, minWidth: 0 }}>

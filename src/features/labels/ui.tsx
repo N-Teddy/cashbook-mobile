@@ -223,7 +223,7 @@ export function Segment<K extends string>({
               feel('tap');
               onChange(k);
             }}
-            style={{
+            style={({ pressed }) => ({
               flex: 1,
               minHeight: 38,
               borderRadius: 14,
@@ -231,7 +231,8 @@ export function Segment<K extends string>({
               justifyContent: 'center',
               backgroundColor: on ? colors.green : 'transparent',
               boxShadow: on ? '0 2px 6px #13372615' : undefined,
-            }}
+              ...sink(pressed, 0.93),
+            })}
           >
             <AppText
               style={{
@@ -315,7 +316,7 @@ export function Palette({
               accessibilityLabel={c}
               accessibilityState={{ checked: on }}
               onPress={() => onChange(c)}
-              style={{
+              style={({ pressed }) => ({
                 width: 49,
                 height: 49,
                 borderRadius: 25,
@@ -324,7 +325,8 @@ export function Palette({
                 alignItems: 'center',
                 justifyContent: 'center',
                 margin: -5,
-              }}
+                ...sink(pressed, 0.93),
+              })}
             >
               <View
                 style={{
@@ -348,16 +350,17 @@ export function Palette({
             accessibilityRole="button"
             accessibilityLabel={moreLabel}
             onPress={onMore}
-            style={{
+            style={({ pressed }) => ({
               width: 39,
               height: 39,
               borderRadius: 20,
               borderWidth: 1,
               borderColor: colors.line,
-              backgroundColor: colors.paper,
+              backgroundColor: pressed ? colors.pressedBg : colors.paper,
               alignItems: 'center',
               justifyContent: 'center',
-            }}
+              ...sink(pressed, 0.93),
+            })}
           >
             <Icon name="palette" color={colors.ink} size={20} />
           </Pressable>

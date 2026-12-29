@@ -4,7 +4,7 @@ import Svg, { Defs, Ellipse, Line, LinearGradient, Rect, Stop } from 'react-nati
 import type { Dashboard, Transaction } from '@/api';
 import { AccountArt, TotalArt } from '@/art';
 import { Icon, type IconName } from '@/components/icon';
-import { AppText, Button, rowTint, sink } from '@/components/ui';
+import { AppText, Button, fade, rowTint, sink } from '@/components/ui';
 import { LabelMark, Trail } from '@/features/labels/ui';
 import { artFor } from '@/features/profiles';
 import { DashedLine } from '@/features/profiles/ui';
@@ -361,7 +361,13 @@ export function BalanceCard({
           accessibilityLabel={t(hidden ? 'home.showBalances' : 'home.hideBalancesA11y')}
           onPress={onToggle}
           hitSlop={8}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 10, height: 30 }}
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 10,
+            height: 30,
+            ...fade(pressed),
+          })}
         >
           <AppText variant="label" style={{ color: '#eef8ed' }}>
             {t('home.totalBalance')}

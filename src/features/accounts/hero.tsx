@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import type { Account } from '@/api';
 import { HeroArt } from '@/art';
 import { Icon } from '@/components/icon';
-import { AppText, DashedLine, sink } from '@/components/ui';
+import { AppText, DashedLine, fade, sink } from '@/components/ui';
 import type { FundPart } from '@/features/funds';
 import { HelpDot } from '@/features/help/dot';
 import { setHomePrefs } from '@/features/home';
@@ -108,7 +108,12 @@ export function HeroTop({
         accessibilityLabel={t(hidden ? 'accounts.showBalances' : 'accounts.hideBalances')}
         onPress={() => setHomePrefs({ hideBalances: !hidden })}
         hitSlop={10}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
+        style={({ pressed }) => ({
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 8,
+          ...fade(pressed),
+        })}
       >
         <AppText variant="label" style={{ color: '#e0eee1', fontSize: 13 }}>
           {label}
@@ -234,7 +239,7 @@ export function HeroMore({
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen(!open)}
         hitSlop={8}
-        style={{
+        style={({ pressed }) => ({
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
@@ -242,7 +247,8 @@ export function HeroMore({
           marginTop: 14,
           marginBottom: -4,
           paddingTop: 12,
-        }}
+          ...fade(pressed),
+        })}
       >
         <DashedLine color={CARD_LINE} />
         <AppText variant="label" style={{ color: onCard.strong, fontSize: 13 }}>
@@ -463,7 +469,11 @@ export function BalanceHero({
               accessibilityRole="button"
               onPress={() => setAll(!all)}
               hitSlop={8}
-              style={{ alignSelf: 'center', paddingVertical: 4 }}
+              style={({ pressed }) => ({
+                alignSelf: 'center',
+                paddingVertical: 4,
+                ...fade(pressed),
+              })}
             >
               <AppText variant="label" style={{ color: onCard.strong, fontSize: 12 }}>
                 {all ? t('accounts.topFive') : t('accounts.allParts', { count: parts.length })}
