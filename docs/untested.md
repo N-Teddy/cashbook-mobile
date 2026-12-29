@@ -904,5 +904,10 @@ API draws it (`GET /avatars/portrait/<seed>.svg`) and names it in `avatar` and `
 form, a shared fund and its contributors. A picture shown twice at once on its first load sometimes
 failed one of the two: it is tried again.
 
-Still to try: a real photo (gallery, camera, phone contact) in the same component, which now uses
-expo-image; no network on the first load (initials expected); dark mode; an iPhone.
+A real photo was tried too: picked from the gallery, cropped, shown in the form; one stored on the web
+shows in the list, on the person and in the form; a broken link gives the initials. Sending it failed,
+for people, places, collections and profiles alike, with a false "No connection": Expo's fetch refuses
+React Native's file format. Fixed in `photoForm`; the API now receives the file.
+
+Still to try: the whole upload on an API with Cloudinary keys (the local one has none); the camera; a
+phone contact's picture; no network on the first load (initials expected); dark mode; an iPhone.

@@ -146,11 +146,12 @@ async function openPicker(
 /** Multipart body for the API's upload endpoints (FileInterceptor('file')). */
 export function photoForm(photo: PickedPhoto): FormData {
   const form = new FormData();
-  // React Native's FormData takes a { uri, name, type } descriptor for files.
+  // Expo's fetch reads a file through `bytes`; it refuses React Native's { uri, name, type }. Not the
+  // File itself: a phone contact's picture has no name or type of its own.
   form.append('file', {
-    uri: photo.uri,
     name: photo.fileName,
     type: photo.mimeType,
+    bytes: () => new File(photo.uri).bytes(),
   } as unknown as Blob);
   return form;
 }
