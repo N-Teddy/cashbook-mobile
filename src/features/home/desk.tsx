@@ -77,7 +77,8 @@ export function Desk({
             {right}
           </View>
         )}
-        {children}
+        {/* Its own box, or a row that can grow (sideways chips) takes the page's spare height. */}
+        <View>{children}</View>
       </ScrollView>
       {footer && floats ? (
         // The page fades out under the button: it shows more lies below, and no field reads through it.

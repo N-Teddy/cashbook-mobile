@@ -857,3 +857,9 @@ Still to try:
 - A short page after a drag up: it may rest a few pixels higher until the next drag.
 - A page with the keyboard open, and a page with a floating button, under a drag.
 - An iPhone: pages already bounce there; the held looks were not seen on one.
+
+Fixed after that pass: the hair of extra height let a row that can grow take a short `Desk` page's
+whole spare height. On Templates it pushed the list to the bottom, under an empty screen. The
+content of a `Desk` page now has its own box. Seen on the phone in French: Templates at rest,
+dragged, held, filtered, with nothing found, its search, its two sheets and the archived list.
+Not seen: the favourites rail and the first-template page (the test profile has neither).
