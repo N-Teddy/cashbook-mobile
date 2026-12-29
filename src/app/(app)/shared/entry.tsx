@@ -231,6 +231,7 @@ export default function SharedEntry() {
         key: `c:${p.id}`,
         name: p.name,
         image: p.image,
+        avatar: p.avatar,
         temporary: false,
         personId: p.id,
       })),

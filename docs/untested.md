@@ -895,3 +895,14 @@ Still to try:
   found and now clip: the options card of the side menu (language, appearance), where the tint ran
   out of the card on both sides, and the details card of the entry forms. Seen held on the phone
   after the fix: the three language options and the details rows of a new expense.
+
+## 19. Drawn avatars (29 Dec)
+
+A person or a typed-in contributor without a photo now shows a portrait in the design's own style. The
+API draws it (`GET /avatars/portrait/<seed>.svg`) and names it in `avatar` and `tempContributorAvatar`;
+`image` still means a real photo. Seen on the phone in English, light mode: People, a person, the edit
+form, a shared fund and its contributors. A picture shown twice at once on its first load sometimes
+failed one of the two: it is tried again.
+
+Still to try: a real photo (gallery, camera, phone contact) in the same component, which now uses
+expo-image; no network on the first load (initials expected); dark mode; an iPhone.

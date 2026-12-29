@@ -1,7 +1,8 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { type ReactNode, useCallback, useState } from 'react';
-import { Image, Pressable, View } from 'react-native';
-import type { Person } from '@/api';
+import { Pressable, View } from 'react-native';
+import { API_URL, type Person } from '@/api';
 import { PortraitArt, SparkArt } from '@/art';
 import { Icon, type IconName } from '@/components/icon';
 import { AppText, BottomSheet, Button, Input, rowTint, sink } from '@/components/ui';
@@ -15,13 +16,13 @@ import { groupDigits, ungroupDigits } from '@/lib/money';
 import { CARD_SHADOW, useTheme } from '@/theme';
 import { directionOf, type EntryLabel, initials, type Kind, personEntry } from './index';
 
-/** Photo, or initials on the design's sage disc (design .pFace / .pLetters). */
+/** Photo, the avatar drawn by the API, or initials on the design's sage disc (design .pFace / .pLetters). */
 export function PersonAvatar({
   person,
   size = 45,
   ring,
 }: {
-  person: Pick<Person, 'name' | 'image'>;
+  person: Pick<Person, 'name' | 'image' | 'avatar'>;
   size?: number;
   /** Outline colour, for overlapping faces (design .pStack). */
   ring?: string;
@@ -33,7 +34,22 @@ export function PersonAvatar({
     borderRadius: size / 2,
     ...(ring ? { borderWidth: 2, borderColor: ring } : {}),
   };
-  if (person.image) return <Image source={{ uri: person.image }} style={frame} />;
+  // The API draws one when there is no photo.
+  const uri = person.image || (person.avatar ? `${API_URL}${person.avatar}` : '');
+  // Tried again before the initials: a picture new to the phone and shown twice at once can fail one
+  // of the two on Android, whose cache reads the file while it is still being written.
+  const [failed, setFailed] = useState({ uri, times: 0 });
+  const times = failed.uri === uri ? failed.times : 0;
+  if (uri && times < 3)
+    return (
+      // expo-image, not React Native's: the avatars are SVG, which that one cannot show on Android.
+      <Image
+        key={times}
+        source={uri}
+        style={[frame, { backgroundColor: c.bg }]}
+        onError={() => setFailed({ uri, times: times + 1 })}
+      />
+    );
   const letters = initials(person.name);
   return (
     <View
@@ -75,7 +91,7 @@ export function Identity({
   person,
   size = 45,
 }: {
-  person: Pick<Person, 'name' | 'image' | 'relationship' | 'phone'>;
+  person: Pick<Person, 'name' | 'image' | 'avatar' | 'relationship' | 'phone'>;
   size?: number;
 }) {
   const { t } = useI18n();

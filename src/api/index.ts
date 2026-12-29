@@ -159,6 +159,8 @@ export type Person = {
   id: string;
   name: string;
   image: string | null;
+  /** Path of the avatar drawn for someone without a photo, under API_URL. */
+  avatar?: string | null;
   relationship: string | null;
   phone: string | null;
   notes: string | null;
@@ -321,10 +323,12 @@ export type SharedEntry = {
   purpose: string | null;
   handoff: boolean;
   personId: string | null;
-  person: Pick<Person, 'id' | 'name' | 'image'> | null;
+  person: Pick<Person, 'id' | 'name' | 'image' | 'avatar'> | null;
   contributorProfileId: string | null;
   contributorProfile: { id: string; name: string; avatarUrl: string | null } | null;
   tempContributorName: string | null;
+  /** Path of the avatar drawn for that typed name, under API_URL. */
+  tempContributorAvatar?: string | null;
   accountId: string | null;
   account: Pick<Account, 'id' | 'name' | 'type' | 'icon' | 'color'> | null;
   createdAt: string;
@@ -480,7 +484,7 @@ export type Transaction = {
     Collection,
     'id' | 'name' | 'cover' | 'color' | 'image' | 'status' | 'archivedAt' | 'startDate' | 'endDate'
   > | null;
-  people?: Pick<Person, 'id' | 'name' | 'image'>[];
+  people?: Pick<Person, 'id' | 'name' | 'image' | 'avatar'>[];
   isReversed?: boolean;
   linkedTransactionId?: string | null;
   reversesTransactionId?: string | null;

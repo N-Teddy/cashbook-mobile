@@ -129,7 +129,7 @@ export function WhoRow({
   disabled,
   onPress,
 }: {
-  who: Pick<Who, 'name' | 'image'>;
+  who: Pick<Who, 'name' | 'image' | 'avatar'>;
   sub: string;
   value?: string;
   /** Under the value. */
@@ -450,7 +450,7 @@ export function SharedReceipt({
   fund: Pick<SharedFund, 'name' | 'icon' | 'color'>;
   amount: number;
   currency: string;
-  who?: Pick<Who, 'name' | 'image'> | null;
+  who?: Pick<Who, 'name' | 'image' | 'avatar'> | null;
   handoff?: boolean;
   purpose?: string | null;
   accountName?: string;

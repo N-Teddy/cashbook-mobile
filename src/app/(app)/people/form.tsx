@@ -164,7 +164,7 @@ export default function PersonForm() {
           onPress={() => setChoosing(true)}
           style={({ pressed }) => sink(pressed)}
         >
-          <PersonAvatar person={{ name, image: shown }} size={94} />
+          <PersonAvatar person={{ name, image: shown, avatar: person?.avatar }} size={94} />
           <View
             style={{
               position: 'absolute',

@@ -37,6 +37,7 @@ export type Who = {
   key: string;
   name: string;
   image: string | null;
+  avatar?: string | null;
   temporary: boolean;
   personId?: string;
   contributorProfileId?: string;
@@ -49,6 +50,7 @@ export function whoOf(e: SharedEntry): Who | null {
       key: `c:${e.personId}`,
       name: e.person?.name ?? '',
       image: e.person?.image ?? null,
+      avatar: e.person?.avatar,
       temporary: false,
       personId: e.personId,
     };
@@ -66,6 +68,7 @@ export function whoOf(e: SharedEntry): Who | null {
         key: `t:${name.toLowerCase()}`,
         name,
         image: null,
+        avatar: e.tempContributorAvatar,
         temporary: true,
         tempContributorName: name,
       }
